@@ -49,6 +49,8 @@ export default defineConfig({
 					name: 'client',
 					browser: {
 						enabled: true,
+						// Em máquina carregada o Chromium chegou a levar mais de 60s (padrão) para conectar.
+						connectTimeout: 120_000,
 						provider: playwright(),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
