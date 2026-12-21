@@ -1,0 +1,26 @@
+use utoipa::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
+
+use crate::{app::AppState, modules};
+
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "API de gestão comercial",
+        description = "API REST da plataforma de gestão comercial. Contrato gerado a partir do código (utoipa).",
+        license(name = "Proprietária: todos os direitos reservados")
+    ),
+    tags((name = "health", description = "Verificações de saúde"))
+)]
+pub struct ApiDoc;
+
+/// Todas as rotas documentadas da API. Fonte única para o servidor e para a especificação.
+pub fn api_router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::with_openapi(ApiDoc::openapi()).merge(modules::health::router())
+}
+
+/// Especificação OpenAPI completa, sem precisar de banco nem de estado.
+pub fn spec() -> utoipa::openapi::OpenApi {
+    let (_, spec) = api_router().split_for_parts();
+    spec
+}

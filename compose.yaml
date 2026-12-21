@@ -1,0 +1,102 @@
+# Ambiente completo em containers: PostgreSQL, migrations, API Rust e frontend SvelteKit.
+#
+#   docker compose up --build     sobe tudo (o compose.override.yaml de dev é aplicado sozinho)
+#   docker compose down           para
+#   docker compose down -v        para e apaga o volume do banco
+#   docker compose logs -f api    logs de um serviço
+#
+# Variáveis vêm do .env da raiz (veja .env.example). POSTGRES_SUPERUSER_PASSWORD é obrigatória aqui.
+# A API e o banco ficam só na rede interna; o único serviço publicado é o web.
+
+name: gestao
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?defina POSTGRES_SUPERUSER_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      # Lidas pelo database/init/01-roles.sql na primeira inicialização do volume.
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD:?defina APP_OWNER_PASSWORD no .env}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?defina APP_USER_PASSWORD no .env}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?defina APP_ADMIN_PASSWORD no .env}
+    volumes:
+      # A partir do PostgreSQL 18 a imagem guarda os dados em /var/lib/postgresql/<versão>.
+      - db-data:/var/lib/postgresql
+      - ./database/init/01-roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB:-app}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    shm_size: 128mb
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1g }
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [internal]
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    image: gestao-api:local
+    command: ["migrate"]
+    environment:
+      MIGRATION_DATABASE_URL: postgres://app_owner:${APP_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-app}
+    depends_on:
+      db: { condition: service_healthy }
+    <<: *hardening
+    restart: "no"
+    networks: [internal]
+
+  api:
+    image: gestao-api:local
+    environment:
+      API_ENV: ${API_ENV:-production}
+      API_LOG_FORMAT: json
+      RUST_LOG: ${RUST_LOG:-info}
+      DATABASE_URL: postgres://app_user:${APP_USER_PASSWORD}@db:5432/${POSTGRES_DB:-app}
+      DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-10}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512m }
+    <<: *hardening
+    networks: [internal]
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    image: gestao-web:local
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      # adapter-node: origem pública usada em url.origin (e na verificação de CSRF do BFF).
+      ORIGIN: ${PUBLIC_APP_ORIGIN:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    tmpfs: [/tmp]
+    depends_on:
+      api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 384m }
+    <<: *hardening
+    networks: [internal, edge]
+
+networks:
+  internal:
+    internal: true
+  edge: {}
+
+volumes:
+  db-data: {}

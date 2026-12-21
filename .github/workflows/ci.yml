@@ -1,0 +1,126 @@
+# Integração contínua: formatação, lint, tipos, testes e build da API e do web.
+# Actions fixadas por SHA de commit (a tag fica no comentário); o Dependabot as atualiza.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  api:
+    name: API (Rust)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          # Banco efêmero do CI: credenciais descartáveis, sem relação com qualquer ambiente real.
+          POSTGRES_PASSWORD: ci-superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGPASSWORD: ci-superuser
+      POSTGRES_DB: app
+      APP_OWNER_PASSWORD: ci-owner
+      APP_USER_PASSWORD: ci-user
+      APP_ADMIN_PASSWORD: ci-admin
+      MIGRATION_DATABASE_URL: postgres://app_owner:ci-owner@localhost:5432/app
+      # Os testes de integração (#[sqlx::test]) criam bancos efêmeros: usam a role dona (CREATEDB).
+      DATABASE_URL: postgres://app_owner:ci-owner@localhost:5432/app
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/api
+
+      - name: Formatação
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Criar roles e banco
+        working-directory: .
+        run: >-
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1
+          -f database/init/01-roles.sql -f database/init/02-dev-only.sql
+
+      - name: Migrations
+        run: cargo run --locked -- migrate
+
+      - name: Testes
+        run: cargo test --locked
+
+      - name: OpenAPI versionado está atualizado
+        run: |
+          cargo run --locked --quiet -- openapi > ../../docs/api/openapi.json
+          git diff --exit-code -- ../../docs/api/openapi.json \
+            || { echo "::error::docs/api/openapi.json desatualizado: rode 'cargo run -- openapi' e versione o resultado."; exit 1; }
+
+  web:
+    name: Web (SvelteKit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.4.0
+          cache: pnpm
+
+      - name: Dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Tipos e Svelte
+        run: pnpm run check
+
+      - name: Lint e formatação
+        run: pnpm run lint
+
+      - name: Tipos da API estão atualizados
+        run: |
+          pnpm run api:types
+          git diff --exit-code -- src/lib/api/schema.d.ts \
+            || { echo "::error::src/lib/api/schema.d.ts desatualizado: rode 'pnpm api:types'."; exit 1; }
+
+      - name: Navegador dos testes
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Testes unitários e de componentes
+        run: pnpm exec vitest --run
+
+      - name: Testes E2E (inclui o build)
+        run: pnpm exec playwright test

@@ -1,0 +1,112 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API de gestão comercial",
+    "description": "API REST da plataforma de gestão comercial. Contrato gerado a partir do código (utoipa).",
+    "license": {
+      "name": "Proprietária: todos os direitos reservados"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "O processo está de pé.",
+        "operationId": "live",
+        "responses": {
+          "200": {
+            "description": "Processo ativo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "A API consegue atender: o banco responde.",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "description": "Pronta para receber tráfego",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthStatus": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Sempre `ok` quando a resposta é 200."
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "Corpo de erro padronizado (RFC 9457).",
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Código HTTP.",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string",
+            "description": "Resumo legível, estável para o mesmo tipo."
+          },
+          "type": {
+            "type": "string",
+            "description": "Identificador do tipo de erro."
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": "Verificações de saúde"
+    }
+  ]
+}

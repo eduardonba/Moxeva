@@ -1,0 +1,26 @@
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+secrets/
+
+# Node / SvelteKit
+node_modules/
+.svelte-kit/
+build/
+.pnpm-store/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+vite.config.*.timestamp-*
+
+# Rust
+target/
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

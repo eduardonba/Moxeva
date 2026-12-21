@@ -1,0 +1,16 @@
+# Ajustes de desenvolvimento, aplicados automaticamente pelo `docker compose up`.
+# Produção usará um compose.prod.yaml próprio (Caddy, TLS, Docker secrets), previsto para a Etapa 7.
+
+services:
+  db:
+    volumes:
+      # Só em dev/CI: permite que os testes (#[sqlx::test]) criem bancos efêmeros.
+      - ./database/init/02-dev-only.sql:/docker-entrypoint-initdb.d/02-dev-only.sql:ro
+    ports:
+      # 5433 para não conflitar com um PostgreSQL instalado localmente na 5432.
+      - "127.0.0.1:5433:5432"
+
+  api:
+    environment:
+      API_ENV: development
+      RUST_LOG: ${RUST_LOG:-info,api=debug}

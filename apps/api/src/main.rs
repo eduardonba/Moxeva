@@ -1,0 +1,32 @@
+use std::process::ExitCode;
+
+/// Subcomandos:
+/// - `serve` (padrão): inicia o servidor HTTP.
+/// - `migrate`: aplica as migrations com a role dona das tabelas.
+/// - `healthcheck`: verifica a própria API (usado pelo healthcheck do container, que não tem curl).
+/// - `openapi`: imprime a especificação OpenAPI em JSON.
+#[tokio::main]
+async fn main() -> ExitCode {
+    let command = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "serve".to_owned());
+
+    let result = match command.as_str() {
+        "serve" => api::cli::serve().await,
+        "migrate" => api::cli::migrate().await,
+        "healthcheck" => api::cli::healthcheck().await,
+        "openapi" => api::cli::print_openapi(),
+        other => Err(format!(
+            "comando desconhecido: {other} (use serve, migrate, healthcheck ou openapi)"
+        )
+        .into()),
+    };
+
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("erro: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}

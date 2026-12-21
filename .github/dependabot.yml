@@ -1,0 +1,42 @@
+# Atualizações automáticas de dependências. Agrupadas para reduzir o volume de PRs;
+# atualizações de segurança continuam chegando individualmente e na hora.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /apps/api
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      rust-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      web-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: [/infra/docker]
+    schedule:
+      interval: weekly
+      day: monday
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

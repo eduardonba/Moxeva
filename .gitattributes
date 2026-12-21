@@ -1,0 +1,7 @@
+# Normaliza finais de linha (o repositório será usado no WSL/Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.pdf binary

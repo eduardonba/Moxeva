@@ -1,0 +1,15 @@
+# Nada de segredos, artefatos locais ou histórico no contexto de build.
+.env
+.env.*
+!.env.example
+secrets/
+.git/
+.github/
+**/node_modules/
+**/target/
+apps/web/.svelte-kit/
+apps/web/build/
+apps/web/test-results/
+apps/web/playwright-report/
+docs/
+*.log
