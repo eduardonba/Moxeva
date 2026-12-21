@@ -11,10 +11,10 @@
 
 <main class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-3 px-6">
 	<h1 class="text-2xl font-semibold tracking-tight">Gestão comercial</h1>
-	<p class="text-sm text-neutral-600">
+	<p class="text-sm text-fg-muted">
 		Fundação técnica em construção. A interface do produto começa na etapa de Design System.
 	</p>
-	<p class="text-sm text-neutral-600" data-testid="api-status">
+	<p class="text-sm text-fg-muted" data-testid="api-status">
 		API: {data.apiStatus === 'disponivel' ? 'disponível' : 'indisponível'}
 	</p>
 </main>

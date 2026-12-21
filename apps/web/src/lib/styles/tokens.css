@@ -1,0 +1,123 @@
+/*
+ * Tokens de design do Moxeva. ÚNICO arquivo com valores de cor do projeto.
+ * Decisões: docs/specs/etapa-3-design-system.md (seção 4) e ADR-0015.
+ * Contraste verificado por src/lib/styles/tokens.spec.ts.
+ *
+ * Cada token semântico traz os dois temas em light-dark(claro, escuro). O tema ativo
+ * vem da propriedade color-scheme (ver layout.css): sistema por padrão, ou
+ * data-theme="light" | "dark" escolhido pelo usuário.
+ */
+
+:root {
+	/* Primitivos: pedra (neutros levemente quentes) */
+	--stone-50: oklch(98.5% 0.001 106.423);
+	--stone-100: oklch(97% 0.001 106.424);
+	--stone-200: oklch(92.3% 0.003 48.717);
+	--stone-300: oklch(86.9% 0.005 56.366);
+	--stone-400: oklch(70.9% 0.01 56.259);
+	--stone-500: oklch(55.3% 0.013 58.071);
+	--stone-600: oklch(44.4% 0.011 73.639);
+	--stone-700: oklch(37.4% 0.01 67.558);
+	--stone-800: oklch(26.8% 0.007 34.298);
+	--stone-900: oklch(21.6% 0.006 56.043);
+	--stone-950: oklch(14.7% 0.004 49.25);
+	--white: oklch(100% 0 0);
+
+	/* Primitivos: azul do Moxeva (#60A5FA = accent-400, cor de apoio) */
+	--accent-50: oklch(97% 0.014 254.6);
+	--accent-100: oklch(93.2% 0.032 255.6);
+	--accent-200: oklch(88.2% 0.057 254.1);
+	--accent-300: oklch(80.9% 0.096 251.8);
+	--accent-400: oklch(71.4% 0.143 254.6);
+	--accent-500: oklch(62.3% 0.188 259.8);
+	--accent-600: oklch(53.6% 0.152 258.4);
+	--accent-700: oklch(46.6% 0.134 259.3);
+	--accent-800: oklch(37.9% 0.138 265.5);
+	--accent-950: oklch(28.2% 0.087 267.9);
+
+	/* Primitivos: estados (só os passos usados) */
+	--green-50: oklch(98.2% 0.018 155.826);
+	--green-300: oklch(87.1% 0.15 154.449);
+	--green-400: oklch(79.2% 0.209 151.711);
+	--green-700: oklch(52.7% 0.154 150.069);
+	--green-950: oklch(26.6% 0.065 152.934);
+	--red-50: oklch(97.1% 0.013 17.38);
+	--red-300: oklch(80.8% 0.114 19.571);
+	--red-700: oklch(50.5% 0.213 27.518);
+	--red-950: oklch(25.8% 0.092 26.042);
+	--amber-50: oklch(98.7% 0.022 95.277);
+	--amber-300: oklch(87.9% 0.169 91.605);
+	--amber-400: oklch(82.8% 0.189 84.429);
+	--amber-700: oklch(55.5% 0.163 48.998);
+	--amber-800: oklch(47.3% 0.137 46.201);
+	--amber-950: oklch(27.9% 0.077 45.635);
+	--violet-300: oklch(81.1% 0.111 293.571);
+	--violet-400: oklch(70.2% 0.183 293.541);
+	--violet-500: oklch(60.6% 0.25 292.717);
+	--violet-700: oklch(49.1% 0.27 292.581);
+
+	/* Superfícies e bordas */
+	--bg: light-dark(var(--stone-50), var(--stone-950));
+	--surface: light-dark(var(--white), var(--stone-900));
+	--surface-raised: light-dark(var(--white), var(--stone-800));
+	--border: light-dark(var(--stone-200), var(--stone-800));
+	--border-input: var(--stone-500);
+
+	/* Texto */
+	--text: light-dark(var(--stone-900), var(--stone-100));
+	--text-muted: light-dark(var(--stone-600), var(--stone-400));
+	--text-subtle: light-dark(var(--stone-500), var(--stone-400));
+
+	/* Ação principal, links, seleção e foco (forma B: #60A5FA como apoio) */
+	--action: light-dark(var(--accent-600), var(--accent-400));
+	--on-action: light-dark(var(--white), var(--accent-950));
+	--action-hover: light-dark(var(--accent-700), var(--accent-300));
+	--link: light-dark(var(--accent-600), var(--accent-300));
+	--selected-bg: light-dark(var(--accent-50), var(--accent-950));
+	--selected-fg: light-dark(var(--accent-800), var(--accent-200));
+	--selected-marker: var(--accent-400);
+	--focus-ring: light-dark(var(--accent-500), var(--accent-400));
+
+	/* Estados */
+	--danger: light-dark(var(--red-700), var(--red-300));
+	--on-danger: light-dark(var(--white), var(--red-950));
+	--danger-bg: light-dark(var(--red-50), var(--red-950));
+	--danger-text: light-dark(var(--red-700), var(--red-300));
+	--success-bg: light-dark(var(--green-50), var(--green-950));
+	--success-text: light-dark(var(--green-700), var(--green-300));
+	--warning-bg: light-dark(var(--amber-50), var(--amber-950));
+	--warning-text: light-dark(var(--amber-800), var(--amber-300));
+	--info-bg: light-dark(var(--accent-50), var(--accent-950));
+	--info-text: light-dark(var(--accent-800), var(--accent-200));
+
+	/* Status de propostas (sempre ponto + rótulo; a cor serve aos dois) */
+	--status-draft: light-dark(var(--stone-500), var(--stone-400));
+	--status-sent: light-dark(var(--accent-600), var(--accent-300));
+	--status-viewed: light-dark(var(--violet-700), var(--violet-300));
+	--status-approved: light-dark(var(--green-700), var(--green-300));
+	--status-rejected: light-dark(var(--red-700), var(--red-300));
+	--status-expired: light-dark(var(--amber-800), var(--amber-300));
+
+	/* Séries de gráfico (≥ 3:1 contra a superfície) */
+	--chart-1: light-dark(var(--accent-500), var(--accent-400));
+	--chart-2: light-dark(var(--violet-500), var(--violet-400));
+	--chart-3: light-dark(var(--amber-700), var(--amber-400));
+	--chart-4: light-dark(var(--green-700), var(--green-400));
+
+	/* Elevação: só camadas flutuantes têm sombra */
+	--elevation-popover:
+		0 4px 12px oklch(21.6% 0.006 56 / 0.08), 0 1px 3px oklch(21.6% 0.006 56 / 0.06);
+	--elevation-modal:
+		0 16px 40px oklch(21.6% 0.006 56 / 0.14), 0 2px 6px oklch(21.6% 0.006 56 / 0.08);
+
+	/* Movimento */
+	--duration-fast: 120ms;
+	--duration-base: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--duration-fast: 0ms;
+		--duration-base: 0ms;
+	}
+}

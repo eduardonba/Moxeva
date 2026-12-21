@@ -1,1 +1,26 @@
 @import 'tailwindcss';
+@import '../lib/styles/tokens.css';
+@import '../lib/styles/theme.css';
+
+@layer base {
+	/* Tema: segue o sistema, a menos que o usuário escolha (data-theme vem do cookie). */
+	html {
+		color-scheme: light dark;
+	}
+	[data-theme='light'] {
+		color-scheme: light;
+	}
+	[data-theme='dark'] {
+		color-scheme: dark;
+	}
+
+	body {
+		@apply bg-bg font-sans text-fg antialiased;
+		font-feature-settings: 'cv11', 'ss01';
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+}

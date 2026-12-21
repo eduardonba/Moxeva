@@ -1,0 +1,61 @@
+/*
+ * Tema do Tailwind 4: expõe só os tokens semânticos de tokens.css como utilitários.
+ * As cores padrão do Tailwind (blue, red, …) são desligadas e nem chegam ao CSS.
+ * Nomes permitidos em componentes: os de --color-* abaixo (ex.: bg-surface, text-fg-muted,
+ * border-line-input, ring-focus, bg-action, text-on-action).
+ */
+
+@theme inline {
+	--color-*: initial;
+
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-raised: var(--surface-raised);
+	--color-line: var(--border);
+	--color-line-input: var(--border-input);
+
+	--color-fg: var(--text);
+	--color-fg-muted: var(--text-muted);
+	--color-fg-subtle: var(--text-subtle);
+
+	--color-action: var(--action);
+	--color-on-action: var(--on-action);
+	--color-action-hover: var(--action-hover);
+	--color-link: var(--link);
+	--color-selected: var(--selected-bg);
+	--color-on-selected: var(--selected-fg);
+	--color-selected-marker: var(--selected-marker);
+	--color-focus: var(--focus-ring);
+
+	--color-danger: var(--danger);
+	--color-on-danger: var(--on-danger);
+	--color-danger-bg: var(--danger-bg);
+	--color-danger-fg: var(--danger-text);
+	--color-success-bg: var(--success-bg);
+	--color-success-fg: var(--success-text);
+	--color-warning-bg: var(--warning-bg);
+	--color-warning-fg: var(--warning-text);
+	--color-info-bg: var(--info-bg);
+	--color-info-fg: var(--info-text);
+
+	--color-status-draft: var(--status-draft);
+	--color-status-sent: var(--status-sent);
+	--color-status-viewed: var(--status-viewed);
+	--color-status-approved: var(--status-approved);
+	--color-status-rejected: var(--status-rejected);
+	--color-status-expired: var(--status-expired);
+
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+
+	--font-sans: ui-sans-serif, system-ui, sans-serif;
+
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
+
+	--shadow-popover: var(--elevation-popover);
+	--shadow-modal: var(--elevation-modal);
+}
