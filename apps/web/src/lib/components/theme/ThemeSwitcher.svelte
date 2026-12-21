@@ -10,7 +10,7 @@
 	];
 
 	let current = $state<Theme>('system');
-	const buttons: HTMLButtonElement[] = [];
+	const buttons = $state<HTMLButtonElement[]>([]);
 
 	onMount(() => {
 		current = parseTheme(document.documentElement.dataset.theme);

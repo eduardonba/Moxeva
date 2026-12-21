@@ -1,6 +1,6 @@
 <!--
   Gráfico de linha (LayerChart) com as cores dos tokens. A série 1 também ganha área
-  preenchida com o azul de apoio (--selected-marker, #60A5FA) a 20%. Legenda sempre visível.
+  preenchida com o azul de apoio (token --selected-marker) a 20%. Legenda sempre visível.
   Use LazyLineChart nas telas: este componente puxa o LayerChart inteiro.
 -->
 <script lang="ts">
