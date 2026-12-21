@@ -1,7 +1,2 @@
-export {
-	default as Button,
-	buttonVariants,
-	type ButtonProps,
-	type ButtonSize,
-	type ButtonVariant
-} from './button.svelte';
+export { default as Button, type ButtonProps } from './button.svelte';
+export { buttonVariants, type ButtonSize, type ButtonVariant } from './variants.js';
