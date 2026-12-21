@@ -29,5 +29,6 @@ test('página inicial responde com headers de segurança', async ({ page }) => {
 	expect(headers['x-content-type-options']).toBe('nosniff');
 	expect(headers['x-frame-options']).toBe('DENY');
 
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gestão comercial');
+	await expect(page).toHaveTitle('Moxeva — Gestão comercial');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moxeva');
 });

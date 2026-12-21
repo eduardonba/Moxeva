@@ -5,9 +5,6 @@
 	let { size = 'md' }: { size?: 'sm' | 'md' } = $props();
 </script>
 
-<span
-	aria-label={BRAND.name}
-	class={['font-semibold tracking-tight text-fg', size === 'sm' ? 'text-sm' : 'text-base']}
->
+<span class={['font-semibold tracking-tight text-fg', size === 'sm' ? 'text-sm' : 'text-base']}>
 	{BRAND.name}
 </span>
