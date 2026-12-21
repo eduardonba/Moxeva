@@ -19,7 +19,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// O tema vem do cookie e é escrito no <html> antes do envio: sem piscar e sem script inline.
 	const theme = event.cookies.get(THEME_COOKIE);
 	const response = await resolve(event, {
-		transformPageChunk: ({ html }) => applyThemePlaceholder(html, theme)
+		transformPageChunk: ({ html }) => applyThemePlaceholder(html, theme),
+		// Pré-carrega só o arquivo latino da Inter, usado em toda página.
+		preload: ({ type, path }) => type === 'font' && path.includes('latin-wght-normal')
 	});
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
 		response.headers.set(name, value);

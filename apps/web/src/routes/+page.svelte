@@ -5,10 +5,6 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>Gestão comercial</title>
-</svelte:head>
-
 <main class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-3 px-6">
 	<h1 class="text-2xl font-semibold tracking-tight">Gestão comercial</h1>
 	<p class="text-sm text-fg-muted">

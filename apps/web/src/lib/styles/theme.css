@@ -50,7 +50,7 @@
 	--color-chart-3: var(--chart-3);
 	--color-chart-4: var(--chart-4);
 
-	--font-sans: ui-sans-serif, system-ui, sans-serif;
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
 	--radius-sm: 4px;
 	--radius-md: 6px;
