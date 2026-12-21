@@ -14,6 +14,9 @@ const server = (url: string, extraEnv: Record<string, string> = {}) => ({
 export default defineConfig({
 	testDir: 'tests/e2e',
 	testMatch: '**/*.e2e.{ts,js}',
+	// O limite por teste inclui abrir o Chromium, que passou de 30s (padrão) nesta máquina.
+	// As verificações continuam com o limite padrão de 5s.
+	timeout: 60_000,
 	use: { baseURL: PROD_URL },
 	webServer: [server(CATALOG_URL, { UI_CATALOG: 'enabled' }), server(PROD_URL)]
 });
