@@ -31,3 +31,16 @@ export function formatCurrency(amount: string, currency = 'BRL'): string {
 	}
 	return currencyFormatter(currency).format(amount as `${number}`);
 }
+
+const decimalFormatter = new Intl.NumberFormat('pt-BR', {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2
+});
+
+/** Formata um valor decimal (string) sem símbolo de moeda. Ex.: "1234.5" → "1.234,50". */
+export function formatDecimal(amount: string): string {
+	if (!DECIMAL_PATTERN.test(amount)) {
+		throw new RangeError(`Valor decimal inválido: "${amount}"`);
+	}
+	return decimalFormatter.format(amount as `${number}`);
+}
