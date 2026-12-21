@@ -3,17 +3,8 @@
   Sem label o ícone é decorativo (aria-hidden); com label vira uma imagem com nome.
 -->
 <script lang="ts">
-	import type { Component } from 'svelte';
 	import { cn } from '#lib/utils/cn.js';
-
-	type IconProps = {
-		size?: number;
-		weight?: 'regular' | 'fill';
-		class?: string;
-		'aria-hidden'?: 'true';
-		role?: 'img';
-		'aria-label'?: string;
-	};
+	import type { IconComponent as IconType } from './types.js';
 
 	let {
 		icon: IconComponent,
@@ -22,7 +13,7 @@
 		label,
 		class: className
 	}: {
-		icon: Component<IconProps>;
+		icon: IconType;
 		size?: 'sm' | 'md' | 'lg';
 		weight?: 'regular' | 'fill';
 		label?: string;

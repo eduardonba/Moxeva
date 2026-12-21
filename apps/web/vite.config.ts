@@ -35,6 +35,9 @@ export default defineConfig({
 			}
 		})
 	],
+	// Ícones vêm por import profundo (phosphor-svelte/lib/X). Pré-empacotar o pacote fazia o Vite
+	// reotimizar e recarregar a página a cada ícone novo, quebrando a rodada de testes em curso.
+	optimizeDeps: { exclude: ['phosphor-svelte'] },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

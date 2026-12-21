@@ -25,3 +25,14 @@
 		outline-offset: 2px;
 	}
 }
+
+/*
+ * Toasts (svelte-sonner): cores dos tokens. Fora de @layer e com especificidade maior que a do
+ * CSS do sonner ([data-sonner-toaster][data-sonner-theme]), que é injetado em tempo de execução.
+ */
+:root [data-sonner-toaster][data-sonner-theme] {
+	--normal-bg: var(--surface-raised);
+	--normal-text: var(--text);
+	--normal-border: var(--border);
+	--border-radius: 8px;
+}
