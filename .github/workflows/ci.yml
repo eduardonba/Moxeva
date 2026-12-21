@@ -123,4 +123,4 @@ jobs:
         run: pnpm exec vitest --run
 
       - name: Testes E2E (inclui o build)
-        run: pnpm exec playwright test
+        run: pnpm run build && pnpm exec playwright test

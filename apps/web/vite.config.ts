@@ -14,13 +14,16 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
-			// CSP com nonce/hash gerados pelo SvelteKit. Sem 'unsafe-inline' em scripts.
+			// CSP com nonce/hash gerados pelo SvelteKit. Sem 'unsafe-inline' em scripts nem em blocos <style>.
 			csp: {
 				mode: 'auto',
 				directives: {
 					'default-src': ['self'],
 					'script-src': ['self'],
 					'style-src': ['self'],
+					// Só atributos style="…" (anunciador de rotas do SvelteKit, inputs ocultos do bits-ui).
+					// Blocos <style> e scripts continuam sem 'unsafe-inline'. Ver ADR-0016.
+					'style-src-attr': ['unsafe-inline'],
 					'img-src': ['self', 'data:', 'blob:'],
 					'font-src': ['self'],
 					'connect-src': ['self'],

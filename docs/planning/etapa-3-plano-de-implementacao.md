@@ -39,7 +39,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 
 ---
 
-### Tarefa 1: Chromium, sondagem da CSP e correção do `app.html`
+### Task 1: Chromium, sondagem da CSP e correção do `app.html`
 
 **Arquivos:**
 - Modificar: `src/app.html`, `package.json` (deps e script `test:e2e`), `playwright.config.ts`, `.github/workflows/ci.yml` (job `web`)
@@ -69,7 +69,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 8:** apagar `src/routes/dev/csp-probe/` e o teste da sonda. Rodar `pnpm run test:e2e`: esperado PASS.
 - [ ] **Passo 9:** commit `feat(web): Chromium local, testes de CSP e decisão sobre style-src-attr`.
 
-### Tarefa 2: Matemática de cor e contraste
+### Task 2: Matemática de cor e contraste
 
 **Arquivos:**
 - Criar: `src/lib/styles/color.ts`, `src/lib/styles/color.spec.ts`
@@ -89,7 +89,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar de novo. Esperado: PASS.
 - [ ] **Passo 5:** commit `feat(web): conversão OKLCH e cálculo de contraste`.
 
-### Tarefa 3: Tokens, tema do Tailwind e testes de guarda
+### Task 3: Tokens, tema do Tailwind e testes de guarda
 
 **Arquivos:**
 - Criar: `src/lib/styles/tokens.css`, `src/lib/styles/theme.css`, `src/lib/styles/tokens-parser.ts`, `src/lib/styles/token-pairs.ts`, `src/lib/styles/tokens.spec.ts`, `src/lib/styles/no-raw-styles.spec.ts`
@@ -134,7 +134,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 5:** rodar os testes de `src/lib/styles`, `pnpm run check` e `pnpm run build`. Esperado: tudo PASS e build sem aviso do Tailwind.
 - [ ] **Passo 6:** commit `feat(web): tokens de design, tema do Tailwind e testes de contraste`.
 
-### Tarefa 4: Tema por cookie, sem piscar
+### Task 4: Tema por cookie, sem piscar
 
 **Arquivos:**
 - Criar: `src/lib/theme/theme.ts`, `src/lib/theme/theme.spec.ts`, `src/lib/components/theme/ThemeSwitcher.svelte`, `src/lib/components/theme/ThemeSwitcher.svelte.spec.ts`
@@ -162,7 +162,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 5:** rodar os testes. Esperado: PASS.
 - [ ] **Passo 6:** commit `feat(web): tema claro, escuro e do sistema por cookie, sem script inline`.
 
-### Tarefa 5: Tipografia e marca
+### Task 5: Tipografia e marca
 
 **Arquivos:**
 - Criar: `src/lib/components/brand/Wordmark.svelte`, `src/lib/components/brand/Wordmark.svelte.spec.ts`, `src/lib/config/brand.ts`
@@ -183,7 +183,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar os testes, `pnpm run build` e conferir que o HTML gerado de `/` contém `<link rel="preload"` com `as="font"`. Esperado: PASS.
 - [ ] **Passo 5:** commit `feat(web): fonte Inter, marca Moxeva e favicon`.
 
-### Tarefa 6: Utilitário `cn`, ícones, shadcn-svelte e botão
+### Task 6: Utilitário `cn`, ícones, shadcn-svelte e botão
 
 **Arquivos:**
 - Criar: `components.json` (em `apps/web`), `src/lib/utils/cn.ts`, `src/lib/utils/cn.spec.ts`, `src/lib/components/ui/icon/Icon.svelte`, `src/lib/components/ui/icon/index.ts`, `src/lib/components/ui/button/*` (gerado e depois restilizado), `src/lib/components/ui/button/button.svelte.spec.ts`
@@ -217,7 +217,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar os testes, `pnpm run check` e `pnpm run lint`. Esperado: PASS (`no-raw-styles` incluso).
 - [ ] **Passo 5:** commit `feat(web): cn, Icon e Button sobre shadcn-svelte`.
 
-### Tarefa 7: Campos de texto e dinheiro
+### Task 7: Campos de texto e dinheiro
 
 **Arquivos:**
 - Criar: `src/lib/utils/money.ts`, `src/lib/utils/money.spec.ts`, `src/lib/components/ui/{label,input,textarea}/*` (gerados e restilizados), `src/lib/components/ui/field/Field.svelte`, `src/lib/components/ui/field/index.ts`, `src/lib/components/ui/money-input/MoneyInput.svelte`, `src/lib/components/ui/money-input/index.ts`, `src/lib/components/ui/field/field.svelte.spec.ts`, `src/lib/components/ui/money-input/money-input.svelte.spec.ts`
@@ -257,7 +257,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 5:** rodar os testes. Esperado: PASS.
 - [ ] **Passo 6:** commit `feat(web): Label, Input, Textarea, Field e MoneyInput`.
 
-### Tarefa 8: Controles de escolha
+### Task 8: Controles de escolha
 
 **Arquivos:**
 - Criar: `src/lib/components/ui/{checkbox,radio-group,switch,select}/*` (gerados e restilizados) e um `*.svelte.spec.ts` por componente
@@ -275,7 +275,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar os testes e `pnpm run test:e2e` (CSP). Esperado: PASS.
 - [ ] **Passo 5:** commit `feat(web): Checkbox, RadioGroup, Switch e Select`.
 
-### Tarefa 9: Camadas flutuantes
+### Task 9: Camadas flutuantes
 
 **Arquivos:**
 - Criar: `src/lib/components/ui/{dropdown-menu,tooltip,dialog,sheet,popover}/*` (gerados e restilizados) e um `*.svelte.spec.ts` por componente
@@ -294,7 +294,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar os testes e `pnpm run test:e2e`. Esperado: PASS.
 - [ ] **Passo 5:** commit `feat(web): DropdownMenu, Tooltip, Dialog, Sheet e Popover`.
 
-### Tarefa 10: Exibição de dados
+### Task 10: Exibição de dados
 
 **Arquivos:**
 - Criar: `src/lib/components/ui/{card,badge,table,pagination}/*` (gerados e restilizados), `src/lib/components/ui/status-pill/StatusPill.svelte`, `src/lib/components/ui/status-pill/index.ts`, `src/lib/utils/pagination.ts`, `src/lib/utils/pagination.spec.ts`, `src/lib/features/proposals/status.ts`, e os testes de componente de StatusPill, Table e Pagination
@@ -323,7 +323,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 5:** rodar os testes. Esperado: PASS.
 - [ ] **Passo 6:** commit `feat(web): Card, Badge, StatusPill, Table e Pagination`.
 
-### Tarefa 11: Retorno ao usuário
+### Task 11: Retorno ao usuário
 
 **Arquivos:**
 - Criar: `src/lib/components/ui/{alert,skeleton,sonner}/*` (gerados e restilizados), `src/lib/components/ui/empty-state/EmptyState.svelte`, `src/lib/components/ui/empty-state/index.ts`, e um `*.svelte.spec.ts` para Alert e EmptyState
@@ -343,7 +343,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar os testes e `pnpm run test:e2e`. Esperado: PASS.
 - [ ] **Passo 5:** commit `feat(web): Alert, Toast, Skeleton e EmptyState`.
 
-### Tarefa 12: Gráfico com tokens e carregado sob demanda
+### Task 12: Gráfico com tokens e carregado sob demanda
 
 **Arquivos:**
 - Criar: `src/lib/components/ui/chart/LineChart.svelte`, `src/lib/components/ui/chart/LazyLineChart.svelte`, `src/lib/components/ui/chart/index.ts`, `src/lib/components/ui/chart/chart.svelte.spec.ts`
@@ -363,7 +363,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar os testes e `pnpm run build`. Conferir no relatório que `layerchart` está num chunk separado, ausente do chunk de entrada. Esperado: PASS.
 - [ ] **Passo 5:** commit `feat(web): gráfico de linha com tokens e carregamento sob demanda`.
 
-### Tarefa 13: Layout autenticado
+### Task 13: Layout autenticado
 
 **Arquivos:**
 - Criar: `src/lib/components/layout/{AppShell,Sidebar,Header,PageHeader,Breadcrumbs}.svelte`, `src/lib/components/layout/index.ts`, `src/lib/components/layout/nav.ts`, e `src/lib/components/layout/layout.svelte.spec.ts`
@@ -389,7 +389,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar os testes. Esperado: PASS.
 - [ ] **Passo 5:** commit `feat(web): AppShell, Sidebar, Header, PageHeader e Breadcrumbs`.
 
-### Tarefa 14: Catálogo `/dev/ui`, página inicial e testes de ponta a ponta
+### Task 14: Catálogo `/dev/ui`, página inicial e testes de ponta a ponta
 
 **Arquivos:**
 - Criar: `src/routes/dev/ui/+page.server.ts`, `src/routes/dev/ui/+page.svelte`, `src/routes/dev/ui/sections/*.svelte` (uma seção por grupo de componentes), `tests/e2e/catalog.e2e.ts`, `tests/e2e/theme.e2e.ts`
@@ -409,7 +409,7 @@ Cinco situações que o design implica e que um teste precisa fixar (cada uma te
 - [ ] **Passo 4:** rodar `pnpm run test:e2e`, `pnpm exec vitest --run`, `pnpm run check` e `pnpm run lint`. Esperado: tudo PASS.
 - [ ] **Passo 5:** commit `feat(web): catálogo /dev/ui, página inicial com a marca e E2E de acessibilidade, tema e CSP`.
 
-### Tarefa 15: Medição, documentação e verificação final
+### Task 15: Medição, documentação e verificação final
 
 **Arquivos:**
 - Criar: `apps/web/scripts/report-bundle.mjs`

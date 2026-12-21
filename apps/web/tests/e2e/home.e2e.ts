@@ -1,12 +1,31 @@
 import { expect, test } from '@playwright/test';
 
+/** Separa o header CSP em diretivas: { 'script-src': "'self' 'nonce-…'", … }. */
+function parseCsp(header: string): Record<string, string> {
+	return Object.fromEntries(
+		header
+			.split(';')
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.map((part) => {
+				const [name, ...values] = part.split(/\s+/);
+				return [name, values.join(' ')];
+			})
+	);
+}
+
 test('página inicial responde com headers de segurança', async ({ page }) => {
 	const response = await page.goto('/');
 	expect(response?.status()).toBe(200);
 
 	const headers = response?.headers() ?? {};
-	expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
-	expect(headers['content-security-policy']).not.toContain('unsafe-inline');
+	const csp = parseCsp(headers['content-security-policy'] ?? '');
+	expect(csp['frame-ancestors']).toBe("'none'");
+	// Só atributos style podem ser inline (ADR-0016); scripts e blocos <style>, nunca.
+	expect(csp['script-src']).not.toContain('unsafe-inline');
+	expect(csp['script-src']).not.toContain('unsafe-eval');
+	expect(csp['style-src']).not.toContain('unsafe-inline');
+	expect(csp['style-src-attr']).toBe("'unsafe-inline'");
 	expect(headers['x-content-type-options']).toBe('nosniff');
 	expect(headers['x-frame-options']).toBe('DENY');
 

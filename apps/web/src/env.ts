@@ -31,5 +31,10 @@ export const variables = defineEnvVars({
 			}
 			return ms;
 		}
+	},
+	UI_CATALOG: {
+		description:
+			'Liga o catálogo /dev/ui fora do modo dev (só para testes E2E). Nunca usar em produção.',
+		schema: (value) => (value?.trim() === 'enabled' ? 'enabled' : undefined)
 	}
 });
