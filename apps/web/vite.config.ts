@@ -37,7 +37,9 @@ export default defineConfig({
 	],
 	// Ícones vêm por import profundo (phosphor-svelte/lib/X). Pré-empacotar o pacote fazia o Vite
 	// reotimizar e recarregar a página a cada ícone novo, quebrando a rodada de testes em curso.
-	optimizeDeps: { exclude: ['phosphor-svelte'] },
+	// O LayerChart só aparece num import() dinâmico (LazyLineChart). Sem o include, o Vite o
+	// descobre tarde e recarrega a página no meio da rodada.
+	optimizeDeps: { exclude: ['phosphor-svelte'], include: ['layerchart'] },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
