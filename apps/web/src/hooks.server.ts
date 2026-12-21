@@ -1,5 +1,6 @@
 // No SvelteKit 3 os tipos de hooks ficam em '@sveltejs/kit/hooks'.
 import type { Handle } from '@sveltejs/kit/hooks';
+import { applyThemePlaceholder, THEME_COOKIE } from '#lib/theme/theme.js';
 
 /**
  * Headers de segurança aplicados a todas as respostas do SvelteKit.
@@ -15,7 +16,11 @@ const SECURITY_HEADERS: Record<string, string> = {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const response = await resolve(event);
+	// O tema vem do cookie e é escrito no <html> antes do envio: sem piscar e sem script inline.
+	const theme = event.cookies.get(THEME_COOKIE);
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) => applyThemePlaceholder(html, theme)
+	});
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
 		response.headers.set(name, value);
 	}
