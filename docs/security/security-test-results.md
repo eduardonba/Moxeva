@@ -2,6 +2,48 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-21 — Etapa 3 (Design System), ambiente local Windows
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Web — CSP | Sonda no build de produção: as únicas violações eram de atributos `style` (anunciador do SvelteKit e inputs ocultos do bits-ui); nenhuma de script ou bloco `<style>` | Playwright contra `node build` (Tarefa 1) | Confirmou a condição da ADR-0016 |
+| Web — CSP | Diretivas: `script-src` e `style-src` sem `unsafe-inline`/`unsafe-eval`; `style-src-attr 'unsafe-inline'`; `frame-ancestors 'none'` | `home.e2e.ts` | Passou |
+| Web — CSP | Nenhuma violação na página inicial e no catálogo com diálogo, lista e toast abertos | `csp.e2e.ts`, `catalog.e2e.ts` | Passou |
+| Web — acessibilidade | Catálogo completo sem violações WCAG 2.0/2.1/2.2 A e AA nos temas claro e escuro | axe (`@axe-core/playwright`), `catalog.e2e.ts` | Passou após correção (achado 1) |
+| Web — contraste | Todos os pares de texto e borda dos tokens com o mínimo exigido (4,5:1 texto, 3:1 elementos gráficos) nos dois temas | Vitest, `tokens.spec.ts` | Passou |
+| Web — movimento | Durações zeradas com `prefers-reduced-motion: reduce` | `tokens.spec.ts`, `catalog.e2e.ts` | Passou |
+| Web — responsivo | Área logada sem rolagem horizontal em 375, 768 e 1280 px; título de 200 caracteres cortado a 375 px | `catalog.e2e.ts`, `layout.svelte.spec.ts` | Passou |
+| Web — tema | HTML já chega com `data-theme` do cookie (sem script, sem piscar); escolha persiste após recarregar | `theme.e2e.ts` | Passou |
+| Web — exposição | `/dev/ui` e `/dev/ui/shell` retornam 404 no build de produção | `theme.e2e.ts` | Passou |
+| Web — estilos | Nenhuma cor literal, classe de paleta do Tailwind ou variante `dark:` fora dos tokens | `no-raw-styles.spec.ts` | Passou (pegou um hex num comentário; corrigido) |
+| Web — tipos e lint | `svelte-check`, Prettier e ESLint com regras de tipo | `pnpm run check`, `pnpm run lint` | Passou (0 erros, 0 avisos) |
+| Web — suítes | 213 testes Vitest (servidor e componentes no Chromium) e 12 E2E | `vitest --run`, `pnpm run test:e2e` | Passou |
+
+**Orçamento de JavaScript inicial (referência).** Primeira medição, `pnpm run build` e `pnpm run bundle:report`; ultrapassar estes valores exige justificativa (design, seção 8):
+
+| Rota | Arquivos JS | JS inicial (gzip) |
+|---|---:|---:|
+| `/` | 12 | 63,5 KB |
+| `/dev/ui` | 15 | 139,1 KB |
+
+O gráfico (LayerChart) fica fora desses números: é um chunk de 251 KB (sem gzip) carregado sob demanda, e nenhum chunk estático das rotas contém código dele (verificado no build, Tarefa 12).
+
+### Achados
+
+1. **Contraste da descrição do alerta.** O axe mediu o texto da descrição do alerta de sucesso, no tema claro, abaixo de 4,5:1: o componente aplicava `opacity-90` sobre um par de cores medido sem opacidade. Corrigido removendo a opacidade.
+2. **`aria-label` proibido no Wordmark.** O nome da marca era um `<span>` com `aria-label`, proibido em elemento sem papel (ARIA 1.2). Removido; o nome já é texto visível.
+3. **Testes de navegador e recursos da máquina.** O Chromium dos testes não conecta quando a máquina está com pouca memória livre (medido: 877 MB de 12 GB) ou com um `vite dev` encerrado à força deixando `node_modules/.vite/lock` para trás. Com memória disponível e sem lock órfão, todas as suítes passam. Mitigações: tempo de conexão da Vitest em 120 s e limite por teste do Playwright em 60 s.
+
+### Comandos executados
+
+```
+pnpm --filter web run check
+pnpm --filter web run lint
+pnpm --filter web exec vitest --run
+pnpm --filter web run test:e2e
+pnpm --filter web run build && pnpm --filter web run bundle:report
+```
+
 ## 2026-12-21 — Etapa 2 (fundação técnica), ambiente local Windows
 
 | Área | Teste | Ferramenta | Resultado |
@@ -41,7 +83,6 @@ Registro cronológico do que foi executado, onde e com qual resultado. Só entra
 
 | Item | Motivo |
 |---|---|
-| Teste de componente e E2E (Playwright) | Navegador do Playwright não instalado localmente; rodam no CI |
 | cargo-deny, cargo audit, pnpm audit, Gitleaks, Semgrep, Trivy, CodeQL | Rodam no GitHub Actions; repositório ainda não publicado |
 | Containers não-root, read-only e sem capabilities | Docker ainda não instalado (ADR-0013) |
 | OWASP ZAP | Exige ambiente de homologação (Etapa 7) |

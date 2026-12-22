@@ -62,7 +62,9 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 ### Frontend / BFF (SvelteKit)
 | Controle | Onde | Verificação |
 |---|---|---|
-| CSP com nonce, sem `unsafe-inline`, `frame-ancestors 'none'`, `object-src 'none'` | `apps/web/vite.config.ts` | e2e `home.e2e.ts`; inspeção de headers |
+| CSP com nonce: `script-src` e `style-src` sem `unsafe-inline` nem `unsafe-eval`; só `style-src-attr 'unsafe-inline'` (atributos `style` de bits-ui, LayerChart, svelte-sonner e do SvelteKit, ADR-0016); `frame-ancestors 'none'`, `object-src 'none'` | `apps/web/vite.config.ts` | e2e `home.e2e.ts` (diretivas), `csp.e2e.ts` e `catalog.e2e.ts` (nenhuma violação na home e no catálogo com diálogo, lista e toast abertos) |
+| Tema por cookie `moxeva-theme` (`light`/`dark`/`system`, valores fora da lista viram `system`), aplicado no servidor sem script inline | `src/lib/theme/theme.ts`, `src/hooks.server.ts` | `theme.spec.ts`, `theme.e2e.ts` |
+| Catálogo `/dev/ui` só em dev ou com `UI_CATALOG=enabled`; 404 no build de produção | `src/routes/dev/ui/+layout.server.ts` | `catalog.spec.ts`, `theme.e2e.ts` |
 | `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP` | `src/hooks.server.ts` | e2e |
 | Proxy `/api/*`: host de destino fixo, só GET/POST/PUT/PATCH/DELETE, Origin obrigatório em métodos que alteram dados, allowlist de headers, sem `Location`/`Server` vazando, 502/504 genéricos | `src/lib/server/api/proxy.ts` | `proxy.spec.ts` (9 testes) |
 | Variáveis de ambiente privadas validadas na inicialização; a URL da API nunca chega ao navegador | `src/env.ts` | `svelte-check` |

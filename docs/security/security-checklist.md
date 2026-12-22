@@ -33,7 +33,12 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] API: segredos de configuração redigidos no `Debug` — teste unitário
 - [x] Banco: roles separadas sem BYPASSRLS; runtime não é dono das tabelas — `01-roles.sql`
 - [x] Banco: contexto de tenant só dentro da transação — `tests/migrations.rs`
-- [x] Web: CSP com nonce sem `unsafe-inline`; headers de segurança — e2e e inspeção manual do build
+- [x] Web: CSP com nonce sem `unsafe-inline` em scripts e blocos `<style>`; só atributos `style` liberados (ADR-0016) — e2e por diretiva e sem violações na home e no catálogo
+- [x] Web: acessibilidade WCAG 2.2 AA sem violações automáticas (axe) nos temas claro e escuro — `catalog.e2e.ts`
+- [x] Web: contraste dos pares de cor verificado nos dois temas — `tokens.spec.ts`
+- [x] Web: movimento reduzido respeitado (durações zeradas) — `tokens.spec.ts`, `catalog.e2e.ts`
+- [x] Web: catálogo interno `/dev/ui` ausente em produção (404) — `theme.e2e.ts`
+- [x] Web: nenhuma cor literal fora dos tokens — `no-raw-styles.spec.ts`
 - [x] BFF: destino fixo, Origin obrigatório em escrita, allowlist de headers, erros genéricos — `proxy.spec.ts`
 - [x] Segredos: `.env` ignorado pelo Git e pelo Docker; `.env.example` sem valores reais — revisão
 - [x] CI: actions por SHA, permissões mínimas, auditorias de dependências configuradas — revisão

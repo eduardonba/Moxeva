@@ -115,7 +115,10 @@ Abra `http://localhost:5173`: a página mostra "API: disponível" quando a API e
 | Web: tipos | `pnpm web:check` |
 | Web: lint e formatação | `pnpm web:lint` |
 | Web: testes unitários | `pnpm --filter web exec vitest --run --project server` |
-| Web: testes de componente e E2E | `pnpm --filter web test` (baixa o Chromium do Playwright na primeira vez) |
+| Web: testes de componente e E2E | `pnpm --filter web test` (baixa o Chromium do Playwright na primeira vez: cerca de 456 MB, entre o Chrome for Testing e o headless shell) |
+| Web: tamanho do JavaScript inicial | `pnpm --filter web run build` e depois `pnpm --filter web run bundle:report` |
+
+**Catálogo de componentes.** Em `pnpm web:dev`, todos os componentes aparecem em `http://localhost:5173/dev/ui`, com os dois temas. Fora do modo dev a página só existe com `UI_CATALOG=enabled`, usada pelos testes E2E contra o build de produção; nunca defina essa variável em produção.
 
 > No Windows PowerShell 5.1, o `>` grava em UTF-16. Para atualizar o `openapi.json`, prefira o Git Bash: `cargo run --quiet --manifest-path apps/api/Cargo.toml -- openapi > docs/api/openapi.json`. O CI recusa o arquivo se ele estiver diferente do gerado.
 

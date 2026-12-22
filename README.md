@@ -1,10 +1,11 @@
-# MicroSaaS de gestão comercial
+# Moxeva — Gestão comercial
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 2 (fundação técnica) concluída localmente; próxima: Etapa 3 (Design System).
+> **Status:** em construção. Etapa 3 (Design System) concluída localmente; próxima: Etapa 4 (autenticação, empresas e permissões).
 >
-> - Feito: API Rust/Axum com health checks, erros padronizados e headers de segurança; PostgreSQL com roles separadas e primeira migration; SvelteKit 3 consumindo a API por um BFF com cliente tipado gerado do OpenAPI; CI, workflows de segurança e Dependabot; Dockerfiles e Compose; documentos de segurança.
+> - Etapa 3: tokens de cor, tipografia, espaço e movimento com contraste testado (WCAG AA) nos temas claro e escuro; tema escolhido por cookie, sem piscar; componentes no padrão shadcn-svelte sobre bits-ui; estrutura da área logada responsiva; gráfico carregado sob demanda; catálogo `/dev/ui`; testes de acessibilidade (axe), CSP e largura de tela.
+> - Etapa 2: API Rust/Axum com health checks, erros padronizados e headers de segurança; PostgreSQL com roles separadas e primeira migration; SvelteKit 3 consumindo a API por um BFF com cliente tipado gerado do OpenAPI; CI, workflows de segurança e Dependabot; Dockerfiles e Compose; documentos de segurança.
 > - Ainda não verificado: Docker (não instalado na máquina de desenvolvimento) e a primeira execução do CI no GitHub.
 
 ## Stack
@@ -37,6 +38,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 serve  # A
 pnpm install
 pnpm web:dev                                                                # web em :5173
 ```
+
+Em modo dev, o catálogo de componentes fica em `http://localhost:5173/dev/ui` (não existe no build de produção).
 
 Com Docker: `docker compose up --build` (web em `http://localhost:3000`).
 
