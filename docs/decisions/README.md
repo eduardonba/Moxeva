@@ -20,6 +20,8 @@ Formato: contexto → decisão → consequências. Uma ADR aceita não é editad
 | [0014](0014-licenca-proprietaria-source-available.md) | Licença proprietária com código visível (portfólio) | Aceita |
 | [0015](0015-identidade-moxeva-e-cor-de-destaque.md) | Identidade: Moxeva e azul #60A5FA como cor de apoio | Aceita |
 | [0016](0016-csp-style-src-attr.md) | CSP: atributos style inline liberados, scripts e blocos <style> não | Aceita |
+| [0017](0017-contas-so-com-email-confirmado.md) | Contas só com e-mail confirmado | Aceita |
+| [0018](0018-contextos-de-rls.md) | Contextos de RLS por empresa, pessoa e token | Aceita |
 
 ## Decisões ainda em aberto
 
