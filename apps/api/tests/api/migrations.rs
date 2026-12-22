@@ -1,14 +1,12 @@
-//! Testes das migrations contra um PostgreSQL real.
-//!
-//! `#[sqlx::test]` cria um banco efêmero por teste e aplica as migrations.
-//! Requer `DATABASE_URL` apontando para uma role com CREATEDB (em dev: app_owner,
-//! ver database/init/02-dev-only.sql).
+//! Testes da fundação do banco (extensões e contexto de tenant) contra um PostgreSQL real.
 
-use sqlx::{Acquire, PgPool};
+use crate::common::TestDb;
+use sqlx::Acquire;
 use uuid::Uuid;
 
-#[sqlx::test(migrations = "../../database/migrations")]
-async fn sem_contexto_o_tenant_atual_e_nulo(pool: PgPool) -> sqlx::Result<()> {
+#[tokio::test]
+async fn sem_contexto_o_tenant_atual_e_nulo() -> sqlx::Result<()> {
+    let pool = TestDb::new().await.app;
     let tenant: Option<Uuid> = sqlx::query_scalar("SELECT app_current_tenant()")
         .fetch_one(&pool)
         .await?;
@@ -16,8 +14,9 @@ async fn sem_contexto_o_tenant_atual_e_nulo(pool: PgPool) -> sqlx::Result<()> {
     Ok(())
 }
 
-#[sqlx::test(migrations = "../../database/migrations")]
-async fn contexto_de_tenant_vale_so_dentro_da_transacao(pool: PgPool) -> sqlx::Result<()> {
+#[tokio::test]
+async fn contexto_de_tenant_vale_so_dentro_da_transacao() -> sqlx::Result<()> {
+    let pool = TestDb::new().await.app;
     let expected = Uuid::now_v7();
     let mut conn = pool.acquire().await?;
 
@@ -41,8 +40,9 @@ async fn contexto_de_tenant_vale_so_dentro_da_transacao(pool: PgPool) -> sqlx::R
     Ok(())
 }
 
-#[sqlx::test(migrations = "../../database/migrations")]
-async fn extensoes_necessarias_estao_instaladas(pool: PgPool) -> sqlx::Result<()> {
+#[tokio::test]
+async fn extensoes_necessarias_estao_instaladas() -> sqlx::Result<()> {
+    let pool = TestDb::new().await.app;
     let installed: Vec<String> =
         sqlx::query_scalar("SELECT extname::text FROM pg_extension ORDER BY extname")
             .fetch_all(&pool)

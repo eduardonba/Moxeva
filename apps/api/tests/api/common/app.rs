@@ -1,0 +1,252 @@
+//! A API completa sobre o banco de testes, com e-mails em memória.
+
+use std::{
+    collections::HashMap, future::IntoFuture, net::SocketAddr, pin::Pin, sync::Arc, time::Duration,
+};
+
+use api::{
+    AppState, RouterOptions,
+    app::Settings,
+    build_router,
+    modules::auth::password::Passwords,
+    shared::{
+        background::Background,
+        mail::{Mail, Mailer},
+        rate_limit::RateLimiter,
+        secret::Secret,
+    },
+};
+use axum::{
+    Router,
+    body::Body,
+    extract::connect_info::MockConnectInfo,
+    http::{HeaderMap, Method, Request, StatusCode, header},
+};
+use http_body_util::BodyExt;
+use serde_json::Value;
+use tower::ServiceExt;
+use uuid::Uuid;
+
+use super::TestDb;
+
+pub const ORIGIN: &str = "https://app.teste.example";
+pub const PASSWORD: &str = "uma frase bem longa";
+pub const COOKIE: &str = "__Host-sid";
+pub const AUDIT_IP_KEY: &str = "chave de auditoria dos testes";
+
+pub struct TestApp {
+    pub db: TestDb,
+    pub state: AppState,
+    router: Router,
+}
+
+impl TestApp {
+    pub async fn new() -> Self {
+        let db = TestDb::new().await;
+        let state = AppState {
+            db: db.app.clone(),
+            passwords: Passwords::new(4, Duration::from_secs(30)).unwrap(),
+            limiter: Arc::new(RateLimiter::new(10_000)),
+            mailer: Mailer::memory(),
+            background: Background::new(64),
+            settings: Arc::new(Settings {
+                app_origin: ORIGIN.into(),
+                audit_ip_key: Secret::new(AUDIT_IP_KEY),
+            }),
+        };
+        let router = build_router(
+            state.clone(),
+            &RouterOptions {
+                expose_docs: false,
+                request_timeout: Duration::from_secs(60),
+            },
+        )
+        .layer(MockConnectInfo(SocketAddr::from(([127, 0, 0, 1], 50_000))));
+        Self { db, state, router }
+    }
+
+    pub fn get(&self, path: &str) -> Call {
+        self.call(Method::GET, path, None)
+    }
+
+    pub fn post(&self, path: &str, body: Value) -> Call {
+        self.call(Method::POST, path, Some(body))
+    }
+
+    pub fn call(&self, method: Method, path: &str, body: Option<Value>) -> Call {
+        Call {
+            router: self.router.clone(),
+            method,
+            path: path.to_owned(),
+            body,
+            cookie: None,
+            ip: "203.0.113.10".to_owned(),
+        }
+    }
+
+    /// Conta pronta, sem passar pelo cadastro.
+    pub async fn create_user(&self, email: &str, password: &str) -> Uuid {
+        let hash = self
+            .state
+            .passwords
+            .hash(Secret::new(password))
+            .await
+            .unwrap();
+        let id = Uuid::now_v7();
+        sqlx::query(
+            "INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, 'Ana', $3)",
+        )
+        .bind(id)
+        .bind(email)
+        .bind(hash)
+        .execute(&self.db.owner)
+        .await
+        .unwrap();
+        id
+    }
+
+    /// Entra e devolve o token da sessão.
+    pub async fn login(&self, email: &str, password: &str) -> String {
+        let reply = self
+            .post(
+                "/v1/auth/login",
+                serde_json::json!({ "email": email, "password": password }),
+            )
+            .await;
+        assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+        reply.session()
+    }
+
+    /// E-mails enviados para o endereço, depois de esperar as tarefas de fundo.
+    pub async fn mails(&self, email: &str) -> Vec<Mail> {
+        self.state.background.idle().await;
+        let mut mails = self.state.mailer.sent();
+        mails.retain(|mail| mail.to == email);
+        mails
+    }
+
+    /// Token do último link enviado para o endereço.
+    pub async fn last_link(&self, email: &str) -> String {
+        let mails = self.mails(email).await;
+        let text = &mails.last().expect("nenhum e-mail enviado").text;
+        let (_, rest) = text.split_once("?token=").expect("e-mail sem link");
+        rest.chars().take_while(char::is_ascii_hexdigit).collect()
+    }
+
+    /// Ações auditadas em que a pessoa aparece como autora ou como alvo.
+    pub async fn audit_actions(&self, user: Uuid) -> Vec<String> {
+        sqlx::query_scalar(
+            "SELECT action FROM audit_logs WHERE actor_user_id = $1 OR entity_id = $1 ORDER BY id",
+        )
+        .bind(user)
+        .fetch_all(&self.db.owner)
+        .await
+        .unwrap()
+    }
+}
+
+/// Requisição em montagem. Sai com `.await`.
+pub struct Call {
+    router: Router,
+    method: Method,
+    path: String,
+    body: Option<Value>,
+    cookie: Option<String>,
+    ip: String,
+}
+
+impl Call {
+    /// Token da sessão que vai no cookie.
+    pub fn session(mut self, token: &str) -> Self {
+        self.cookie = Some(format!("{COOKIE}={token}"));
+        self
+    }
+
+    pub fn with_ip(mut self, ip: &str) -> Self {
+        ip.clone_into(&mut self.ip);
+        self
+    }
+}
+
+impl IntoFuture for Call {
+    type Output = Reply;
+    type IntoFuture = Pin<Box<dyn Future<Output = Reply> + Send>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move {
+            let mut request = Request::builder()
+                .method(self.method)
+                .uri(&self.path)
+                .header(header::ORIGIN, ORIGIN)
+                .header(header::USER_AGENT, "Navegador de teste")
+                .header("x-forwarded-for", &self.ip);
+            if let Some(cookie) = &self.cookie {
+                request = request.header(header::COOKIE, cookie);
+            }
+            let request = match self.body {
+                Some(body) => request
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(body.to_string())),
+                None => request.body(Body::empty()),
+            };
+            let response = self.router.oneshot(request.unwrap()).await.unwrap();
+            let (parts, body) = response.into_parts();
+            let bytes = body.collect().await.unwrap().to_bytes();
+            Reply {
+                status: parts.status,
+                headers: parts.headers,
+                body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+                text: String::from_utf8_lossy(&bytes).into_owned(),
+            }
+        })
+    }
+}
+
+#[derive(Debug)]
+pub struct Reply {
+    pub status: StatusCode,
+    pub headers: HeaderMap,
+    pub body: Value,
+    pub text: String,
+}
+
+impl Reply {
+    pub fn set_cookie(&self) -> Option<&str> {
+        self.headers.get(header::SET_COOKIE)?.to_str().ok()
+    }
+
+    /// Token da sessão recém-aberta.
+    pub fn session(&self) -> String {
+        let cookie = self.set_cookie().expect("resposta sem cookie");
+        let value = cookie
+            .strip_prefix("__Host-sid=")
+            .expect("cookie inesperado");
+        value.split(';').next().unwrap_or_default().to_owned()
+    }
+
+    /// Status e `type` do erro.
+    pub fn problem(&self) -> (u16, &str) {
+        (
+            self.status.as_u16(),
+            self.body["type"].as_str().unwrap_or_default(),
+        )
+    }
+
+    /// Campos recusados, como `campo: código`.
+    pub fn field_errors(&self) -> HashMap<String, String> {
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        self.body["errors"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|error| (text(&error["field"]), text(&error["code"])))
+            .collect()
+    }
+
+    /// O que um atacante consegue comparar entre duas respostas.
+    pub fn fingerprint(&self) -> (StatusCode, String, Vec<String>) {
+        let mut names: Vec<String> = self.headers.keys().map(ToString::to_string).collect();
+        names.sort();
+        (self.status, self.text.clone(), names)
+    }
+}

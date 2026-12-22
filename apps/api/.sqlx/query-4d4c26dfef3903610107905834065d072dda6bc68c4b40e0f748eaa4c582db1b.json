@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_sessions\n           (id, user_id, token_hash, idle_expires_at, absolute_expires_at, ip, user_agent)\n         VALUES ($1, $2, $3, now() + interval '7 days', now() + interval '30 days',\n                 $4::text::inet, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4d4c26dfef3903610107905834065d072dda6bc68c4b40e0f748eaa4c582db1b"
+}

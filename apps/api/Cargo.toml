@@ -48,9 +48,40 @@ uuid = { version = "1.29.3", features = ["v7", "serde"] }
 utoipa = { version = "6.0.0", features = ["axum_extras", "uuid", "time", "decimal"] }
 utoipa-axum = "0.3.0"
 utoipa-scalar = { version = "0.4.0", features = ["axum"] }
+argon2 = "0.6.0"
+getrandom = "0.4.4"
+sha2 = "0.11.3"
+hmac = "0.13.0"
+validator = { version = "0.21.0", features = ["derive"] }
+time = { version = "0.3.55", features = ["serde", "formatting", "macros"] }
+tokio-util = { version = "0.7.20", features = ["rt"] }
+# TLS com os certificados do sistema: a lista embutida (webpki-roots) tem licença fora de deny.toml.
+lettre = { version = "0.11.26", default-features = false, features = [
+  "builder",
+  "smtp-transport",
+  "pool",
+  "tokio1",
+  "tokio1-rustls",
+  "ring",
+  "rustls-native-certs",
+] }
 
 [dev-dependencies]
 http-body-util = "0.1.5"
+tokio = { version = "1.54.2", features = ["test-util"] }
+
+# Informação de depuração só para o nosso código e só as linhas: a das bibliotecas deixava cada
+# executável com centenas de MB e a ligação levava minutos em disco mecânico.
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+
+# Sem otimização, cada hash de senha leva segundos em desenvolvimento e nos testes.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
 
 [lints.rust]
 unsafe_code = "forbid"

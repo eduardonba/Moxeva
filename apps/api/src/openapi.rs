@@ -10,13 +10,20 @@ use crate::{app::AppState, modules};
         description = "API REST da plataforma de gestão comercial. Contrato gerado a partir do código (utoipa).",
         license(name = "Proprietária: todos os direitos reservados")
     ),
-    tags((name = "health", description = "Verificações de saúde"))
+    tags(
+        (name = "health", description = "Verificações de saúde"),
+        (name = "auth", description = "Cadastro, entrada, saída e recuperação de senha"),
+        (name = "me", description = "Conta e dispositivos da pessoa conectada")
+    )
 )]
 pub struct ApiDoc;
 
 /// Todas as rotas documentadas da API. Fonte única para o servidor e para a especificação.
 pub fn api_router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::with_openapi(ApiDoc::openapi()).merge(modules::health::router())
+    OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .merge(modules::health::router())
+        .merge(modules::auth::router())
+        .merge(modules::users::router())
 }
 
 /// Especificação OpenAPI completa, sem precisar de banco nem de estado.

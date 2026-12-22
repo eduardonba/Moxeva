@@ -15,6 +15,8 @@ COPY apps/api ./apps/api
 COPY database/migrations ./database/migrations
 
 WORKDIR /src/apps/api
+# As consultas são conferidas com os metadados versionados em .sqlx, sem banco no build.
+ENV SQLX_OFFLINE=true
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/src/apps/api/target,sharing=locked \
     cargo build --release --locked \

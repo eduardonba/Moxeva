@@ -1,11 +1,18 @@
 //! Testes HTTP que não dependem de banco: o pool aponta para um endereço inacessível.
 
-use std::time::Duration;
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 
-use api::{AppState, RouterOptions, build_router};
+use api::{
+    AppState, RouterOptions,
+    app::Settings,
+    build_router,
+    modules::auth::password::Passwords,
+    shared::{background::Background, mail::Mailer, rate_limit::RateLimiter, secret::Secret},
+};
 use axum::{
     Router,
     body::Body,
+    extract::connect_info::MockConnectInfo,
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
@@ -18,13 +25,27 @@ fn app() -> Router {
         .connect_lazy("postgres://ninguem:nada@127.0.0.1:1/inexistente")
         .unwrap_or_else(|error| panic!("URL de teste inválida: {error}"));
     build_router(
-        AppState { db: pool },
+        AppState {
+            db: pool,
+            passwords: Passwords::new(1, Duration::from_secs(5))
+                .unwrap_or_else(|error| panic!("{error}")),
+            limiter: Arc::new(RateLimiter::new(100)),
+            mailer: Mailer::memory(),
+            background: Background::new(1),
+            settings: Arc::new(Settings {
+                app_origin: APP_ORIGIN.into(),
+                audit_ip_key: Secret::new("chave de teste"),
+            }),
+        },
         &RouterOptions {
             expose_docs: false,
             request_timeout: Duration::from_secs(5),
         },
     )
+    .layer(MockConnectInfo(SocketAddr::from(([127, 0, 0, 1], 50_000))))
 }
+
+const APP_ORIGIN: &str = "https://app.teste.example";
 
 async fn send(request: Request<Body>) -> (StatusCode, axum::http::HeaderMap, serde_json::Value) {
     let response = app()
@@ -120,4 +141,26 @@ fn especificacao_openapi_lista_as_rotas_de_saude() {
     let paths: Vec<&String> = spec.paths.paths.keys().collect();
     assert!(paths.iter().any(|path| *path == "/health/live"));
     assert!(paths.iter().any(|path| *path == "/health/ready"));
+}
+
+#[tokio::test]
+async fn escrita_sem_origin_e_recusada() {
+    let post = |origin: Option<&str>| {
+        let mut request = Request::post("/v1/nao-existe");
+        if let Some(origin) = origin {
+            request = request.header(header::ORIGIN, origin);
+        }
+        request
+            .body(Body::empty())
+            .unwrap_or_else(|error| panic!("requisição inválida: {error}"))
+    };
+    for origin in [None, Some("null"), Some("https://outro.example")] {
+        let (status, _, body) = send(post(origin)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{origin:?}");
+        assert_eq!(body["type"], "origin-mismatch");
+    }
+    let (status, _, _) = send(post(Some(APP_ORIGIN))).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _, _) = send(get("/health/live")).await;
+    assert_eq!(status, StatusCode::OK);
 }

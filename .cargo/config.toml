@@ -1,0 +1,4 @@
+# As macros do SQLx conferem o SQL com os metadados versionados em apps/api/.sqlx,
+# sem precisar de banco para compilar. Para atualizá-los: scripts\api.ps1 prepare
+[env]
+SQLX_OFFLINE = "true"

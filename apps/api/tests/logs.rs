@@ -1,0 +1,88 @@
+//! Nenhum segredo nem dado pessoal digitado pode aparecer nos logs, nem no nível mais detalhado.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+#[path = "api/common/mod.rs"]
+mod common;
+
+use std::{
+    io::Write,
+    sync::{Arc, Mutex},
+};
+
+use axum::http::Method;
+use common::{
+    app::{PASSWORD, TestApp},
+    unique_email,
+};
+use serde_json::json;
+
+#[derive(Clone, Default)]
+struct Captured(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Captured {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Fica sozinho neste arquivo porque captura os logs do processo inteiro.
+#[tokio::test]
+async fn logs_nao_contem_segredos() {
+    let captured = Captured::default();
+    let writer = captured.clone();
+    tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::TRACE)
+        .with_ansi(false)
+        .with_writer(move || writer.clone())
+        .init();
+
+    let app = TestApp::new().await;
+    let (email, unknown) = (unique_email("ana"), unique_email("desconhecida"));
+    let new_password = "outra frase bem longa";
+    app.post("/v1/auth/signup", json!({ "email": email })).await;
+    let signup_link = app.last_link(&email).await;
+    let body = json!({ "token": signup_link, "name": "Ana Sigilosa", "password": PASSWORD });
+    let first = app.post("/v1/auth/signup/complete", body).await.session();
+    for (email, password) in [(&email, "senha errada"), (&unknown, PASSWORD)] {
+        let body = json!({ "email": email, "password": password });
+        app.post("/v1/auth/login", body).await;
+    }
+    // Corpo recusado pelo serde: a mensagem de erro dele cita o valor recebido.
+    let malformed = json!({ "email": email, "password": { "valor": PASSWORD } });
+    app.post("/v1/auth/login", malformed).await;
+    let second = app.login(&email, PASSWORD).await;
+    app.post("/v1/auth/password-reset", json!({ "email": email }))
+        .await;
+    let reset_link = app.last_link(&email).await;
+    let body = json!({ "current_password": PASSWORD, "new_password": new_password });
+    let third = app
+        .call(Method::PUT, "/v1/me/password", Some(body))
+        .session(&second)
+        .await
+        .session();
+    app.state.background.idle().await;
+
+    let logs = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+    assert!(logs.contains("e-mail enviado"), "a captura não funcionou");
+    for secret in [
+        PASSWORD,
+        "senha errada",
+        new_password,
+        &signup_link,
+        &reset_link,
+        &first,
+        &second,
+        &third,
+        &email,
+        &unknown,
+        "Ana Sigilosa",
+    ] {
+        let line = logs.lines().find(|line| line.contains(secret));
+        assert_eq!(line, None, "vazou: {secret}");
+    }
+}

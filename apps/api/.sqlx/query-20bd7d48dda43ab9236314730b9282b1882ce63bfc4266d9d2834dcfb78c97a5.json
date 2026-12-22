@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE auth_tokens SET used_at = now()\n             WHERE purpose = 'signup' AND email = $1::text::citext AND used_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "20bd7d48dda43ab9236314730b9282b1882ce63bfc4266d9d2834dcfb78c97a5"
+}

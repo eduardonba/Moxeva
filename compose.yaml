@@ -65,13 +65,26 @@ services:
       RUST_LOG: ${RUST_LOG:-info}
       DATABASE_URL: postgres://app_user:${APP_USER_PASSWORD}@db:5432/${POSTGRES_DB:-app}
       DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-10}
+      # Em produção a API não inicia sem estas: origem https, chave da auditoria e SMTP.
+      PUBLIC_APP_ORIGIN: ${PUBLIC_APP_ORIGIN:-http://localhost:3000}
+      AUDIT_IP_KEY: ${AUDIT_IP_KEY:-}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      MAIL_DIR: /tmp/mail
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_TLS: ${SMTP_TLS:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    tmpfs: [/tmp]
     depends_on:
       migrate: { condition: service_completed_successfully }
     deploy:
       resources:
         limits: { cpus: "1.0", memory: 512m }
     <<: *hardening
-    networks: [internal]
+    # mail: única saída para fora, para falar com o provedor de e-mail.
+    networks: [internal, mail]
 
   web:
     build:
@@ -97,6 +110,7 @@ networks:
   internal:
     internal: true
   edge: {}
+  mail: {}
 
 volumes:
   db-data: {}

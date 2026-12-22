@@ -2,7 +2,8 @@ use std::process::ExitCode;
 
 /// Subcomandos:
 /// - `serve` (padrão): inicia o servidor HTTP.
-/// - `migrate`: aplica as migrations com a role dona das tabelas.
+/// - `migrate [--create-db]`: aplica as migrations com a role dona das tabelas. Com a opção, cria o
+///   banco antes, se ele não existir (testes de ponta a ponta).
 /// - `healthcheck`: verifica a própria API (usado pelo healthcheck do container, que não tem curl).
 /// - `openapi`: imprime a especificação OpenAPI em JSON.
 #[tokio::main]
@@ -13,7 +14,9 @@ async fn main() -> ExitCode {
 
     let result = match command.as_str() {
         "serve" => api::cli::serve().await,
-        "migrate" => api::cli::migrate().await,
+        "migrate" => {
+            api::cli::migrate(std::env::args().nth(2).as_deref() == Some("--create-db")).await
+        }
         "healthcheck" => api::cli::healthcheck().await,
         "openapi" => api::cli::print_openapi(),
         other => Err(format!(

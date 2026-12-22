@@ -1,6 +1,10 @@
 # Atalhos da API Rust. Carrega o .env e executa o comando pedido.
-# Uso:  .\scripts\api.ps1 serve | migrate | test | check | openapi
-param([Parameter(Mandatory = $true)][ValidateSet('serve', 'migrate', 'test', 'check', 'openapi')][string]$Command)
+# Uso:  .\scripts\api.ps1 serve | migrate | test | check | openapi | prepare
+param(
+    [Parameter(Mandatory = $true)][ValidateSet('serve', 'migrate', 'test', 'check', 'openapi', 'prepare')][string]$Command,
+    # Repassado ao cargo test. Ex.: .\scripts\api.ps1 test login::
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
+)
 
 . (Join-Path $PSScriptRoot 'dev-env.ps1')
 $manifest = Join-Path $PSScriptRoot '..\apps\api\Cargo.toml'
@@ -13,9 +17,26 @@ switch ($Command) {
         cargo fmt --manifest-path $manifest --check
         if ($?) { cargo clippy --manifest-path $manifest --all-targets -- -D warnings }
     }
+    'prepare' {
+        # Atualiza apps/api/.sqlx, os metadados que as macros do SQLx usam para compilar sem banco.
+        # Precisa das migrations aplicadas no banco de desenvolvimento (rode migrate antes).
+        $api = Split-Path $manifest
+        $cache = Join-Path (Resolve-Path $api) '.sqlx'
+        New-Item -ItemType Directory -Force $cache | Out-Null
+        # O prefixo \\?\ aceita caminhos com mais de 260 caracteres, que o Remove-Item recusa.
+        [IO.Directory]::GetFiles("\\?\$cache", 'query-*.json') | ForEach-Object { [IO.File]::Delete($_) }
+        $env:DATABASE_URL = $env:MIGRATION_DATABASE_URL
+        $env:SQLX_OFFLINE = 'false'
+        $env:SQLX_OFFLINE_DIR = $cache
+        # O cargo nao recompila so porque uma variavel mudou.
+        (Get-Item (Join-Path $api 'src\lib.rs')).LastWriteTime = Get-Date
+        cargo check --manifest-path $manifest
+    }
     'test'    {
         # Os testes de integracao usam a role dona das tabelas (precisa de CREATEDB).
         $env:DATABASE_URL = $env:MIGRATION_DATABASE_URL
-        cargo test --manifest-path $manifest
+        cargo test --manifest-path $manifest @Rest
     }
 }
+# Sem isto o script terminaria com sucesso mesmo quando o cargo falha.
+exit $LASTEXITCODE

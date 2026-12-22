@@ -356,7 +356,8 @@ Convites, mudança de função, remoção, saída, e uma conta de demonstração
 
 ## 11. Testes
 
-- **Banco e API:** `#[sqlx::test]` cria um banco por teste. Hoje a conexão usa a role dona das tabelas; os testes desta etapa assumem `app_user` em cada conexão, senão o RLS não estaria sendo testado de verdade.
+- **Banco e API:** um só banco, `app_test`, criado uma vez e mantido entre execuções. Criar um por teste (`#[sqlx::test]`) leva de 16 segundos a 16 minutos num HD mecânico. Cada teste usa e-mails próprios e nunca conta linhas que não são suas. Toda conexão da API assume a role `app_user`; com a dona das tabelas, o RLS não estaria sendo testado de verdade.
+- **Um executável:** os testes de integração ficam em `tests/api`, um módulo por assunto. Só o de logs fica separado, porque captura os logs do processo inteiro.
 - **Relógio:** vencimentos são testados mudando as datas no banco, sem esperar.
 - **Componentes:** formulários com teclado, erros e estados de carregamento.
 - **Ponta a ponta:** Playwright contra o build do SvelteKit, a API compilada e um banco próprio (`app_e2e`), lendo os links em `.mail/`. O axe roda em todas as telas novas, nos dois temas e a 375 px.

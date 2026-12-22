@@ -18,6 +18,9 @@ vite.config.*.timestamp-*
 # Rust
 target/
 
+# E-mails gravados em desenvolvimento (contêm links de acesso)
+.mail/
+
 # Sistema e editores
 .DS_Store
 Thumbs.db

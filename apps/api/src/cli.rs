@@ -1,20 +1,33 @@
 //! Implementação dos subcomandos do binário.
 
-use std::time::Duration;
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use sqlx::{PgPool, migrate::MigrateDatabase};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
 };
 
 use crate::{
-    app::{AppState, RouterOptions, build_router},
+    app::{AppState, RouterOptions, Settings, build_router},
+    modules::auth::{password::Passwords, session},
     openapi,
     shared::{
-        config::{self, Config, Environment},
-        db, telemetry,
+        background::Background,
+        config::{self, Config, Environment, MailSettings},
+        db,
+        mail::Mailer,
+        rate_limit::RateLimiter,
+        telemetry,
     },
 };
+
+/// Cada hash de senha usa 19 MiB: o teto limita a memória que o login consegue ocupar.
+const MAX_PARALLEL_HASHES: usize = 4;
+const HASH_WAIT: Duration = Duration::from_secs(5);
+const MAX_RATE_LIMIT_ENTRIES: usize = 100_000;
+const MAX_BACKGROUND_TASKS: usize = 256;
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
 
 pub type CliResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
@@ -23,8 +36,20 @@ pub async fn serve() -> CliResult {
     telemetry::init(config.log_format);
 
     let pool = db::connect_lazy(config.database_url.expose(), config.db_max_connections)?;
+    let limiter = Arc::new(RateLimiter::new(MAX_RATE_LIMIT_ENTRIES));
+    let background = Background::new(MAX_BACKGROUND_TASKS);
     let router = build_router(
-        AppState { db: pool },
+        AppState {
+            db: pool.clone(),
+            passwords: Passwords::new(MAX_PARALLEL_HASHES, HASH_WAIT)?,
+            limiter: Arc::clone(&limiter),
+            mailer: mailer(&config.mail)?,
+            background: background.clone(),
+            settings: Arc::new(Settings {
+                app_origin: config.app_origin.as_str().into(),
+                audit_ip_key: config.audit_ip_key,
+            }),
+        },
         &RouterOptions {
             expose_docs: config.environment == Environment::Development,
             request_timeout: config.request_timeout,
@@ -33,15 +58,62 @@ pub async fn serve() -> CliResult {
 
     let listener = TcpListener::bind(config.bind_addr).await?;
     tracing::info!(addr = %config.bind_addr, environment = ?config.environment, "API iniciada");
-    axum::serve(listener, router)
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    let sweeper = tokio::spawn(sweep_every_minute(limiter));
+    let cleaner = tokio::spawn(clean_every_hour(pool));
+    axum::serve(
+        listener,
+        router.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await?;
+    sweeper.abort();
+    cleaner.abort();
+    if tokio::time::timeout(SHUTDOWN_GRACE, background.idle())
+        .await
+        .is_err()
+    {
+        tracing::warn!("API encerrada com tarefas de fundo pendentes");
+    }
     tracing::info!("API encerrada");
     Ok(())
 }
 
-pub async fn migrate() -> CliResult {
+fn mailer(settings: &MailSettings) -> Result<Mailer, Box<dyn std::error::Error + Send + Sync>> {
+    match settings {
+        MailSettings::File(dir) => {
+            tracing::info!(dir = %dir.display(), "e-mails gravados em pasta local");
+            Ok(Mailer::file(dir.clone()))
+        }
+        MailSettings::Smtp(smtp) => Ok(Mailer::smtp(smtp)?),
+    }
+}
+
+async fn sweep_every_minute(limiter: Arc<RateLimiter>) {
+    let mut ticks = tokio::time::interval(Duration::from_secs(60));
+    loop {
+        ticks.tick().await;
+        limiter.sweep();
+    }
+}
+
+/// Apaga sessões e links vencidos. Uma falha espera a próxima hora: eles já não valem nada.
+async fn clean_every_hour(db: PgPool) {
+    let mut ticks = tokio::time::interval(Duration::from_secs(60 * 60));
+    loop {
+        ticks.tick().await;
+        match session::cleanup(&db).await {
+            Ok(removed) => tracing::debug!(removed, "sessões e links vencidos apagados"),
+            Err(error) => tracing::warn!(%error, "falha ao apagar sessões e links vencidos"),
+        }
+    }
+}
+
+pub async fn migrate(create_database: bool) -> CliResult {
     let url = config::migration_database_url()?;
+    if create_database && !sqlx::Postgres::database_exists(url.expose()).await? {
+        sqlx::Postgres::create_database(url.expose()).await?;
+        println!("banco criado");
+    }
     let pool = db::connect_lazy(url.expose(), 1)?;
     sqlx::migrate!("../../database/migrations")
         .run(&pool)

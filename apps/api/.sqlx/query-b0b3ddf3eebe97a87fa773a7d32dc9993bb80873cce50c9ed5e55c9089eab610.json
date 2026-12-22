@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_sessions\n         SET last_seen_at = now(),\n             idle_expires_at = LEAST(now() + interval '7 days', absolute_expires_at)\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b0b3ddf3eebe97a87fa773a7d32dc9993bb80873cce50c9ed5e55c9089eab610"
+}

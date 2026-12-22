@@ -4,7 +4,7 @@
 services:
   db:
     volumes:
-      # Só em dev/CI: permite que os testes (#[sqlx::test]) criem bancos efêmeros.
+      # Só em dev/CI: permite que os testes de integração criem o banco app_test.
       - ./database/init/02-dev-only.sql:/docker-entrypoint-initdb.d/02-dev-only.sql:ro
     ports:
       # 5433 para não conflitar com um PostgreSQL instalado localmente na 5432.
@@ -14,3 +14,10 @@ services:
     environment:
       API_ENV: development
       RUST_LOG: ${RUST_LOG:-info,api=debug}
+      # O PUBLIC_APP_ORIGIN do .env aponta para o `pnpm dev`; aqui o web fica na porta 3000.
+      PUBLIC_APP_ORIGIN: http://localhost:3000
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-file}
+
+  web:
+    environment:
+      ORIGIN: http://localhost:3000

@@ -22,7 +22,7 @@ pub const MAX_BODY_BYTES: usize = 1024 * 1024;
 /// Requisições simultâneas processadas por instância.
 pub const MAX_CONCURRENT_REQUESTS: usize = 512;
 
-const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
+pub const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 
 pub struct SecurityOptions {
     pub request_timeout: Duration,
