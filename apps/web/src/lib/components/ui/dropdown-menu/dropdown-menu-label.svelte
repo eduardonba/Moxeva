@@ -1,16 +1,11 @@
+<!-- Título visual do menu. É um div comum: funciona dentro ou fora de um Group. -->
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn } from '#lib/utils/cn.js';
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		...rest
-	}: DropdownMenuPrimitive.GroupHeadingProps = $props();
+	let { class: className, children, ...rest }: HTMLAttributes<HTMLDivElement> = $props();
 </script>
 
-<DropdownMenuPrimitive.GroupHeading
-	bind:ref
-	class={cn('px-2 py-1.5 text-xs font-medium text-fg-muted', className)}
-	{...rest}
-/>
+<div class={cn('px-2 py-1.5 text-xs font-medium text-fg-muted', className)} {...rest}>
+	{@render children?.()}
+</div>

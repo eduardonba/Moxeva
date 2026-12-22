@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPageItems } from './pagination.js';
+import { clampPage, getPageItems } from './pagination.js';
 
 describe('getPageItems', () => {
 	it.each([
@@ -34,5 +34,18 @@ describe('getPageItems', () => {
 		[1.5, 10]
 	])('(%s, %s) lança RangeError', (current, total) => {
 		expect(() => getPageItems(current, total)).toThrow(RangeError);
+	});
+});
+
+describe('clampPage', () => {
+	it.each([
+		[3, 10, 3],
+		[0, 10, 1],
+		[-4, 10, 1],
+		[11, 10, 10],
+		[2.7, 10, 2],
+		[NaN, 10, 1]
+	])('(%s, %s) → %s', (page, total, expected) => {
+		expect(clampPage(page, total)).toBe(expected);
 	});
 });

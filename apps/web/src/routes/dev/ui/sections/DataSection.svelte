@@ -1,6 +1,8 @@
 <script lang="ts">
+	import FileText from 'phosphor-svelte/lib/FileText';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Pagination } from '#lib/components/ui/pagination/index.js';
 	import { StatusPill } from '#lib/components/ui/status-pill/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -16,6 +18,20 @@
 	];
 
 	let page = $state(2);
+	let direction = $state<Table.SortDirection>('asc');
+	const selected = $state(
+		Object.fromEntries(ROWS.map((row) => [row.customer, row.status === 'sent']))
+	);
+
+	const rows = $derived(
+		ROWS.toSorted(
+			(a, b) => a.customer.localeCompare(b.customer, 'pt-BR') * (direction === 'desc' ? -1 : 1)
+		)
+	);
+
+	function toggleSort() {
+		direction = direction === 'asc' ? 'desc' : 'asc';
+	}
 </script>
 
 <CatalogSection
@@ -48,27 +64,65 @@
 		{/each}
 	</Group>
 	<Group title="Tabela">
-		<div class="w-full overflow-x-auto rounded-lg border border-line">
-			<Table.Root>
-				<Table.Caption>Propostas recentes</Table.Caption>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head>Cliente</Table.Head>
-						<Table.Head>Status</Table.Head>
-						<Table.Head numeric>Total</Table.Head>
+		<Table.Root containerClass="max-h-40">
+			<Table.Caption>Propostas recentes (o cabeçalho fica fixo ao rolar)</Table.Caption>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head><span class="sr-only">Selecionar</span></Table.Head>
+					<Table.Head sort={direction} onsort={toggleSort}>Cliente</Table.Head>
+					<Table.Head>Status</Table.Head>
+					<Table.Head numeric>Total</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each rows as row (row.customer)}
+					<Table.Row selected={selected[row.customer]}>
+						<Table.Cell>
+							<Checkbox
+								bind:checked={selected[row.customer]}
+								aria-label={`Selecionar ${row.customer}`}
+							/>
+						</Table.Cell>
+						<Table.Cell>{row.customer}</Table.Cell>
+						<Table.Cell><StatusPill status={row.status} /></Table.Cell>
+						<Table.Cell numeric>{formatCurrency(row.total)}</Table.Cell>
 					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each ROWS as row (row.customer)}
-						<Table.Row>
-							<Table.Cell>{row.customer}</Table.Cell>
-							<Table.Cell><StatusPill status={row.status} /></Table.Cell>
-							<Table.Cell numeric>{formatCurrency(row.total)}</Table.Cell>
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
-		</div>
+				{/each}
+			</Table.Body>
+		</Table.Root>
+	</Group>
+	<Group title="Tabela vazia">
+		<Table.Root>
+			<Table.Caption class="sr-only">Propostas, sem resultados</Table.Caption>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Cliente</Table.Head>
+					<Table.Head numeric>Total</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				<Table.Empty
+					columns={2}
+					icon={FileText}
+					title="Nenhuma proposta encontrada"
+					description="Mude os filtros ou crie uma proposta."
+				/>
+			</Table.Body>
+		</Table.Root>
+	</Group>
+	<Group title="Tabela carregando">
+		<Table.Root aria-busy="true">
+			<Table.Caption class="sr-only">Propostas, carregando</Table.Caption>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Cliente</Table.Head>
+					<Table.Head numeric>Total</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				<Table.Skeleton columns={2} rows={3} />
+			</Table.Body>
+		</Table.Root>
 	</Group>
 	<Group title="Paginação">
 		<Pagination bind:page total={12} />

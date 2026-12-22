@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import ThemeSwitcher from '#lib/components/theme/ThemeSwitcher.svelte';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import Header from './Header.svelte';
@@ -49,6 +50,7 @@
 		<Sheet.Content side="left">
 			<Sheet.Title>Menu</Sheet.Title>
 			<Sidebar {nav} {currentPath} onNavigate={() => (menuOpen = false)} />
+			<div class="mt-auto sm:hidden"><ThemeSwitcher /></div>
 		</Sheet.Content>
 	</Sheet.Root>
 </Tooltip.Provider>

@@ -12,8 +12,15 @@
 	let current = $state<Theme>('system');
 	const buttons = $state<HTMLButtonElement[]>([]);
 
+	// Pode haver dois seletores na página (cabeçalho e menu do celular): o data-theme do <html>
+	// é a fonte única, e cada um o acompanha.
 	onMount(() => {
-		current = parseTheme(document.documentElement.dataset.theme);
+		const root = document.documentElement;
+		const read = () => (current = parseTheme(root.dataset.theme));
+		read();
+		const observer = new MutationObserver(read);
+		observer.observe(root, { attributeFilter: ['data-theme'] });
+		return () => observer.disconnect();
 	});
 
 	function choose(theme: Theme) {

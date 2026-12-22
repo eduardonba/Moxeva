@@ -2,6 +2,22 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-22 — Etapa 3, correções da revisão final, ambiente local Windows
+
+Cada correção tem um teste que falhou antes e passou depois.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Web — integridade de dados | Campo de dinheiro: Enter envia o valor da tela; valor trocado por fora aparece; texto inválido é marcado e nunca vira campo vazio | `money-input.svelte.spec.ts` | Passou |
+| Web — disponibilidade | Paginação com lista vazia ou página fora do intervalo não derruba a tela | `pagination.svelte.spec.ts`, `pagination.spec.ts` | Passou |
+| Web — disponibilidade | Menu com título abre sem erro | `overlays.svelte.spec.ts`, `catalog.e2e.ts` | Passou |
+| Web — responsivo | Empresa com 200 caracteres cortada a 375 px (antes a página ia a 1588 px); tema acessível no menu do celular | `layout.svelte.spec.ts` | Passou |
+| Web — tabela | Cabeçalho fixo, ordenação anunciada, linha selecionada, estados vazio e carregando, rolagem pelo teclado | `table.svelte.spec.ts` | Passou |
+| Web — acessibilidade | Área logada (`/dev/ui/shell`) sem violações WCAG A e AA nos dois temas, em 1280, 800 e 375 px e com o menu aberto. Até aqui o axe só cobria `/dev/ui` | axe, `catalog.e2e.ts` | Passou |
+| Web — suítes | 234 testes Vitest e 14 E2E; `svelte-check`, Prettier e ESLint sem avisos | `vitest --run`, Playwright | Passou |
+
+**JavaScript inicial (gzip):** `/` 63,6 KB (+0,1) e `/dev/ui` 142,0 KB (+2,9). O aumento do catálogo vem dos novos estados da tabela e dos exemplos deles; estes valores passam a ser a referência.
+
 ## 2026-12-21 — Etapa 3 (Design System), ambiente local Windows
 
 | Área | Teste | Ferramenta | Resultado |
@@ -32,7 +48,7 @@ O gráfico (LayerChart) fica fora desses números: é um chunk de 251 KB (sem gz
 
 1. **Contraste da descrição do alerta.** O axe mediu o texto da descrição do alerta de sucesso, no tema claro, abaixo de 4,5:1: o componente aplicava `opacity-90` sobre um par de cores medido sem opacidade. Corrigido removendo a opacidade.
 2. **`aria-label` proibido no Wordmark.** O nome da marca era um `<span>` com `aria-label`, proibido em elemento sem papel (ARIA 1.2). Removido; o nome já é texto visível.
-3. **Testes de navegador e recursos da máquina.** O Chromium dos testes não conecta quando a máquina está com pouca memória livre (medido: 877 MB de 12 GB) ou com um `vite dev` encerrado à força deixando `node_modules/.vite/lock` para trás. Com memória disponível e sem lock órfão, todas as suítes passam. Mitigações: tempo de conexão da Vitest em 120 s e limite por teste do Playwright em 60 s.
+3. **Testes de navegador e recursos da máquina.** O Chromium dos testes não conecta, ou os cliques estouram o tempo, quando a máquina está com pouca memória livre (medido: 877 MB de 12 GB), na primeira execução a frio, com lint ou outra suíte rodando ao mesmo tempo, ou com um `vite dev` encerrado à força deixando `node_modules/.vite/lock` para trás. Rodando sozinhas, com memória disponível e sem lock órfão, todas as suítes passam. Mitigações: tempo de conexão da Vitest em 120 s e limite por teste do Playwright em 60 s.
 
 ### Comandos executados
 

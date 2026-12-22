@@ -57,26 +57,24 @@
 		{#snippet actions()}<Button variant="primary">Novo cliente</Button>{/snippet}
 	</PageHeader>
 	<div class="flex items-center gap-2"><Badge>Exemplo</Badge></div>
-	<div class="overflow-x-auto rounded-lg border border-line bg-surface">
-		<Table.Root>
-			<Table.Caption class="sr-only">Clientes de exemplo</Table.Caption>
-			<Table.Header>
+	<Table.Root containerClass="bg-surface">
+		<Table.Caption class="sr-only">Clientes de exemplo</Table.Caption>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head>Nome</Table.Head>
+				<Table.Head>E-mail</Table.Head>
+				<Table.Head numeric>Propostas</Table.Head>
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each CUSTOMERS as customer (customer.name)}
 				<Table.Row>
-					<Table.Head>Nome</Table.Head>
-					<Table.Head>E-mail</Table.Head>
-					<Table.Head numeric>Propostas</Table.Head>
+					<Table.Cell>{customer.name}</Table.Cell>
+					<Table.Cell>{customer.email}</Table.Cell>
+					<Table.Cell numeric>{customer.proposals}</Table.Cell>
 				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each CUSTOMERS as customer (customer.name)}
-					<Table.Row>
-						<Table.Cell>{customer.name}</Table.Cell>
-						<Table.Cell>{customer.email}</Table.Cell>
-						<Table.Cell numeric>{customer.proposals}</Table.Cell>
-					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-	</div>
+			{/each}
+		</Table.Body>
+	</Table.Root>
 	<Pagination bind:page total={3} />
 </AppShell>

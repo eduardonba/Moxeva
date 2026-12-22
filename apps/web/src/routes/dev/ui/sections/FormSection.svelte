@@ -12,6 +12,7 @@
 	import Group from './Group.svelte';
 
 	let price = $state<string | null>('1234.50');
+	let priceInvalid = $state(false);
 </script>
 
 <CatalogSection id="formulario" title="Formulário" description="Botões, campos e valores em reais.">
@@ -43,8 +44,14 @@
 			<Field label="Código interno" description="Gerado pelo sistema.">
 				{#snippet children(control)}<Input {...control} value="CLI-0042" disabled />{/snippet}
 			</Field>
-			<Field label="Preço" description="Em reais, com vírgula nos centavos.">
-				{#snippet children(control)}<MoneyInput {...control} bind:value={price} />{/snippet}
+			<Field
+				label="Preço"
+				description="Em reais, com vírgula nos centavos."
+				error={priceInvalid ? 'Digite um valor como 1.234,56.' : undefined}
+			>
+				{#snippet children(control)}
+					<MoneyInput {...control} bind:value={price} bind:invalid={priceInvalid} />
+				{/snippet}
 			</Field>
 			<Field label="Observações">
 				{#snippet children(control)}<Textarea {...control} rows={3} />{/snippet}

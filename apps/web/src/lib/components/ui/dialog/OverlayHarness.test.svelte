@@ -35,6 +35,7 @@
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>Ações</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
+			<DropdownMenu.Label>Proposta</DropdownMenu.Label>
 			<DropdownMenu.Item>Editar</DropdownMenu.Item>
 			<DropdownMenu.Item>Duplicar</DropdownMenu.Item>
 			<DropdownMenu.Separator />

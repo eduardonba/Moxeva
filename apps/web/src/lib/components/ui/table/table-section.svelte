@@ -11,7 +11,8 @@
 	}: HTMLAttributes<HTMLTableSectionElement> & { as: 'thead' | 'tbody' | 'tfoot' } = $props();
 
 	const STYLE = {
-		thead: 'bg-bg [&_tr]:border-b [&_tr]:border-line',
+		// A linha de baixo é sombra interna: a borda da <tr> rolaria junto com o corpo.
+		thead: 'sticky top-0 z-10 bg-bg [&_th]:inset-shadow-[0_-1px_0_var(--border)] [&_tr]:border-0',
 		tbody: '[&_tr:last-child]:border-0',
 		tfoot: 'border-t border-line bg-bg font-medium'
 	} as const;

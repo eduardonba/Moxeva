@@ -1,4 +1,7 @@
-<!-- Barra superior: menu (celular), marca, seletor de empresa, tema e usuário. -->
+<!--
+  Barra superior: menu (celular), marca, seletor de empresa, tema e usuário.
+  Nome de empresa longo é cortado com reticências. Abaixo de 640 px o tema fica no menu (AppShell).
+-->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import List from 'phosphor-svelte/lib/List';
@@ -19,7 +22,7 @@
 		<Icon icon={List} size="md" label="Abrir menu" />
 	</button>
 	<Wordmark />
-	<div class="min-w-0 flex-1">{@render tenant?.()}</div>
+	<div class="flex min-w-0 flex-1 items-center *:min-w-0 *:truncate">{@render tenant?.()}</div>
 	<div class="hidden sm:block"><ThemeSwitcher /></div>
 	{@render user?.()}
 </header>

@@ -4,7 +4,11 @@
 	import Users from 'phosphor-svelte/lib/Users';
 	import { AppShell, PageHeader, type NavSection } from './index.js';
 
-	let { currentPath, title = 'Clientes' }: { currentPath: string; title?: string } = $props();
+	let {
+		currentPath,
+		title = 'Clientes',
+		company = 'Ateliê Lume'
+	}: { currentPath: string; title?: string; company?: string } = $props();
 
 	const nav: NavSection[] = [
 		{
@@ -17,5 +21,7 @@
 </script>
 
 <AppShell {nav} {currentPath}>
+	{#snippet tenant()}<span class="truncate" data-testid="company">{company}</span>{/snippet}
+	{#snippet user()}<span data-testid="user">AC</span>{/snippet}
 	<PageHeader {title} description="Pessoas e empresas atendidas" />
 </AppShell>

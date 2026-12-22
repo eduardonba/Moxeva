@@ -26,4 +26,20 @@ describe('Pagination', () => {
 		await page.getByRole('button', { name: 'Página 1' }).click();
 		await expect.element(page.getByRole('button', { name: 'Anterior' })).toBeDisabled();
 	});
+
+	it('lista vazia (total 0) não mostra nada nem quebra a página', async () => {
+		await render(PaginationHarness, { total: 0 });
+		await expect.element(page.getByTestId('page')).toBeVisible();
+		expect(page.getByRole('navigation').query()).toBeNull();
+	});
+
+	it('página além do fim marca a última', async () => {
+		await render(PaginationHarness, { initial: 9, total: 3 });
+		await expect
+			.element(page.getByRole('button', { name: 'Página 3' }))
+			.toHaveAttribute('aria-current', 'page');
+		await expect.element(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
+		await page.getByRole('button', { name: 'Anterior' }).click();
+		await expect.element(page.getByTestId('page')).toHaveTextContent('2');
+	});
 });

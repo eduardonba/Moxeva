@@ -58,6 +58,13 @@ describe('camadas flutuantes', () => {
 		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
 	});
 
+	it('DropdownMenu com título abre e mostra o título', async () => {
+		await render(OverlayHarness);
+		focusOn('Ações');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('menu').getByText('Proposta')).toBeVisible();
+	});
+
 	it('Tooltip aparece no foco do teclado', async () => {
 		await render(OverlayHarness);
 		focusOn('Filtros');

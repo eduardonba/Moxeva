@@ -34,7 +34,7 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Banco: roles separadas sem BYPASSRLS; runtime não é dono das tabelas — `01-roles.sql`
 - [x] Banco: contexto de tenant só dentro da transação — `tests/migrations.rs`
 - [x] Web: CSP com nonce sem `unsafe-inline` em scripts e blocos `<style>`; só atributos `style` liberados (ADR-0016) — e2e por diretiva e sem violações na home e no catálogo
-- [x] Web: acessibilidade WCAG 2.2 AA sem violações automáticas (axe) nos temas claro e escuro — `catalog.e2e.ts`
+- [x] Web: acessibilidade WCAG 2.2 AA sem violações automáticas (axe) nos temas claro e escuro, no catálogo e na área logada — `catalog.e2e.ts`
 - [x] Web: contraste dos pares de cor verificado nos dois temas — `tokens.spec.ts`
 - [x] Web: movimento reduzido respeitado (durações zeradas) — `tokens.spec.ts`, `catalog.e2e.ts`
 - [x] Web: catálogo interno `/dev/ui` ausente em produção (404) — `theme.e2e.ts`

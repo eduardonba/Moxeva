@@ -19,3 +19,9 @@ export function getPageItems(current: number, total: number): PageItem[] {
 	if (current >= total - 3) return [1, 'ellipsis', ...range(total - 4, total)];
 	return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total];
 }
+
+/** Traz a página para dentro de 1..total (URL adulterada, filtro que encurtou a lista). */
+export function clampPage(page: number, total: number): number {
+	if (Number.isNaN(page)) return 1;
+	return Math.min(total, Math.max(1, Math.trunc(page)));
+}
