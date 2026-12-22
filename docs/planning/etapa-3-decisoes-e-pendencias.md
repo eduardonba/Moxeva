@@ -122,7 +122,6 @@ Achados da revisão final que não bloqueiam a etapa.
 - [ ] coletor de CSP do E2E não aguarda exposeFunction/addInitScript.
 - [ ] overlay do Dialog clareia no tema escuro (criar token --overlay).
 - [ ] Dialog e Sheet sem max-h/overflow em telas baixas.
-- [ ] transition-colors sem duração explícita ignora movimento reduzido (apontar --default-transition-duration para --duration-fast).
 - [ ] security-architecture diz que LayerChart e sonner precisam de style-src-attr; a ADR-0016 diz que não.
 - [ ] guarda do /dev/ui só no load (proteger também em hooks.server.ts).
 - [ ] botão "Abrir menu" sem aria-expanded/aria-controls; devolução de foco não testada ali.
