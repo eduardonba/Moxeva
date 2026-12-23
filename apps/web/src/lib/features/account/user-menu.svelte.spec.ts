@@ -1,0 +1,33 @@
+import { describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import UserMenu from './UserMenu.svelte';
+
+const renderMenu = () => render(UserMenu, { name: 'Ana', email: 'ana@exemplo.com' });
+const open = () => page.getByRole('button', { name: 'Menu da conta de Ana' }).click();
+
+describe('UserMenu', () => {
+	it('leva à conta e à segurança', async () => {
+		await renderMenu();
+		await open();
+		await expect.element(page.getByText('ana@exemplo.com')).toBeVisible();
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Minha conta' }))
+			.toHaveAttribute('href', '/conta');
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Segurança' }))
+			.toHaveAttribute('href', '/conta/seguranca');
+	});
+
+	it('sair envia um POST, e não um link', async () => {
+		const { container } = await renderMenu();
+		const form = container.querySelector('form')!;
+		expect(form.method).toBe('post');
+		expect(form.getAttribute('action')).toBe('/sair');
+		const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());
+		form.addEventListener('submit', submitted);
+		await open();
+		await page.getByRole('menuitem', { name: 'Sair' }).click();
+		expect(submitted).toHaveBeenCalledOnce();
+	});
+});

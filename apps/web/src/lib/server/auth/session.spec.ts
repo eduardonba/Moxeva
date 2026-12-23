@@ -1,0 +1,53 @@
+import type { Cookies } from '@sveltejs/kit';
+import { describe, expect, it, vi } from 'vitest';
+import { loadSession } from './session.js';
+
+const ME = { id: '0190a5b0-0000-7000-8000-000000000000', name: 'Ana', email: 'ana@x.com' };
+
+function setup(token: string | undefined, respond: () => Promise<Response>) {
+	const cookies = { get: () => token, delete: vi.fn() };
+	const fetchFn = vi.fn(respond);
+	const event = {
+		cookies: cookies as unknown as Cookies,
+		getClientAddress: () => '203.0.113.9',
+		request: new Request('https://app.exemplo/conta'),
+		url: new URL('https://app.exemplo/conta')
+	};
+	return { cookies, fetchFn, result: loadSession(event, fetchFn) };
+}
+
+const TOKEN = 'a1'.repeat(32);
+
+describe('loadSession', () => {
+	it('sem cookie não chama a API', async () => {
+		const { fetchFn, result } = setup(undefined, () => Promise.resolve(Response.json(ME)));
+		expect(await result).toEqual({ kind: 'anonymous' });
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
+	it('com sessão válida devolve a pessoa', async () => {
+		const { result } = setup(TOKEN, () => Promise.resolve(Response.json(ME)));
+		expect(await result).toEqual({ kind: 'active', me: ME });
+	});
+
+	it('com sessão encerrada apaga o cookie', async () => {
+		const { cookies, result } = setup(TOKEN, () =>
+			Promise.resolve(Response.json({}, { status: 401 }))
+		);
+		expect(await result).toEqual({ kind: 'anonymous' });
+		expect(cookies.delete).toHaveBeenCalledOnce();
+	});
+
+	it('com a API fora do ar ou limitando, não desconecta a pessoa', async () => {
+		const failures = [
+			() => Promise.resolve(Response.json({}, { status: 503 })),
+			() => Promise.resolve(Response.json({}, { status: 429 })),
+			() => Promise.reject(new TypeError('fetch failed'))
+		];
+		for (const respond of failures) {
+			const { cookies, result } = setup(TOKEN, respond);
+			expect(await result).toEqual({ kind: 'unavailable' });
+			expect(cookies.delete).not.toHaveBeenCalled();
+		}
+	});
+});

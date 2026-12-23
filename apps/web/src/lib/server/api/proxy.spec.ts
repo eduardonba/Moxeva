@@ -97,6 +97,7 @@ describe('proxyRequest', () => {
 		expect(response.status).toBe(200);
 		const sent = sentRequest(fetchMock);
 		expect(sent.init.method).toBe('POST');
+		expect(sent.headers.get('origin')).toBe(APP_ORIGIN);
 		expect(new TextDecoder().decode(sent.init.body as ArrayBuffer)).toBe('{"nome":"Ana"}');
 	});
 
@@ -104,6 +105,7 @@ describe('proxyRequest', () => {
 		const fetchMock = upstreamOk();
 		const request = new Request(`${APP_ORIGIN}/api/v1/recurso`, {
 			headers: {
+				'user-agent': 'Firefox',
 				accept: 'application/json',
 				cookie: '__Host-sid=abc',
 				authorization: 'Bearer roubado',
@@ -119,6 +121,7 @@ describe('proxyRequest', () => {
 		expect(headers.get('accept')).toBe('application/json');
 		expect(headers.get('cookie')).toBe('__Host-sid=abc');
 		expect(headers.get('authorization')).toBeNull();
+		expect(headers.get('user-agent')).toBe('Firefox');
 		expect(headers.get('x-forwarded-for')).toBe('203.0.113.7');
 		expect(headers.get('x-request-id')).toBe('req-1');
 	});

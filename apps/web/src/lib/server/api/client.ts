@@ -1,17 +1,56 @@
+import type { RequestEvent } from '@sveltejs/kit';
 import createClient from 'openapi-fetch';
 import { API_INTERNAL_URL, BFF_API_TIMEOUT_MS } from '$app/env/private';
 import type { paths } from '#lib/api/schema.js';
+import { readSessionToken, SESSION_COOKIE } from '#lib/server/auth/cookie.js';
+import { problem } from './proxy.js';
 
 /**
  * Cliente tipado da API para uso no servidor (load functions e form actions).
  * Os tipos vêm de `src/lib/api/schema.d.ts`, gerado do OpenAPI da API Rust:
  * rode `pnpm --filter web api:types` depois de mudar a API.
+ *
+ * Falha de rede e tempo esgotado viram uma resposta 503: quem chama trata um caso só.
  */
-export function createApiClient(fetchFn: typeof fetch = fetch) {
+export function createApiClient(
+	fetchFn: typeof fetch = fetch,
+	headers: Record<string, string> = {}
+) {
 	return createClient<paths>({
 		baseUrl: API_INTERNAL_URL,
-		fetch: (request) => fetchFn(request, { signal: AbortSignal.timeout(BFF_API_TIMEOUT_MS) })
+		headers,
+		fetch: async (request) => {
+			try {
+				return await fetchFn(request, { signal: AbortSignal.timeout(BFF_API_TIMEOUT_MS) });
+			} catch (cause) {
+				console.error('falha ao chamar a API', {
+					requestId: headers['x-request-id'],
+					method: request.method,
+					reason: cause instanceof Error ? cause.name : 'desconhecido'
+				});
+				return problem(503, 'service-unavailable', 'API indisponível');
+			}
+		}
 	});
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+type ClientEvent = Pick<RequestEvent, 'cookies' | 'getClientAddress' | 'request' | 'url'>;
+
+/**
+ * Cliente que fala com a API em nome de quem fez a requisição. Da requisição original seguem
+ * só a sessão e o navegador; o endereço e a origem são definidos aqui.
+ */
+export function apiFor(event: ClientEvent, fetchFn: typeof fetch = fetch): ApiClient {
+	const headers: Record<string, string> = {
+		origin: event.url.origin,
+		'x-forwarded-for': event.getClientAddress(),
+		'x-request-id': crypto.randomUUID()
+	};
+	const token = readSessionToken(event.cookies);
+	if (token) headers.cookie = `${SESSION_COOKIE}=${token}`;
+	const userAgent = event.request.headers.get('user-agent');
+	if (userAgent) headers['user-agent'] = userAgent;
+	return createApiClient(fetchFn, headers);
+}

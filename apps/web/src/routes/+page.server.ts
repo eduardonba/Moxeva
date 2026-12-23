@@ -3,14 +3,9 @@ import type { PageServerLoad } from './$types';
 
 export type ApiStatus = 'disponivel' | 'indisponivel';
 
-/** Consulta a prontidão da API Rust pelo cliente tipado: prova a integração BFF → API → banco. */
-export const load: PageServerLoad = async () => {
-	let apiStatus: ApiStatus = 'indisponivel';
-	try {
-		const { response } = await createApiClient().GET('/health/ready');
-		if (response.ok) apiStatus = 'disponivel';
-	} catch {
-		// API fora do ar ou sem resposta no tempo limite: a página continua funcionando.
-	}
-	return { apiStatus };
+/** Com a API fora do ar a página continua abrindo e diz isso no rodapé. */
+export const load: PageServerLoad = async ({ locals }) => {
+	const { response } = await createApiClient().GET('/health/ready');
+	const apiStatus: ApiStatus = response.ok ? 'disponivel' : 'indisponivel';
+	return { apiStatus, signedIn: locals.session.kind === 'active' };
 };

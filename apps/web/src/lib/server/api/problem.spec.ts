@@ -1,0 +1,82 @@
+import { isHttpError, isRedirect } from '@sveltejs/kit';
+import { describe, expect, it } from 'vitest';
+import { UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
+import { failLoad, loginPath, readProblem, type Problem } from './problem.js';
+
+const url = new URL('https://app.exemplo/conta/seguranca?/trocar');
+
+function read(status: number, problem?: Partial<Problem>, headers: HeadersInit = {}) {
+	const body = problem && ({ title: '', status, ...problem } as Problem);
+	return readProblem({ url }, new Response(null, { status, headers }), body);
+}
+
+describe('readProblem', () => {
+	it('422 vira mensagem em cada campo', () => {
+		const errors = [
+			{ field: 'email', code: 'invalid_email', message: 'Informe um e-mail válido.' },
+			{ field: 'name', code: 'required', message: 'Informe seu nome.' }
+		];
+		expect(read(422, { type: 'validation', errors })).toEqual({
+			status: 422,
+			fields: { email: 'Informe um e-mail válido.', name: 'Informe seu nome.' }
+		});
+	});
+
+	it('422 sem campos vira mensagem geral, para não falhar em silêncio', () => {
+		expect(read(422, { type: 'validation' }).message).toBe(UNAVAILABLE_MESSAGE);
+	});
+
+	it.each([
+		['1', 'em 1 minuto.'],
+		['60', 'em 1 minuto.'],
+		['61', 'em 2 minutos.'],
+		['3600', 'em 60 minutos.'],
+		['', 'em 1 minuto.']
+	])('429 com espera de %s s diz os minutos', (retryAfter, ending) => {
+		const { message, status } = read(429, undefined, { 'retry-after': retryAfter });
+		expect(status).toBe(429);
+		expect(message).toBe(`Tentativas demais. Tente de novo ${ending}`);
+	});
+
+	it('senha errada não diz qual dos dois campos está errado', () => {
+		const result = read(401, { type: 'invalid-credentials' });
+		expect(result).toEqual({ status: 401, fields: {}, message: 'E-mail ou senha incorretos.' });
+	});
+
+	it('sessão encerrada manda entrar e voltar para a página, sem repetir a action', () => {
+		try {
+			read(401, { type: 'unauthenticated' });
+			expect.unreachable();
+		} catch (cause) {
+			if (!isRedirect(cause)) throw cause;
+			expect([cause.status, cause.location]).toEqual([303, '/entrar?voltar=%2Fconta%2Fseguranca']);
+		}
+	});
+
+	it.each([500, 502, 503, 504, 400])('%i vira mensagem geral, sem detalhes', (status) => {
+		expect(read(status, { type: 'internal-error', title: 'detalhe interno' })).toEqual({
+			status: 503,
+			fields: {},
+			message: UNAVAILABLE_MESSAGE
+		});
+	});
+});
+
+describe('failLoad', () => {
+	it('vira a página de erro 503, sem mandar entrar de novo', () => {
+		try {
+			failLoad({ url }, { response: new Response(null, { status: 502 }) });
+			expect.unreachable();
+		} catch (cause) {
+			expect(isHttpError(cause, 503)).toBe(true);
+		}
+	});
+});
+
+describe('loginPath', () => {
+	it('mantém os outros parâmetros', () => {
+		expect(loginPath(new URL('https://app.exemplo/x?a=1&/salvar&b=2'))).toBe(
+			`/entrar?voltar=${encodeURIComponent('/x?a=1&b=2')}`
+		);
+	});
+});

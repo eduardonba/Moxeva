@@ -2,9 +2,11 @@
 <script lang="ts">
 	import { BRAND } from '#lib/config/brand.js';
 
-	let { size = 'md' }: { size?: 'sm' | 'md' } = $props();
+	let { size = 'md' }: { size?: 'sm' | 'md' | 'lg' } = $props();
+
+	const SIZES = { sm: 'text-sm', md: 'text-base', lg: 'text-3xl' } as const;
 </script>
 
-<span class={['font-semibold tracking-tight text-fg', size === 'sm' ? 'text-sm' : 'text-base']}>
+<span class={['font-semibold tracking-tight text-fg', SIZES[size]]}>
 	{BRAND.name}
 </span>

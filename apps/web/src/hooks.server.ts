@@ -1,5 +1,8 @@
+import { redirect } from '@sveltejs/kit';
 // No SvelteKit 3 os tipos de hooks ficam em '@sveltejs/kit/hooks'.
 import type { Handle } from '@sveltejs/kit/hooks';
+import { loginPath } from '#lib/server/api/problem.js';
+import { loadSession } from '#lib/server/auth/session.js';
 import { applyThemePlaceholder, THEME_COOKIE } from '#lib/theme/theme.js';
 
 /**
@@ -15,7 +18,24 @@ const SECURITY_HEADERS: Record<string, string> = {
 	'X-Frame-Options': 'DENY'
 };
 
+/** Páginas abertas por um link de e-mail: o endereço delas contém o token. */
+const TOKEN_ROUTES = new Set(['/(auth)/cadastro/confirmar', '/(auth)/recuperar-senha/nova']);
+
+const inGroup = (routeId: string | null, group: string) =>
+	routeId === `/${group}` || Boolean(routeId?.startsWith(`/${group}/`));
+
 export const handle: Handle = async ({ event, resolve }) => {
+	const routeId = event.route.id;
+	const isPrivate = inGroup(routeId, '(app)');
+	const isAccount = isPrivate || inGroup(routeId, '(auth)');
+
+	// Só quem mostra algo diferente para quem entrou paga a consulta à API.
+	event.locals.session =
+		isAccount || routeId === '/' ? await loadSession(event) : { kind: 'anonymous' };
+	if (isPrivate && event.locals.session.kind === 'anonymous') {
+		redirect(303, loginPath(event.url));
+	}
+
 	// O tema vem do cookie e é escrito no <html> antes do envio: sem piscar e sem script inline.
 	const theme = event.cookies.get(THEME_COOKIE);
 	const response = await resolve(event, {
@@ -26,5 +46,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
 		response.headers.set(name, value);
 	}
+	if (isAccount) response.headers.set('Cache-Control', 'private, no-store');
+	if (routeId && TOKEN_ROUTES.has(routeId)) response.headers.set('Referrer-Policy', 'no-referrer');
 	return response;
 };

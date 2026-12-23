@@ -18,7 +18,10 @@ const FORWARDED_REQUEST_HEADERS = [
 	'content-type',
 	'cookie',
 	'if-match',
-	'if-none-match'
+	'if-none-match',
+	// A API confere a origem de novo e guarda o navegador na lista de dispositivos.
+	'origin',
+	'user-agent'
 ] as const;
 
 const FORWARDED_RESPONSE_HEADERS = [
