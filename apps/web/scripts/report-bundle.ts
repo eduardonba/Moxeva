@@ -1,5 +1,5 @@
 // Mede o JavaScript inicial (gzip) de cada rota a partir do manifesto do build do Vite.
-// "Inicial" = entradas do SvelteKit (start, app) + nós de layout e página da rota + todos
+// "Inicial" = entradas do SvelteKit (start, app e o motor dele) + nós de layout e página da rota + todos
 // os imports estáticos deles. Imports dinâmicos (ex.: o gráfico) ficam de fora.
 // Não conta o nó do layout padrão que o SvelteKit usa quando uma pasta só tem +layout.server.ts
 // (caso de /dev/ui): ~140 bytes, e o import dele já está nas entradas.
@@ -12,9 +12,17 @@ const CLIENT = '.svelte-kit/output/client';
 const NODES = '.svelte-kit/generated/build/client-optimized/nodes';
 
 /** Rota → arquivos de layout e página que a compõem, do mais externo ao mais interno. */
+const ROOT = 'src/routes/+layout.svelte';
+const AUTH = 'src/routes/(auth)/+layout.svelte';
+const ACCOUNT = 'src/routes/(app)/conta/+layout.svelte';
 const ROUTES: Record<string, string[]> = {
-	'/': ['src/routes/+layout.svelte', 'src/routes/+page.svelte'],
-	'/dev/ui': ['src/routes/+layout.svelte', 'src/routes/dev/ui/+page.svelte']
+	'/': [ROOT, 'src/routes/+page.svelte'],
+	'/entrar': [ROOT, AUTH, 'src/routes/(auth)/entrar/+page.svelte'],
+	'/cadastro': [ROOT, AUTH, 'src/routes/(auth)/cadastro/+page.svelte'],
+	'/recuperar-senha': [ROOT, AUTH, 'src/routes/(auth)/recuperar-senha/+page.svelte'],
+	'/conta': [ROOT, ACCOUNT, 'src/routes/(app)/conta/+page.svelte'],
+	'/conta/seguranca': [ROOT, ACCOUNT, 'src/routes/(app)/conta/seguranca/+page.svelte'],
+	'/dev/ui': [ROOT, 'src/routes/dev/ui/+page.svelte']
 };
 
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
@@ -47,8 +55,10 @@ function staticClosure(keys: string[]): string[] {
 	return [...seen].map((key) => manifest[key].file).filter((file) => file.endsWith('.js'));
 }
 
+// O motor do SvelteKit (client-entry) chega por import dinâmico, mas em toda página.
 const entries = Object.keys(manifest).filter(
-	(key) => manifest[key].isEntry && !key.startsWith(NODES)
+	(key) =>
+		(manifest[key].isEntry && !key.startsWith(NODES)) || key.endsWith('/client/client-entry.js')
 );
 const gzip = (file: string) => gzipSync(readFileSync(join(CLIENT, file))).length;
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;

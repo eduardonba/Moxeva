@@ -21,7 +21,7 @@
 	>
 		<a href={resolve('/')} class="rounded-sm"><Wordmark /></a>
 		<div class="ml-auto flex min-w-0 items-center gap-2">
-			<ThemeSwitcher />
+			<div class="hidden sm:block"><ThemeSwitcher /></div>
 			<UserMenu name={data.me.name} email={data.me.email} />
 		</div>
 	</header>
@@ -38,5 +38,7 @@
 			{/each}
 		</nav>
 		{@render children()}
+		<!-- No celular o seletor não cabe no cabeçalho. -->
+		<div class="mt-auto sm:hidden"><ThemeSwitcher /></div>
 	</main>
 </div>

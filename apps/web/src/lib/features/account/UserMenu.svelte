@@ -11,7 +11,7 @@
 	let signOutForm: HTMLFormElement;
 </script>
 
-<form method="POST" action={resolve('/sair')} bind:this={signOutForm}>
+<form method="POST" action={resolve('/sair')} bind:this={signOutForm} class="contents">
 	<!-- Sem JavaScript o menu não abre; sair precisa funcionar mesmo assim. -->
 	<noscript><Button type="submit" variant="ghost">Sair</Button></noscript>
 </form>

@@ -1,11 +1,17 @@
 <script lang="ts">
+	import { onMount, type Component } from 'svelte';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
-	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Os avisos não fazem parte da primeira tela: baixam depois que ela já responde.
+	let Toaster = $state.raw<Component>();
+	onMount(async () => {
+		({ Toaster } = await import('#lib/components/ui/sonner/index.js'));
+	});
 </script>
 
 <svelte:head>
@@ -14,4 +20,4 @@
 </svelte:head>
 
 {@render children()}
-<Toaster />
+{#if Toaster}<Toaster />{/if}

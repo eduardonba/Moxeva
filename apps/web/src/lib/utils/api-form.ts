@@ -1,9 +1,9 @@
 import { fromAction } from 'svelte/attachments';
 import { get } from 'svelte/store';
 import { superForm, type FormPathLeaves, type SuperValidated } from 'sveltekit-superforms';
-import { zod4Client, type ZodValidationSchema } from 'sveltekit-superforms/adapters';
-import { toast } from 'svelte-sonner';
+import { zodClient, type ZodValidationSchema } from 'sveltekit-superforms/adapters/zod4';
 import { UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
+import { toastSuccess } from './toast.js';
 
 /** O que uma action devolve além dos erros de cada campo. */
 export type FormMessage =
@@ -23,7 +23,7 @@ export function apiForm<T extends Record<string, unknown>>(
 	schema: ZodValidationSchema
 ) {
 	const form = superForm<T, FormMessage>(validated, {
-		validators: zod4Client(schema as never) as never,
+		validators: zodClient(schema as never) as never,
 		resetForm: false,
 		taintedMessage: null,
 		// Com `novalidate` no formulário, que evita os balões do navegador, o Superforms também
@@ -48,7 +48,7 @@ export function apiForm<T extends Record<string, unknown>>(
 			if (!updated.valid) updated.data = get(form.form);
 		},
 		onUpdated({ form: updated }) {
-			if (updated.message?.kind === 'success') toast.success(updated.message.text);
+			if (updated.message?.kind === 'success') void toastSuccess(updated.message.text);
 		},
 		onError() {
 			form.message.set({ kind: 'error', text: UNAVAILABLE_MESSAGE });

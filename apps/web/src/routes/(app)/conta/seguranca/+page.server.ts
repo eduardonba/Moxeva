@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
-import { zod4 } from 'sveltekit-superforms/adapters';
+import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
 import { changePasswordSchema } from '#lib/schemas/auth.js';
 import { apiFor } from '#lib/server/api/client.js';

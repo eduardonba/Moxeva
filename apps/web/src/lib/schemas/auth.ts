@@ -13,24 +13,26 @@ const chars = (value: string) => [...value].length;
 
 const email = z
 	.string()
-	.trim()
-	.min(1, 'Informe seu e-mail.')
-	.max(254, 'Informe um e-mail válido.')
-	.regex(/^[^\s@]+@[^\s@]+$/, 'Informe um e-mail válido.');
+	.check(
+		z.trim(),
+		z.minLength(1, 'Informe seu e-mail.'),
+		z.maxLength(254, 'Informe um e-mail válido.'),
+		z.regex(/^[^\s@]+@[^\s@]+$/, 'Informe um e-mail válido.')
+	);
 
-const name = z
-	.string()
-	.trim()
-	.min(1, 'Informe seu nome.')
-	.refine((value) => chars(value) <= 80, 'Use no máximo 80 caracteres.');
+const name = z.string().check(
+	z.trim(),
+	z.minLength(1, 'Informe seu nome.'),
+	z.refine((value) => chars(value) <= 80, 'Use no máximo 80 caracteres.')
+);
 
-const newPassword = z
-	.string()
-	.min(1, 'Informe sua senha.')
-	.refine((value) => chars(value) >= MIN_PASSWORD_CHARS, 'Use pelo menos 12 caracteres.')
-	.refine((value) => chars(value) <= MAX_PASSWORD_CHARS, 'Use no máximo 128 caracteres.');
+const newPassword = z.string().check(
+	z.minLength(1, 'Informe sua senha.'),
+	z.refine((value) => chars(value) >= MIN_PASSWORD_CHARS, 'Use pelo menos 12 caracteres.'),
+	z.refine((value) => chars(value) <= MAX_PASSWORD_CHARS, 'Use no máximo 128 caracteres.')
+);
 
-const currentPassword = z.string().min(1, 'Informe sua senha.');
+const currentPassword = z.string().check(z.minLength(1, 'Informe sua senha.'));
 
 export const emailSchema = z.object({ email });
 export const loginSchema = z.object({ email, password: currentPassword });

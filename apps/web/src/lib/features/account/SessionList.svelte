@@ -5,11 +5,11 @@
 <script lang="ts">
 	import { fromAction } from 'svelte/attachments';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { toast } from 'svelte-sonner';
 	import type { components } from '#lib/api/schema.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { toastSuccess } from '#lib/utils/toast.js';
 	import { describeDevice, describeLastSeen } from './device.js';
 
 	let { sessions, now }: { sessions: components['schemas']['SessionInfo'][]; now: number } =
@@ -31,7 +31,7 @@
 				await update();
 				pending = undefined;
 				confirming = false;
-				if (result.type === 'success') toast.success(String(result.data?.sessionsMessage));
+				if (result.type === 'success') void toastSuccess(String(result.data?.sessionsMessage));
 			};
 		};
 		return fromAction<HTMLFormElement, SubmitFunction>(enhance, () => onsubmit);

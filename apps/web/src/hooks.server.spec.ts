@@ -82,10 +82,10 @@ describe('headers', () => {
 		expect(response?.headers.has('cache-control')).toBe(false);
 	});
 
-	it('páginas com token no endereço não o entregam a outros sites', async () => {
+	it('páginas com token no endereço só revelam o domínio', async () => {
 		for (const [routeId, policy] of [
-			['/(auth)/cadastro/confirmar', 'no-referrer'],
-			['/(auth)/recuperar-senha/nova', 'no-referrer'],
+			['/(auth)/cadastro/confirmar', 'strict-origin'],
+			['/(auth)/recuperar-senha/nova', 'strict-origin'],
 			['/(auth)/entrar', 'strict-origin-when-cross-origin']
 		] as const) {
 			const { response } = await run(routeId);

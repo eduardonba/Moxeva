@@ -18,7 +18,11 @@ const SECURITY_HEADERS: Record<string, string> = {
 	'X-Frame-Options': 'DENY'
 };
 
-/** Páginas abertas por um link de e-mail: o endereço delas contém o token. */
+/**
+ * Páginas abertas por um link de e-mail: o endereço delas contém o token. `strict-origin` entrega
+ * só o domínio, nunca o caminho nem o token. `no-referrer` faria o navegador enviar
+ * `Origin: null` nos formulários, e a proteção contra CSRF os recusaria.
+ */
 const TOKEN_ROUTES = new Set(['/(auth)/cadastro/confirmar', '/(auth)/recuperar-senha/nova']);
 
 const inGroup = (routeId: string | null, group: string) =>
@@ -47,6 +51,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set(name, value);
 	}
 	if (isAccount) response.headers.set('Cache-Control', 'private, no-store');
-	if (routeId && TOKEN_ROUTES.has(routeId)) response.headers.set('Referrer-Policy', 'no-referrer');
+	if (routeId && TOKEN_ROUTES.has(routeId)) {
+		response.headers.set('Referrer-Policy', 'strict-origin');
+	}
 	return response;
 };
