@@ -41,7 +41,7 @@ jobs:
       APP_USER_PASSWORD: ci-user
       APP_ADMIN_PASSWORD: ci-admin
       MIGRATION_DATABASE_URL: postgres://app_owner:ci-owner@localhost:5432/app
-      # Os testes de integração (#[sqlx::test]) criam bancos efêmeros: usam a role dona (CREATEDB).
+      # Os testes de integração criam o banco app_test: usam a role dona (CREATEDB).
       DATABASE_URL: postgres://app_owner:ci-owner@localhost:5432/app
     defaults:
       run:
@@ -72,6 +72,18 @@ jobs:
 
       - name: Migrations
         run: cargo run --locked -- migrate
+
+      - name: Metadados das consultas SQL estão atualizados
+        # Compila contra o banco real, o que também confere cada consulta com as migrations.
+        env:
+          SQLX_OFFLINE: "false"
+          SQLX_OFFLINE_DIR: ${{ github.workspace }}/apps/api/.sqlx
+        run: |
+          rm -f .sqlx/query-*.json
+          touch src/lib.rs
+          cargo check --locked
+          test -z "$(git status --porcelain -- .sqlx)" \
+            || { echo "::error::apps/api/.sqlx desatualizado: rode 'scripts/api.ps1 prepare'."; exit 1; }
 
       - name: Testes
         run: cargo test --locked
@@ -124,3 +136,64 @@ jobs:
 
       - name: Testes E2E (inclui o build)
         run: pnpm run build && pnpm exec playwright test
+
+  accounts:
+    name: Contas de ponta a ponta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_PASSWORD: ci-superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGPASSWORD: ci-superuser
+      POSTGRES_DB: app
+      APP_OWNER_PASSWORD: ci-owner
+      APP_USER_PASSWORD: ci-user
+      APP_ADMIN_PASSWORD: ci-admin
+      # O script dos testes troca o banco por app_e2e. A API roda como app_user, igual a produção.
+      MIGRATION_DATABASE_URL: postgres://app_owner:ci-owner@localhost:5432/app
+      DATABASE_URL: postgres://app_user:ci-user@localhost:5432/app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar toolchain (rust-toolchain.toml)
+        working-directory: apps/api
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/api
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.4.0
+          cache: pnpm
+
+      - name: Dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Navegador dos testes
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Criar roles e banco
+        run: >-
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1
+          -f database/init/01-roles.sql -f database/init/02-dev-only.sql
+
+      - name: Compilar a API
+        run: cargo build --locked --manifest-path apps/api/Cargo.toml
+
+      - name: Testes
+        run: pnpm --filter web run test:accounts

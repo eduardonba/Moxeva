@@ -1,0 +1,76 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { expect, test as base, type Page } from '@playwright/test';
+import { collectCspViolations } from '../e2e/helpers/csp.js';
+import { MAIL_DIR } from './servers.js';
+
+export const PASSWORD = 'uma frase bem longa';
+export const NEW_PASSWORD = 'outra frase bem longa';
+
+/** Endereço de documentação (RFC 3849) que nenhum outro cenário usa. */
+export function clientIp(): string {
+	const group = () => randomBytes(2).toString('hex');
+	return `2001:db8:${group()}:${group()}::1`;
+}
+
+/** Todo cenário tem IP próprio e falha se alguma tela violar a CSP. */
+export const test = base.extend<{ csp: void }>({
+	// O Playwright exige o padrão de objeto aqui, mesmo sem usar nenhuma fixture.
+	// eslint-disable-next-line no-empty-pattern
+	extraHTTPHeaders: async ({}, use) => use({ 'x-e2e-client-ip': clientIp() }),
+	csp: [
+		async ({ page }, use) => {
+			const violations = collectCspViolations(page);
+			await use();
+			expect(violations(), 'violações de CSP').toEqual([]);
+		},
+		{ auto: true }
+	]
+});
+
+export { expect };
+
+export function newEmail(): string {
+	return `e2e-${randomUUID()}@exemplo.com`;
+}
+
+/** Caminho do link do e-mail mais recente desse tipo para o endereço. */
+export async function readLink(email: string, path: string): Promise<string> {
+	let link = '';
+	await expect(async () => {
+		// A API grava cada mensagem como `<data>-<tipo>-<destinatário>.html`.
+		const files = (await readdir(MAIL_DIR)).filter((file) => file.endsWith(`-${email}.html`));
+		for (const file of files.sort()) {
+			const content = await readFile(join(MAIL_DIR, file), 'utf8');
+			link = new RegExp(`${path}\\?token=[0-9a-f]{64}`).exec(content)?.[0] ?? link;
+		}
+		expect(link, `e-mail com ${path}`).not.toBe('');
+	}).toPass({ timeout: 15_000 });
+	return link;
+}
+
+export async function signUp(page: Page, email = newEmail()): Promise<string> {
+	await page.goto('/cadastro');
+	await page.getByLabel('E-mail').fill(email);
+	await page.getByRole('button', { name: 'Continuar' }).click();
+	await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible();
+	await page.goto(await readLink(email, '/cadastro/confirmar'));
+	await page.getByLabel('Seu nome').fill('Ana Lima');
+	await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+	await page.getByRole('button', { name: 'Criar conta' }).click();
+	await expect(page).toHaveURL('/conta');
+	return email;
+}
+
+export async function signIn(page: Page, email: string, password: string): Promise<void> {
+	await page.getByLabel('E-mail').fill(email);
+	await page.getByLabel('Senha', { exact: true }).fill(password);
+	await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+export async function signOut(page: Page): Promise<void> {
+	await page.getByRole('button', { name: /Menu da conta/ }).click();
+	await page.getByRole('menuitem', { name: 'Sair' }).click();
+	await expect(page).toHaveURL('/');
+}
