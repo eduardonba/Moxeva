@@ -4,6 +4,7 @@
 
 mod access;
 mod common;
+mod db_pool;
 mod http;
 mod identity_schema;
 mod login;

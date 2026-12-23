@@ -68,7 +68,7 @@ fn base_url() -> String {
     std::env::var("DATABASE_URL").expect("DATABASE_URL ausente: rode por scripts/api.ps1 test")
 }
 
-fn options() -> PgConnectOptions {
+pub fn options() -> PgConnectOptions {
     base_url()
         .parse::<PgConnectOptions>()
         .expect("DATABASE_URL inválida")

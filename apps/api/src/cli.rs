@@ -60,7 +60,10 @@ pub async fn serve() -> CliResult {
     let listener = TcpListener::bind(config.bind_addr).await?;
     tracing::info!(addr = %config.bind_addr, environment = ?config.environment, "API iniciada");
     let sweeper = tokio::spawn(sweep_every_minute(limiter));
-    let cleaner = tokio::spawn(clean_every_hour(pool));
+    let cleaner = tokio::spawn(async move {
+        db::open_first_connection(&pool).await;
+        clean_every_hour(pool).await;
+    });
     axum::serve(
         listener,
         router.into_make_service_with_connect_info::<SocketAddr>(),
