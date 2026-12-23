@@ -1,6 +1,5 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Field } from '#lib/components/ui/field/index.js';
 	import { PasswordInput } from '#lib/components/ui/password-input/index.js';
@@ -8,7 +7,7 @@
 	import SessionList from '#lib/features/account/SessionList.svelte';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
 	import { changePasswordSchema } from '#lib/schemas/auth.js';
-	import { apiForm } from '#lib/utils/api-form.js';
+	import { apiForm, type FormMessage } from '#lib/utils/api-form.js';
 	import type { PageProps } from './$types';
 
 	let { data, form: result }: PageProps = $props();
@@ -17,9 +16,15 @@
 	// svelte-ignore state_referenced_locally
 	const { form, errors, message, submitting, enhance } = apiForm(data.form, changePasswordSchema);
 
-	const sessionsError = $derived(
-		result && 'sessionsError' in result ? result.sessionsError : undefined
-	);
+	const sessionsMessage = $derived.by((): FormMessage | undefined => {
+		if (!result) return;
+		if ('sessionsError' in result && result.sessionsError) {
+			return { kind: 'error', text: result.sessionsError };
+		}
+		if ('sessionsMessage' in result && result.sessionsMessage) {
+			return { kind: 'success', text: result.sessionsMessage };
+		}
+	});
 </script>
 
 <svelte:head>
@@ -80,10 +85,6 @@
 		<h2 id="dispositivos" class="font-semibold">Dispositivos conectados</h2>
 		<p class="text-sm text-fg-muted">Não reconhece algum? Desconecte-o e troque a senha.</p>
 	</div>
-	{#if sessionsError}
-		<Alert.Root variant="danger">
-			<Alert.Description>{sessionsError}</Alert.Description>
-		</Alert.Root>
-	{/if}
+	<FormAlert message={sessionsMessage} />
 	<SessionList sessions={data.sessions} now={data.now} />
 </section>

@@ -19,6 +19,7 @@ use crate::{
     modules::users::Me,
     shared::{
         error::{AppError, Problem},
+        request::RequestContext,
         validation::ValidatedJson,
     },
 };
@@ -144,7 +145,7 @@ async fn login(
 )]
 async fn logout(
     State(state): State<AppState>,
-    PublicRequest(context): PublicRequest,
+    context: RequestContext,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, AppError> {
     service::logout(&state, &context, session::token_from(&headers)).await?;

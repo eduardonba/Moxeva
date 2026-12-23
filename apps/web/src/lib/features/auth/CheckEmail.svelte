@@ -12,7 +12,10 @@
 	<div class="flex flex-col gap-4 text-sm" role="status">
 		<p>{text}</p>
 		<p class="font-medium break-all">{email}</p>
-		<p class="text-fg-muted">Não chegou? Olhe a caixa de spam antes de pedir outro.</p>
+		<p class="text-fg-muted">
+			Não chegou? Olhe a caixa de spam antes de pedir outro. Depois de 3 pedidos, é preciso esperar
+			uma hora.
+		</p>
 	</div>
 	<!-- Recarrega para limpar o formulário, com ou sem JavaScript. -->
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->

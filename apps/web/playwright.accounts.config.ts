@@ -8,9 +8,12 @@ import { ACCOUNTS_API_URL, ACCOUNTS_URL } from './tests/accounts/servers.js';
 export default defineConfig({
 	testDir: 'tests/accounts',
 	testMatch: '**/*.e2e.ts',
+	outputDir: 'test-results/accounts',
+	globalSetup: './tests/accounts/warm-up.ts',
 	timeout: 90_000,
 	expect: { timeout: 10_000 },
-	workers: 2,
+	// Um por vez: dois navegadores, a API e o banco disputam o disco, e um HD mecânico não dá conta.
+	workers: 1,
 	use: {
 		// Identifica-se como um Chrome comum, e não HeadlessChrome: a lista de dispositivos usa isso.
 		...devices['Desktop Chrome'],

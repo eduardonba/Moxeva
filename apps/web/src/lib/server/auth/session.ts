@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
 import { apiFor } from '#lib/server/api/client.js';
-import { clearSessionCookie, readSessionToken } from './cookie.js';
+import { readSessionToken } from './cookie.js';
 
 export type Me = components['schemas']['Me'];
 
@@ -18,7 +18,7 @@ export async function loadSession(
 	if (!readSessionToken(event.cookies)) return { kind: 'anonymous' };
 	const { data, response } = await apiFor(event, fetchFn).GET('/v1/me');
 	if (data) return { kind: 'active', me: data };
-	if (response.status !== 401) return { kind: 'unavailable' };
-	clearSessionCookie(event.cookies);
-	return { kind: 'anonymous' };
+	// O cookie recusado fica: apagá-lo aqui poderia apagar o novo, se esta resposta chegasse depois
+	// de um login ou troca de senha feitos ao mesmo tempo. O próximo login o substitui.
+	return response.status === 401 ? { kind: 'anonymous' } : { kind: 'unavailable' };
 }

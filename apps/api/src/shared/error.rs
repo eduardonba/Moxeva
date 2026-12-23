@@ -43,7 +43,18 @@ pub enum AppError {
     #[error("{0}")]
     Internal(&'static str),
     #[error(transparent)]
-    Database(#[from] sqlx::Error),
+    Database(sqlx::Error),
+}
+
+impl From<sqlx::Error> for AppError {
+    fn from(error: sqlx::Error) -> Self {
+        // Todas as conexões em uso, ou banco fora do ar: passa sozinho, e tentar de novo resolve.
+        if matches!(error, sqlx::Error::PoolTimedOut) {
+            tracing::error!("nenhuma conexão com o banco disponível a tempo");
+            return Self::Busy;
+        }
+        Self::Database(error)
+    }
 }
 
 /// Problema num campo do formulário.

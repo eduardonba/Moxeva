@@ -35,6 +35,11 @@ describe('apiFor', () => {
 		});
 	});
 
+	it('repassa a origem que o navegador enviou, para a API conferir de novo', async () => {
+		const headers = await headersSent(TOKEN, { origin: 'https://outro.exemplo' });
+		expect(headers.origin).toBe('https://outro.exemplo');
+	});
+
 	it('não envia cookie sem sessão nem com valor fora do formato', async () => {
 		for (const cookie of [undefined, 'curto; admin=1']) {
 			expect(await headersSent(cookie, {})).not.toHaveProperty('cookie');

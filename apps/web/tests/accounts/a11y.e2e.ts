@@ -23,6 +23,7 @@ async function check(page: Page, screen: string) {
 }
 
 test('telas públicas, com e sem erros', async ({ page }) => {
+	test.slow(); // São 32 análises do axe: 8 telas, 2 temas e 2 larguras.
 	await page.goto('/');
 	await check(page, 'início');
 	for (const [path, submit] of [

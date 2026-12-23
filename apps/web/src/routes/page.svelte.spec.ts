@@ -9,7 +9,9 @@ const renderPage = (signedIn: boolean) =>
 describe('página inicial', () => {
 	it('exibe a marca, a descrição e o estado do serviço', async () => {
 		await renderPage(false);
-		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Moxeva');
+		const title = page.getByRole('heading', { level: 1 });
+		await expect.element(title).toHaveTextContent('Moxeva');
+		await expect.element(title.getByText('Moxeva')).toHaveClass(/text-3xl/);
 		await expect.element(page.getByText('Gestão comercial', { exact: true })).toBeVisible();
 		await expect.element(page.getByTestId('api-status')).toHaveTextContent('Indisponível');
 	});

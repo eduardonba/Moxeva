@@ -1,6 +1,6 @@
 //! Senhas: política, hash com Argon2id e verificação.
 //!
-//! Cada hash usa 19 MiB de memória e dezenas de milissegundos de CPU. Por isso roda fora das
+//! Cada hash usa 46 MiB de memória e cerca de 100 ms de CPU. Por isso roda fora das
 //! threads que atendem requisições e com um número máximo de hashes simultâneos.
 
 use std::{collections::HashSet, sync::Arc, sync::LazyLock, time::Duration};
@@ -20,7 +20,7 @@ const BRAND: &str = "moxeva";
 const MIN_EMAIL_LOCAL_CHARS: usize = 4;
 
 // Parâmetros da OWASP para Argon2id. Mudar aqui refaz os hashes no próximo login de cada pessoa.
-const MEMORY_KIB: u32 = 19 * 1024;
+const MEMORY_KIB: u32 = 46 * 1024;
 const ITERATIONS: u32 = 2;
 const LANES: u32 = 1;
 
@@ -256,7 +256,7 @@ mod tests {
             .await
             .unwrap();
         assert!(
-            hash.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"),
+            hash.starts_with("$argon2id$v=19$m=47104,t=2,p=1$"),
             "{hash}"
         );
     }

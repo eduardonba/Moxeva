@@ -30,12 +30,14 @@ describe('loadSession', () => {
 		expect(await result).toEqual({ kind: 'active', me: ME });
 	});
 
-	it('com sessão encerrada apaga o cookie', async () => {
+	// A resposta pode chegar depois de um login ou troca de senha feitos ao mesmo tempo, e apagaria
+	// o cookie novo. O antigo não abre nada e é substituído no próximo login.
+	it('com sessão encerrada trata como anônimo sem mexer no cookie', async () => {
 		const { cookies, result } = setup(TOKEN, () =>
 			Promise.resolve(Response.json({}, { status: 401 }))
 		);
 		expect(await result).toEqual({ kind: 'anonymous' });
-		expect(cookies.delete).toHaveBeenCalledOnce();
+		expect(cookies.delete).not.toHaveBeenCalled();
 	});
 
 	it('com a API fora do ar ou limitando, não desconecta a pessoa', async () => {

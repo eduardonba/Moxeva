@@ -1,8 +1,9 @@
 import { redirect } from '@sveltejs/kit';
 // No SvelteKit 3 os tipos de hooks ficam em '@sveltejs/kit/hooks'.
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { loginPath } from '#lib/server/api/problem.js';
 import { loadSession } from '#lib/server/auth/session.js';
+import { checkAddressHeader } from '#lib/server/client-address.js';
 import { applyThemePlaceholder, THEME_COOKIE } from '#lib/theme/theme.js';
 
 /**
@@ -27,6 +28,8 @@ const TOKEN_ROUTES = new Set(['/(auth)/cadastro/confirmar', '/(auth)/recuperar-s
 
 const inGroup = (routeId: string | null, group: string) =>
 	routeId === `/${group}` || Boolean(routeId?.startsWith(`/${group}/`));
+
+export const init: ServerInit = () => checkAddressHeader(process.env);
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const routeId = event.route.id;

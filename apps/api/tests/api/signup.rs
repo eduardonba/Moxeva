@@ -3,6 +3,7 @@ use crate::common::{
     app::{AUDIT_IP_KEY, PASSWORD, Reply, TestApp},
     unique_email,
 };
+use api::shared::background::Background;
 use axum::http::{StatusCode, header};
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::json;
@@ -231,6 +232,30 @@ async fn limite_por_email_e_silencioso() {
         assert_eq!(reply.status, StatusCode::ACCEPTED);
     }
     assert_eq!(app.mails(&email).await.len(), 3);
+}
+
+/// Sem vaga para tarefas de fundo nada é buscado nem enviado: a prova de que a resposta sai antes
+/// da busca e não demora mais para quem tem conta.
+#[tokio::test]
+async fn resposta_sai_antes_de_procurar_a_conta() {
+    let app = TestApp::with(|state| state.background = Background::new(0)).await;
+    let email = unique_email("ana");
+    let user = app.create_user(&email, PASSWORD).await;
+    for path in [SIGNUP, "/v1/auth/password-reset"] {
+        for email in [&email, &unique_email("ninguem")] {
+            let reply = app.post(path, json!({ "email": email })).await;
+            assert_eq!(reply.status, StatusCode::ACCEPTED, "{path}");
+            assert!(app.mails(email).await.is_empty(), "{path}");
+        }
+    }
+    let tokens: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM auth_tokens WHERE user_id = $1 OR email = $2")
+            .bind(user)
+            .bind(&email)
+            .fetch_one(&app.db.owner)
+            .await
+            .unwrap();
+    assert_eq!(tokens, 0);
 }
 
 #[tokio::test]

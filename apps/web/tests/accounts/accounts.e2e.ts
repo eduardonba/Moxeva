@@ -12,6 +12,7 @@ import {
 } from './helpers.js';
 
 test('ciclo completo: cadastro, saída, entrada, recuperação e senha nova', async ({ page }) => {
+	test.slow(); // O percurso mais longo: passa por todas as telas de conta.
 	const email = await signUp(page);
 	await expect(page.getByLabel('Nome')).toHaveValue('Ana Lima');
 	await expect(page.getByLabel('E-mail')).toHaveValue(email);
@@ -108,6 +109,28 @@ test('desconectar os outros pede confirmação', async ({ page, browser }) => {
 	await otherPage.reload();
 	await expect(otherPage).toHaveURL('/entrar?voltar=%2Fconta');
 	await other.close();
+});
+
+test('confirmações aparecem mesmo se o JavaScript não carregar', async ({ page, browser }) => {
+	const email = await signUp(page);
+	const other = await browser.newContext({ extraHTTPHeaders: { 'x-e2e-client-ip': clientIp() } });
+	const otherPage = await other.newPage();
+	await otherPage.goto('/entrar');
+	await signIn(otherPage, email, PASSWORD);
+	await expect(otherPage).toHaveURL('/conta');
+	await other.close();
+
+	// Ligado, mas sem chegar: o mesmo que clicar antes da hora numa conexão lenta.
+	await page.route('**/_app/**/*.js', (route) => route.abort());
+	await page.goto('/conta');
+	await page.getByLabel('Nome').fill('Ana Souza');
+	await page.getByRole('button', { name: 'Salvar' }).click();
+	await expect(page.getByText('Nome atualizado')).toBeVisible();
+
+	await page.goto('/conta/seguranca');
+	await page.getByRole('button', { name: /^Desconectar Chrome/ }).click();
+	await expect(page.getByText('Dispositivo desconectado')).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Desconectar Chrome/ })).toHaveCount(0);
 });
 
 test('trocar a senha mantém este dispositivo e desconecta os outros', async ({ page, browser }) => {
@@ -221,7 +244,6 @@ test.describe('sem JavaScript', () => {
 
 		await page.getByLabel('Nome').fill('Ana Souza');
 		await page.getByRole('button', { name: 'Salvar' }).click();
-		// getByText ignora o que está em <noscript>, mesmo quando o navegador o mostra.
 		await expect(page.getByRole('status')).toHaveText('Nome atualizado');
 		await page.getByRole('button', { name: 'Sair' }).click();
 		await expect(page).toHaveURL('/');

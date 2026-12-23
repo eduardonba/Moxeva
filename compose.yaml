@@ -95,6 +95,10 @@ services:
       API_INTERNAL_URL: http://api:8080
       # adapter-node: origem pública usada em url.origin (e na verificação de CSRF do BFF).
       ORIGIN: ${PUBLIC_APP_ORIGIN:-http://localhost:3000}
+      # Header em que o proxy TLS envia o endereço do visitante, e quantos proxies há na frente.
+      # Obrigatório com https. Sem proxy fica vazio, porque o visitante poderia inventar o valor.
+      ADDRESS_HEADER: ${ADDRESS_HEADER:-}
+      XFF_DEPTH: ${XFF_DEPTH:-1}
     ports:
       - "127.0.0.1:3000:3000"
     tmpfs: [/tmp]

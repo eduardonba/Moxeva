@@ -20,7 +20,10 @@ use crate::{
         background::deliver,
         error::{AppError, FieldError},
         mail::templates,
-        rate_limit::{Hit, LOGIN_EMAIL, LOGIN_EMAIL_IP, LOGIN_IP, MAIL_EMAIL, MAIL_IP, TOKEN_IP},
+        rate_limit::{
+            Hit, LOGIN_EMAIL, LOGIN_EMAIL_IP, LOGIN_IP, MAIL_IP, PUBLIC_IP, RESET_EMAIL,
+            RESET_EMAIL_IP, SIGNUP_EMAIL, TOKEN_IP,
+        },
         request::RequestContext,
         secret::Secret,
         token::Token,
@@ -33,7 +36,9 @@ pub fn request_signup(
     context: &RequestContext,
     email: String,
 ) -> Result<(), AppError> {
-    if !allow_mail(state, context, &email)? {
+    state.limiter.hit(&MAIL_IP, &context.rate_key(), "")?;
+    // Em silêncio: um 429 contaria a qualquer um que alguém já pediu cadastro com esse e-mail.
+    if state.limiter.hit(&SIGNUP_EMAIL, &email, "").is_err() {
         return Ok(());
     }
     let task = state.clone();
@@ -186,30 +191,46 @@ async fn record_failed_login(
 }
 
 /// Encerra a sessão, se houver uma. Sair duas vezes não é erro.
+///
+/// Só quem não tinha sessão gasta o limite do endereço: a pessoa veria a tela de quem saiu com a
+/// sessão ainda aberta no servidor.
 pub async fn logout(
     state: &AppState,
     context: &RequestContext,
     token: Option<Token>,
 ) -> Result<(), AppError> {
-    let Some(token) = token else {
+    if let Some(token) = token
+        && end_session(state, context, &token).await?
+    {
         return Ok(());
-    };
-    let mut tx = state.db.begin().await?;
-    if let Some((session_id, user_id)) = session::revoke_token(&mut tx, &token).await? {
-        audit::record(
-            &mut tx,
-            &state.settings,
-            context,
-            AuditEvent {
-                action: "auth.logout",
-                actor: Some(user_id),
-                entity: Some(("session", session_id)),
-            },
-        )
-        .await?;
     }
-    tx.commit().await?;
+    state.limiter.hit(&PUBLIC_IP, &context.rate_key(), "")?;
     Ok(())
+}
+
+/// `false` quando o token não abre nenhuma sessão.
+async fn end_session(
+    state: &AppState,
+    context: &RequestContext,
+    token: &Token,
+) -> Result<bool, AppError> {
+    let mut tx = state.db.begin().await?;
+    let Some((session_id, user_id)) = session::revoke_token(&mut tx, token).await? else {
+        return Ok(false);
+    };
+    audit::record(
+        &mut tx,
+        &state.settings,
+        context,
+        AuditEvent {
+            action: "auth.logout",
+            actor: Some(user_id),
+            entity: Some(("session", session_id)),
+        },
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(true)
 }
 
 pub fn request_password_reset(
@@ -217,7 +238,13 @@ pub fn request_password_reset(
     context: &RequestContext,
     email: String,
 ) -> Result<(), AppError> {
-    if !allow_mail(state, context, &email)? {
+    let ip = context.rate_key();
+    // Este 429 só fala dos pedidos do próprio endereço, então pode ser explícito.
+    state
+        .limiter
+        .hit_all(&[(&MAIL_IP, &ip, ""), (&RESET_EMAIL_IP, &email, &ip)])?;
+    // O da conta é silencioso: contaria que outra pessoa andou pedindo links para ela.
+    if state.limiter.hit(&RESET_EMAIL, &email, "").is_err() {
         return Ok(());
     }
     let task = state.clone();
@@ -380,13 +407,6 @@ async fn verify_password(
         state.limiter.refund(&hits);
     }
     outcome
-}
-
-/// `false` quando o e-mail já recebeu mensagens demais. O pedido é ignorado em silêncio: um 429
-/// contaria a qualquer um que alguém andou pedindo links para aquele endereço.
-fn allow_mail(state: &AppState, context: &RequestContext, email: &str) -> Result<bool, AppError> {
-    state.limiter.hit(&MAIL_IP, &context.rate_key(), "")?;
-    Ok(state.limiter.hit(&MAIL_EMAIL, email, "").is_ok())
 }
 
 fn link_hash(

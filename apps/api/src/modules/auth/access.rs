@@ -1,4 +1,5 @@
-//! Quem pode chamar cada rota. Todo handler de `/v1` recebe um destes extratores.
+//! Quem pode chamar cada rota. Todo handler de `/v1` recebe um destes extratores. A exceção é o
+//! logout, que confere o limite só depois de encerrar a sessão (`service::logout`).
 
 use axum::{extract::FromRequestParts, http::request::Parts};
 use uuid::Uuid;

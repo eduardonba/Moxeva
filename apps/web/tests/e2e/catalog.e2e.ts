@@ -42,7 +42,7 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 test('catálogo sem violação de CSP, inclusive nas camadas flutuantes', async ({ page }) => {
-	const violations = collectCspViolations(page);
+	const violations = await collectCspViolations(page);
 	await page.goto(`${CATALOG_URL}/dev/ui`);
 	await page.waitForLoadState('networkidle');
 

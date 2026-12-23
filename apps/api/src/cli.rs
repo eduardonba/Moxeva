@@ -22,10 +22,11 @@ use crate::{
     },
 };
 
-/// Cada hash de senha usa 19 MiB: o teto limita a memória que o login consegue ocupar.
+/// Cada hash de senha usa 46 MiB: o teto limita a memória que o login consegue ocupar.
 const MAX_PARALLEL_HASHES: usize = 4;
 const HASH_WAIT: Duration = Duration::from_secs(5);
-const MAX_RATE_LIMIT_ENTRIES: usize = 100_000;
+/// Contadores guardados por limite de tentativas.
+const MAX_COUNTERS_PER_LIMIT: usize = 10_000;
 const MAX_BACKGROUND_TASKS: usize = 256;
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
 
@@ -36,7 +37,7 @@ pub async fn serve() -> CliResult {
     telemetry::init(config.log_format);
 
     let pool = db::connect_lazy(config.database_url.expose(), config.db_max_connections)?;
-    let limiter = Arc::new(RateLimiter::new(MAX_RATE_LIMIT_ENTRIES));
+    let limiter = Arc::new(RateLimiter::new(MAX_COUNTERS_PER_LIMIT));
     let background = Background::new(MAX_BACKGROUND_TASKS);
     let router = build_router(
         AppState {

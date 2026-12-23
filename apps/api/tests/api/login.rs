@@ -1,11 +1,15 @@
 //! Entrar, sair e a sessão atual.
+use std::{net::TcpListener, time::Duration};
+
 use crate::common::{
     app::{Call, PASSWORD, Reply, TestApp},
     unique_email, unique_ip,
 };
+use api::modules::auth::password::Passwords;
 use argon2::{Algorithm, Argon2, Params, Version, password_hash::PasswordHasher};
 use axum::http::{Method, StatusCode};
 use serde_json::json;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use uuid::Uuid;
 
 const LOGIN: &str = "/v1/auth/login";
@@ -66,6 +70,38 @@ async fn senha_errada_e_email_inexistente_sao_iguais() {
     let unknown = login(&app, &unique_email("ninguem"), PASSWORD).await;
     assert_eq!(wrong.problem(), WRONG);
     assert_eq!(wrong.fingerprint(), unknown.fingerprint());
+}
+
+/// O hash é calculado mesmo sem conta. Sem isso a resposta rápida contaria quem tem cadastro.
+#[tokio::test]
+async fn sem_vaga_para_o_hash_da_503_com_e_sem_conta() {
+    let (_, email) = account(&TestApp::new().await).await;
+    let app = TestApp::with(|state| {
+        state.passwords = Passwords::new(0, Duration::from_millis(10)).unwrap();
+    })
+    .await;
+    let known = login(&app, &email, PASSWORD).await;
+    let unknown = login(&app, &unique_email("ninguem"), PASSWORD).await;
+    assert_eq!(known.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(known.fingerprint(), unknown.fingerprint());
+}
+
+/// Sobrecarga é passageira: a tela pede para tentar de novo, em vez de falar em erro interno.
+#[tokio::test]
+async fn sem_conexao_livre_com_o_banco_da_503() {
+    // Aceita a conexão e nunca responde, como um banco que não dá conta.
+    let silent = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = PgConnectOptions::new()
+        .host("127.0.0.1")
+        .port(silent.local_addr().unwrap().port());
+    let app = TestApp::with(|state| {
+        state.db = PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(100))
+            .connect_lazy_with(address);
+    })
+    .await;
+    let reply = login(&app, &unique_email("ana"), PASSWORD).await;
+    assert_eq!(reply.problem(), (503, "busy"));
 }
 
 #[tokio::test]
@@ -160,6 +196,20 @@ async fn sair_apaga_a_sessao_e_o_cookie() {
     assert_eq!(without_session.status, StatusCode::NO_CONTENT);
 }
 
+/// Quem divide o endereço com muita gente também precisa conseguir sair.
+#[tokio::test]
+async fn sair_funciona_com_o_limite_do_endereco_esgotado() {
+    let app = TestApp::new().await;
+    let (_, email) = account(&app).await;
+    let session = app.login(&email, PASSWORD).await;
+    let logout = || app.call(Method::POST, "/v1/auth/logout", None);
+    while logout().await.status != StatusCode::TOO_MANY_REQUESTS {}
+    let reply = logout().session(&session).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT);
+    let elsewhere = app.get("/v1/me").session(&session).with_ip("198.51.100.1");
+    assert_eq!(elsewhere.await.problem(), NO_SESSION);
+}
+
 #[tokio::test]
 async fn decimo_primeiro_erro_da_429_e_outro_ip_entra() {
     let app = TestApp::new().await;
@@ -221,7 +271,7 @@ async fn login_atualiza_hash_antigo() {
         .fetch_one(&app.db.owner)
         .await
         .unwrap();
-    assert!(upgraded.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"));
+    assert!(upgraded.starts_with("$argon2id$v=19$m=47104,t=2,p=1$"));
     app.login(&email, PASSWORD).await;
 }
 

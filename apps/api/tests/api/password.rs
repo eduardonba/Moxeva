@@ -69,6 +69,55 @@ async fn pedido_e_identico_com_e_sem_conta() {
     assert!(app.mails(&unknown).await.is_empty());
 }
 
+/// Qualquer um pode pedir cadastro com o e-mail de outra pessoa. Isso não pode impedir a dona da
+/// conta de recuperar a senha.
+#[tokio::test]
+async fn cadastros_de_terceiros_nao_impedem_a_recuperacao() {
+    let app = TestApp::new().await;
+    let (_, email) = account(&app).await;
+    for _ in 0..4 {
+        app.post("/v1/auth/signup", json!({ "email": email })).await;
+    }
+    let reply = app
+        .post(RESET, json!({ "email": email }))
+        .with_ip("198.51.100.1")
+        .await;
+    assert_eq!(reply.status, StatusCode::ACCEPTED);
+    assert!(mail_kinds(&app, &email).await.contains(&"password_reset"));
+}
+
+/// O limite baixo é de cada endereço, exista ou não a conta. Outro endereço ainda consegue pedir.
+#[tokio::test]
+async fn quarto_pedido_do_mesmo_endereco_da_429_e_outro_ip_recebe() {
+    let app = TestApp::new().await;
+    let (_, existing) = account(&app).await;
+    for email in [&existing, &unique_email("ninguem")] {
+        let ask = || app.post(RESET, json!({ "email": email }));
+        for _ in 0..3 {
+            assert_eq!(ask().await.status, StatusCode::ACCEPTED);
+        }
+        assert_eq!(ask().await.problem(), LIMITED);
+        let elsewhere = ask().with_ip("198.51.100.1").await;
+        assert_eq!(elsewhere.status, StatusCode::ACCEPTED);
+    }
+    assert_eq!(app.mails(&existing).await.len(), 4);
+}
+
+#[tokio::test]
+async fn teto_de_recuperacao_por_conta_e_silencioso() {
+    let app = TestApp::new().await;
+    let (_, email) = account(&app).await;
+    for request in 0..21 {
+        let reply = app
+            .post(RESET, json!({ "email": email }))
+            .with_ip(&format!("198.51.100.{}", request / 3))
+            .await;
+        assert_eq!(reply.status, StatusCode::ACCEPTED);
+        app.state.background.idle().await;
+    }
+    assert_eq!(app.mails(&email).await.len(), 20);
+}
+
 #[tokio::test]
 async fn so_o_ultimo_link_funciona() {
     let app = TestApp::new().await;

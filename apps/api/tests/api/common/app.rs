@@ -42,8 +42,13 @@ pub struct TestApp {
 
 impl TestApp {
     pub async fn new() -> Self {
+        Self::with(|_| {}).await
+    }
+
+    /// Com alguma peça trocada, como um servidor sem vagas.
+    pub async fn with(change: impl FnOnce(&mut AppState)) -> Self {
         let db = TestDb::new().await;
-        let state = AppState {
+        let mut state = AppState {
             db: db.app.clone(),
             passwords: Passwords::new(4, Duration::from_secs(30)).unwrap(),
             limiter: Arc::new(RateLimiter::new(10_000)),
@@ -54,6 +59,7 @@ impl TestApp {
                 audit_ip_key: Secret::new(AUDIT_IP_KEY),
             }),
         };
+        change(&mut state);
         let router = build_router(
             state.clone(),
             &RouterOptions {

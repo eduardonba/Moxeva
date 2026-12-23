@@ -40,11 +40,12 @@ type ClientEvent = Pick<RequestEvent, 'cookies' | 'getClientAddress' | 'request'
 
 /**
  * Cliente que fala com a API em nome de quem fez a requisição. Da requisição original seguem
- * só a sessão e o navegador; o endereço e a origem são definidos aqui.
+ * a sessão, o navegador e a origem, que a API confere de novo; o endereço é definido aqui.
  */
 export function apiFor(event: ClientEvent, fetchFn: typeof fetch = fetch): ApiClient {
 	const headers: Record<string, string> = {
-		origin: event.url.origin,
+		// Um GET da mesma origem não traz Origin, e a página pode precisar de um POST na API.
+		origin: event.request.headers.get('origin') ?? event.url.origin,
 		'x-forwarded-for': event.getClientAddress(),
 		'x-request-id': crypto.randomUUID()
 	};

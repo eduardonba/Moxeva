@@ -21,7 +21,7 @@ export const test = base.extend<{ csp: void }>({
 	extraHTTPHeaders: async ({}, use) => use({ 'x-e2e-client-ip': clientIp() }),
 	csp: [
 		async ({ page }, use) => {
-			const violations = collectCspViolations(page);
+			const violations = await collectCspViolations(page);
 			await use();
 			expect(violations(), 'violações de CSP').toEqual([]);
 		},

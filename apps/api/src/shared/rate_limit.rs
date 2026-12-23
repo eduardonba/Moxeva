@@ -43,7 +43,12 @@ pub static LOGIN_EMAIL_IP: Limit = Limit::new("login_email_ip", 10, 15 * MINUTE)
 pub static LOGIN_IP: Limit = Limit::new("login_ip", 60, 15 * MINUTE);
 /// Teto da conta somando todos os endereços. É alto para que ninguém bloqueie outra pessoa.
 pub static LOGIN_EMAIL: Limit = Limit::new("login_email", 100, HOUR);
-pub static MAIL_EMAIL: Limit = Limit::new("mail_email", 3, HOUR);
+/// Links de cadastro para o mesmo e-mail: quem não pediu não pode receber uma enxurrada.
+pub static SIGNUP_EMAIL: Limit = Limit::new("signup_email", 3, HOUR);
+/// Recuperação de senha: baixo por endereço e alto por conta, como no login. Com um só limite por
+/// conta, qualquer um esgotaria os pedidos da dona e a deixaria sem recuperar a senha.
+pub static RESET_EMAIL_IP: Limit = Limit::new("reset_email_ip", 3, HOUR);
+pub static RESET_EMAIL: Limit = Limit::new("reset_email", 20, HOUR);
 pub static MAIL_IP: Limit = Limit::new("mail_ip", 20, HOUR);
 pub static TOKEN_IP: Limit = Limit::new("token_ip", 30, 15 * MINUTE);
 pub static USER: Limit = Limit::new("user", 300, MINUTE);
@@ -52,7 +57,8 @@ pub static PUBLIC_IP: Limit = Limit::new("public_ip", 120, MINUTE);
 /// Um contador: o limite, de quem é (e-mail, endereço ou pessoa) e, se houver, um recorte.
 pub type Hit<'a> = (&'static Limit, &'a str, &'a str);
 
-type Key = (&'static str, Box<str>, Box<str>);
+/// Contadores de um limite, por dono e recorte.
+type Counters = HashMap<(Box<str>, Box<str>), Counter>;
 
 #[derive(Debug)]
 struct Counter {
@@ -62,22 +68,31 @@ struct Counter {
 }
 
 impl Counter {
+    fn new(started: Instant, window: Duration) -> Self {
+        Self {
+            started,
+            window,
+            count: 0,
+        }
+    }
+
     fn expired(&self, now: Instant) -> bool {
         now.duration_since(self.started) >= self.window
     }
 }
 
+/// Cada limite tem espaço próprio: encher um deles não afeta os outros.
 #[derive(Debug)]
 pub struct RateLimiter {
-    counters: Mutex<HashMap<Key, Counter>>,
-    max_entries: usize,
+    limits: Mutex<HashMap<&'static str, Counters>>,
+    max_per_limit: usize,
 }
 
 impl RateLimiter {
-    pub fn new(max_entries: usize) -> Self {
+    pub fn new(max_per_limit: usize) -> Self {
         Self {
-            counters: Mutex::new(HashMap::new()),
-            max_entries,
+            limits: Mutex::new(HashMap::new()),
+            max_per_limit,
         }
     }
 
@@ -94,9 +109,11 @@ impl RateLimiter {
     /// Conta em todos os limites ou em nenhum: se um recusar, os outros não são gastos.
     pub fn hit_all(&self, hits: &[Hit<'_>]) -> Result<(), RateLimited> {
         let now = Instant::now();
-        let mut counters = self.lock();
+        let mut limits = self.lock();
         for (limit, subject, scope) in hits {
-            if let Some(counter) = counters.get(&key(limit, subject, scope))
+            if let Some(counter) = limits
+                .get(limit.name)
+                .and_then(|counters| counters.get(&key(subject, scope)))
                 && !counter.expired(now)
                 && counter.count >= limit.max
             {
@@ -106,37 +123,29 @@ impl RateLimiter {
             }
         }
         for (limit, subject, scope) in hits {
-            let full = counters.len() >= self.max_entries;
-            match counters.entry(key(limit, subject, scope)) {
-                Entry::Occupied(mut entry) => {
-                    let counter = entry.get_mut();
-                    if counter.expired(now) {
-                        counter.started = now;
-                        counter.count = 0;
-                    }
-                    counter.count += 1;
-                }
-                // Sem espaço, deixa passar: recusar todo mundo faria o ataque dar certo.
-                Entry::Vacant(_) if full => {
-                    tracing::warn!(limit = limit.name, "limite de tentativas sem espaço");
-                }
-                Entry::Vacant(entry) => {
-                    entry.insert(Counter {
-                        started: now,
-                        window: limit.window,
-                        count: 1,
-                    });
-                }
+            let counters = limits.entry(limit.name).or_default();
+            let key = key(subject, scope);
+            if counters.len() >= self.max_per_limit && !counters.contains_key(&key) {
+                tracing::warn!(limit = limit.name, "limite de tentativas sem espaço");
+                make_room(counters, now);
             }
+            let counter = counters
+                .entry(key)
+                .or_insert_with(|| Counter::new(now, limit.window));
+            if counter.expired(now) {
+                *counter = Counter::new(now, limit.window);
+            }
+            counter.count += 1;
         }
         Ok(())
     }
 
     /// Devolve tentativas contadas antes de saber o resultado (ex.: login que deu certo).
     pub fn refund(&self, hits: &[Hit<'_>]) {
-        let mut counters = self.lock();
+        let mut limits = self.lock();
         for (limit, subject, scope) in hits {
-            if let Entry::Occupied(mut entry) = counters.entry(key(limit, subject, scope)) {
+            let counters = limits.entry(limit.name).or_default();
+            if let Entry::Occupied(mut entry) = counters.entry(key(subject, scope)) {
                 let counter = entry.get_mut();
                 counter.count = counter.count.saturating_sub(1);
                 if counter.count == 0 {
@@ -148,36 +157,56 @@ impl RateLimiter {
 
     /// Zera um limite de alguém em todos os recortes (ex.: a conta em todos os endereços).
     pub fn clear_subject(&self, limit: &'static Limit, subject: &str) {
-        self.lock()
-            .retain(|(name, owner, _), _| *name != limit.name || &**owner != subject);
+        if let Some(counters) = self.lock().get_mut(limit.name) {
+            counters.retain(|(owner, _), _| &**owner != subject);
+        }
     }
 
     /// Libera a memória das janelas que já acabaram.
     pub fn sweep(&self) {
         let now = Instant::now();
-        self.lock().retain(|_, counter| !counter.expired(now));
+        for counters in self.lock().values_mut() {
+            counters.retain(|_, counter| !counter.expired(now));
+            counters.shrink_to_fit();
+        }
     }
 
     /// Um pânico com a trava presa não corrompe os contadores: seguir é melhor que parar a API.
-    fn lock(&self) -> MutexGuard<'_, HashMap<Key, Counter>> {
-        self.counters.lock().unwrap_or_else(PoisonError::into_inner)
+    fn lock(&self) -> MutexGuard<'_, HashMap<&'static str, Counters>> {
+        self.limits.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-fn key(limit: &'static Limit, subject: &str, scope: &str) -> Key {
-    (limit.name, subject.into(), scope.into())
+fn key(subject: &str, scope: &str) -> (Box<str>, Box<str>) {
+    (subject.into(), scope.into())
+}
+
+/// Tira uma janela vencida ou, se não houver, a que tem menos tentativas (a mais antiga, no
+/// empate). Assim uma enxurrada de endereços novos não apaga quem já errou várias vezes.
+fn make_room(counters: &mut Counters, now: Instant) {
+    let weakest = counters
+        .iter()
+        .min_by_key(|(_, counter)| (!counter.expired(now), counter.count, counter.started))
+        .map(|(key, _)| key.clone());
+    if let Some(key) = weakest {
+        counters.remove(&key);
+    }
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use std::time::Duration;
+    use std::{collections::HashMap, time::Duration};
 
     use tokio::time::advance;
 
-    use super::{LOGIN_EMAIL, LOGIN_EMAIL_IP, LOGIN_IP, RateLimiter};
+    use super::{LOGIN_EMAIL, LOGIN_EMAIL_IP, LOGIN_IP, Limit, MAIL_IP, RateLimiter};
 
     const ANA: &str = "ana@x.com";
+
+    fn entries(limiter: &RateLimiter, limit: &'static Limit) -> usize {
+        limiter.lock().get(limit.name).map_or(0, HashMap::len)
+    }
 
     fn exhaust(limiter: &RateLimiter, ip: &str) {
         for _ in 0..LOGIN_EMAIL_IP.max {
@@ -241,17 +270,49 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn encher_um_limite_nao_desliga_os_outros() {
+        let limiter = RateLimiter::new(2);
+        for ip in ["1.1.1.1", "2.2.2.2", "3.3.3.3"] {
+            limiter.hit(&MAIL_IP, ip, "").unwrap();
+        }
+        exhaust(&limiter, "1.1.1.1");
+        assert!(limiter.hit(&LOGIN_EMAIL_IP, ANA, "1.1.1.1").is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn sem_espaco_a_tentativa_nova_ainda_conta() {
+        let limiter = RateLimiter::new(2);
+        for ip in ["2.2.2.2", "3.3.3.3"] {
+            limiter.hit(&LOGIN_EMAIL_IP, ANA, ip).unwrap();
+        }
+        exhaust(&limiter, "1.1.1.1");
+        assert!(limiter.hit(&LOGIN_EMAIL_IP, ANA, "1.1.1.1").is_err());
+    }
+
+    /// Encher a tabela com endereços novos não apaga quem já errou várias vezes.
+    #[tokio::test(start_paused = true)]
+    async fn sem_espaco_sai_quem_tem_menos_tentativas() {
+        let limiter = RateLimiter::new(2);
+        exhaust(&limiter, "1.1.1.1");
+        for ip in ["2.2.2.2", "3.3.3.3", "4.4.4.4"] {
+            advance(Duration::from_secs(1)).await;
+            limiter.hit(&LOGIN_EMAIL_IP, ANA, ip).unwrap();
+        }
+        assert!(limiter.hit(&LOGIN_EMAIL_IP, ANA, "1.1.1.1").is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn memoria_tem_teto() {
         let limiter = RateLimiter::new(2);
         for ip in ["1.1.1.1", "2.2.2.2", "3.3.3.3"] {
             assert!(limiter.hit(&LOGIN_IP, ip, "").is_ok());
         }
-        assert_eq!(limiter.lock().len(), 2);
+        assert_eq!(entries(&limiter, &LOGIN_IP), 2);
 
         advance(LOGIN_IP.window).await;
         limiter.sweep();
-        assert_eq!(limiter.lock().len(), 0);
+        assert_eq!(entries(&limiter, &LOGIN_IP), 0);
         assert!(limiter.hit(&LOGIN_IP, "3.3.3.3", "").is_ok());
-        assert_eq!(limiter.lock().len(), 1);
+        assert_eq!(entries(&limiter, &LOGIN_IP), 1);
     }
 }
