@@ -16,8 +16,8 @@ Registro cronológico do que foi executado, onde e com qual resultado. Só entra
 | Contas de ponta a ponta | 16 cenários com navegador, site compilado, API e banco reais: ciclo completo da conta, dispositivos, limites, atributos do cookie, volta segura depois do login, uso sem JavaScript e acessibilidade nos dois temas. Nenhuma violação de CSP | Playwright, `tests/accounts` | Passou após correção (achado 10) |
 | Testes dos testes | 36 proteções quebradas de propósito, uma por vez. 35 foram percebidas; a que escapou (limite sem espaço deixar passar sem contar) ganhou um teste, que a percebe | Script temporário sobre `cargo test` | Passou após o teste novo |
 | Dependências — web | Sem vulnerabilidades conhecidas | `pnpm audit` | Passou |
-| API — disponibilidade | Sem conexão livre com o banco, o login responde 503 ("servidor ocupado"), e não 500 | `login.rs` | Passou após correção (achado 9) |
-| Suítes | 117 testes da API, 342 do Vitest (238 de servidor, 104 de componentes) e os 15 E2E da Etapa 3; Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+| API — disponibilidade | Sem conexão livre com o banco, o login responde 503 ("servidor ocupado"), e não 500; depois de uma pausa, a conexão é reposta sem esperar uma visita | `login.rs`, `db_pool.rs` | Passou após correção (achados 9 e 11) |
+| Suítes | 119 testes da API, 342 do Vitest (238 de servidor, 104 de componentes) e os 15 E2E da Etapa 3; Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
 
 **Tempo do login** (build de release, 50 pedidos de cada tipo, duas rodadas). O custo inicial do Argon2id, 19 MiB, dava mediana de cerca de 50 ms, abaixo da meta de 100 a 500 ms da spec; passou para 46 MiB.
 
@@ -57,6 +57,7 @@ Os sete primeiros são da revisão independente. Todos foram corrigidos, com tes
 8. **A biblioteca de validação copia o valor recusado para dentro do erro**, inclusive a senha. `Secret` passou a sair oculto também ao serializar.
 9. **Com todas as conexões do banco ocupadas, a API respondia 500.** Apareceu uma vez em 20 logins simultâneos, na API de desenvolvimento com o disco lento. A causa foi deduzida do código e reproduzida num teste, não capturada naquele momento. Agora responde 503, e a tela pede para tentar de novo.
 10. **A confirmação sumia para quem clicava antes de o JavaScript carregar.** O nome, a senha ou o dispositivo mudava, mas a tela não dizia nada. Agora a confirmação aparece na própria página.
+11. **Depois de uma pausa, a primeira ação recebia "servidor ocupado".** A API fechava a última conexão com o banco após 10 minutos sem uso, e abrir outra passava do limite de 3 segundos com o disco ocupado. Agora o pool mantém uma conexão pronta.
 
 **Falhas que eram dos testes.** Nesta máquina, com o HD ocupado, os primeiros cenários estouravam o prazo. Os rastros mostraram o tempo gasto no primeiro uso do navegador e dos servidores: com o disco livre, o mesmo primeiro cadastro leva 116 ms. Um aquecimento passou a rodar antes, os cenários de contas rodam um por vez e os dois mais longos têm prazo triplo. O coletor de violações de CSP também não esperava a própria instalação.
 

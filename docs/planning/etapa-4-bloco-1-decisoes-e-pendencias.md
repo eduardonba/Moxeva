@@ -21,6 +21,7 @@ Decisões tomadas durante a implementação do [plano do bloco 1](etapa-4-bloco-
 - **A lista de dispositivos mostra até 100 sessões.** Se errado: quem tiver mais não vê as mais antigas; "encerrar as outras" vale para todas.
 - **`migrate --create-db`** cria o banco se ele não existir, para os testes de ponta a ponta não dependerem do `psql`. Se errado: um nome digitado errado cria um banco vazio, só com essa opção.
 - **Sem conexão livre com o banco, a resposta é "servidor ocupado" (503)**, e não um erro interno (500). Passa sozinho, e a tela já sabe pedir para tentar de novo. Se errado: um pool pequeno demais aparece para a pessoa como ocupado; a causa fica no log como erro.
+- **Uma conexão com o banco fica sempre pronta**, e a API insiste na primeira ao iniciar. Antes, a última conexão fechava depois de 10 minutos sem uso, e a visita seguinte recebia "servidor ocupado" enquanto outra abria. Se errado: uma conexão do PostgreSQL fica ocupada o tempo todo. O aviso ainda pode aparecer na primeira visita depois de o banco reiniciar.
 
 ## Telas
 
