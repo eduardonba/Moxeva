@@ -68,6 +68,12 @@ Copy-Item .env.example .env
 
 O `.env` é ignorado pelo Git e pelo Docker. `POSTGRES_SUPERUSER_PASSWORD` só é usada pelo Docker (seção 7); no PostgreSQL instalado, a senha do `postgres` fica só com você.
 
+**E-mails.** Com `MAIL_TRANSPORT=file` (o padrão do exemplo), nada é enviado: cada mensagem vira um arquivo `.html` na pasta `.mail`, na raiz do projeto. Para confirmar um cadastro ou redefinir a senha, abra o arquivo mais recente no navegador e clique no link. A pasta fica fora do Git porque os links dão acesso à conta. Para enviar de verdade, use `MAIL_TRANSPORT=smtp` e preencha as variáveis `SMTP_*`.
+
+**`AUDIT_IP_KEY`.** Protege os endereços IP guardados na auditoria. Vazia, a API gera uma chave a cada execução, o que basta em desenvolvimento. Em produção é obrigatória, assim como `MAIL_TRANSPORT=smtp` e um `PUBLIC_APP_ORIGIN` com `https`; sem isso a API não inicia.
+
+**`ADDRESS_HEADER`.** Diz ao site de qual header vem o endereço do visitante quando há um proxy na frente, por exemplo `x-forwarded-for` (com `XFF_DEPTH` indicando quantos proxies existem). Com `ORIGIN` em `https`, o site não inicia sem ele. Sem proxy, como em desenvolvimento, deixe sem definir: qualquer visitante poderia escrever o header e fugir dos limites de tentativas.
+
 ## 4. Banco de dados (uma vez)
 
 Os scripts `.ps1` do projeto são executados com `-ExecutionPolicy Bypass`, que vale só para aquele processo e não altera a política do Windows:
@@ -104,19 +110,31 @@ pnpm web:dev
 
 Abra `http://localhost:5173`: a página mostra "API: disponível" quando a API e o banco estão no ar. A documentação da API fica em `http://127.0.0.1:8080/docs` (só em desenvolvimento).
 
+Para criar uma conta, abra `/cadastro`, informe um e-mail qualquer e siga o link gravado em `.mail`.
+
 ## 6. Verificações (as mesmas do CI)
 
 | O quê | Comando |
 |---|---|
 | API: formatação e Clippy | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 check` |
 | API: testes (incluem banco) | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 test` |
+| API: um grupo de testes | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 test login::` |
+| Regravar os metadados das consultas SQL | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 prepare` (veja a nota abaixo) |
 | Atualizar o contrato OpenAPI | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 openapi > docs\api\openapi.json` (veja a nota abaixo) |
 | Regenerar os tipos TypeScript | `pnpm api:types` |
 | Web: tipos | `pnpm web:check` |
 | Web: lint e formatação | `pnpm web:lint` |
 | Web: testes unitários | `pnpm --filter web exec vitest --run --project server` |
+| Web: testes de componente, um arquivo por vez (máquina com pouca memória) | `pnpm --filter web exec vitest --run --project client --no-file-parallelism` |
 | Web: testes de componente e E2E | `pnpm --filter web test` (baixa o Chromium do Playwright na primeira vez: cerca de 456 MB, entre o Chrome for Testing e o headless shell) |
+| Contas de ponta a ponta (navegador, web, API e banco) | `pnpm --filter web test:accounts` |
 | Web: tamanho do JavaScript inicial | `pnpm --filter web run build` e depois `pnpm --filter web run bundle:report` |
+
+**Bancos de teste.** Os testes da API usam o banco `app_test` e os de ponta a ponta o `app_e2e`. Os dois são criados na primeira execução, o que pode levar minutos num HD mecânico, e mantidos para as próximas. O banco de desenvolvimento `app` nunca é usado nos testes. Para recomeçar do zero, apague o banco de teste; ele é recriado sozinho.
+
+**Consultas SQL.** O SQLx confere cada consulta com o banco durante a compilação. Para compilar sem banco (CI, Docker), o resultado fica gravado em `apps/api/.sqlx`, que vai para o Git. Depois de mudar uma migration ou uma consulta, rode `migrate` e em seguida `prepare`.
+
+**Senhas comuns.** A lista recusada no cadastro vem do SecLists. `scripts/update-common-passwords.ps1` baixa a lista completa e regrava só o trecho usado.
 
 **Catálogo de componentes.** Em `pnpm web:dev`, todos os componentes aparecem em `http://localhost:5173/dev/ui`, com os dois temas. Fora do modo dev a página só existe com `UI_CATALOG=enabled`, usada pelos testes E2E contra o build de produção; nunca defina essa variável em produção.
 

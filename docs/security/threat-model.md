@@ -1,6 +1,6 @@
 # Modelagem de ameaças (STRIDE)
 
-Última revisão: 2026-12-21 (Etapa 2). Revisar a cada módulo novo e sempre que um limite de confiança mudar.
+Última revisão: 2026-12-22 (Etapa 4, bloco 1: contas e sessões). Revisar a cada módulo novo e sempre que um limite de confiança mudar.
 
 Legenda de status: **Impl.** implementado e testado · **Parcial** parte implementada · **Plan.** planejado (etapa indicada).
 
@@ -36,26 +36,36 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 ### 3.1 Autenticação
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
-| S | Credential stuffing e força bruta | Argon2id, rate limit por IP e por conta, backoff, bloqueio temporário | Plan. (4) |
-| S | Roubo de sessão por XSS | Cookie HttpOnly; CSP com nonce sem `unsafe-inline`; Svelte escapa por padrão; `{@html}` proibido | Parcial (CSP impl.) |
-| S | Fixação de sessão | Novo token após login e mudança de privilégio | Plan. (4) |
-| I | Enumeração de contas | Mensagens e tempos de resposta iguais para e-mail existente ou não | Plan. (4) |
-| T | Reuso de token de reset/verificação | Tokens de uso único, com expiração e hash no banco | Plan. (4) |
+| S | Credential stuffing e força bruta | Argon2id; limites por e-mail + IP, por IP e por conta; senhas comuns recusadas | **Impl.** (`tests/api/login.rs`) |
+| D | Bloquear a conta de outra pessoa errando a senha de propósito | O limite baixo vale para e-mail + IP; o da conta sozinha é alto; redefinir a senha zera os dois | **Impl.** (`login.rs`, `password.rs`) |
+| D | Esgotar a memória com muitos logins (46 MiB por hash) | No máximo 4 hashes simultâneos, espera de 5 s e depois 503 | **Impl.** (`modules/auth/password.rs`) |
+| S | Cadastrar o e-mail de outra pessoa com uma senha própria | O cadastro pede só o e-mail; nome e senha vêm depois do link | **Impl.** (`signup.rs`) |
+| D | Impedir alguém de recuperar a senha esgotando os pedidos dela | Cadastro e recuperação têm limites separados; o da recuperação é baixo por e-mail + IP e alto por conta | **Impl.** (`password.rs`) |
+| D | Encher a tabela de tentativas para desligar os limites | Cada limite tem espaço próprio; sem espaço, sai o contador com menos tentativas | **Impl.** (`rate_limit.rs`) |
+| D | Todos os visitantes com o endereço do proxy, dividindo os mesmos limites | Com origem `https`, o web não inicia sem `ADDRESS_HEADER` | **Impl.** (`client-address.spec.ts`) |
+| D | Usar o cadastro para encher a caixa de alguém | 3 e-mails por hora por endereço, excedente ignorado em silêncio | **Impl.** (`signup.rs`) |
+| S | Roubo de sessão por XSS | Cookie HttpOnly; CSP com nonce sem `unsafe-inline`; Svelte escapa por padrão; `{@html}` proibido | **Impl.** (`accounts.e2e.ts`, `csp.e2e.ts`) |
+| S | Fixação de sessão | Novo token após login e troca de senha; o cookie enviado antes nunca vira sessão | **Impl.** (`login.rs`, `password.rs`) |
+| I | Enumeração de contas | Mesma resposta para e-mail existente ou não; e-mail enviado depois da resposta; hash fictício no login | **Impl.** (`signup.rs`, `login.rs`, `password.rs`) |
+| E | Login iniciado antes de uma troca de senha abre sessão depois dela | O login confere de novo, com a linha travada, se a senha validada ainda é a atual | **Impl.** (`password.rs`) |
+| T | Reuso de token de reset/verificação | Tokens de uso único, com expiração e hash no banco; um pedido novo invalida o anterior | **Impl.** (`signup.rs`, `password.rs`) |
+| I | Vazar o token pela URL | A página manda o token à API no corpo; `Referrer-Policy: strict-origin`; logs sem endereço completo | **Impl.** (`tests/logs.rs`, `hooks.server.spec.ts`) |
+| R | Negar uma ação na conta | `audit_logs` só aceita inserção, até para o dono das tabelas; IP como HMAC | **Impl.** (`identity_schema.rs`) |
 
 ### 3.2 Multi-tenancy
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
 | I | Ler dados de outra empresa (BOLA/IDOR) | Membership validada por requisição + `WHERE tenant_id` + RLS + 404 uniforme | Parcial (contexto de tenant e função `app_current_tenant()` testados) |
 | T | Gravar em outra empresa trocando `tenant_id` no corpo | DTOs sem `tenant_id`; RLS `WITH CHECK` | Plan. (4) |
-| I | Vazamento de contexto entre requisições na mesma conexão | `set_config(..., true)` (SET LOCAL) | **Impl.** (`tests/migrations.rs`) |
-| E | Tabela nova esquecida sem RLS | Teste que falha se tabela com `tenant_id` não tiver RLS e FORCE | Plan. (4) |
+| I | Vazamento de contexto entre requisições na mesma conexão | `set_config(..., true)` (SET LOCAL) | **Impl.** (`tests/api/migrations.rs`) |
+| E | Tabela nova esquecida sem RLS | Teste que falha se uma tabela não tiver RLS e FORCE nem estiver na lista de exceções | **Impl.** (`identity_schema.rs`) |
 
 ### 3.3 Permissões
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
 | E | Usuário altera a própria role | Proibido no service; auditado | Plan. (4) |
 | E | Atribuir permissão que não possui | Só atribui roles cujas permissões já tem | Plan. (4) |
-| E | Rota sem verificação de permissão (BFLA) | Guarda declarado por rota + teste de inventário | Plan. (4) |
+| E | Rota sem verificação de permissão (BFLA) | Acesso declarado em cada rota + teste que chama todas sem sessão | **Impl.** (`access.rs`); permissões por empresa no bloco 2 |
 | D | Remover o último owner | Regra de negócio + teste | Plan. (4) |
 
 ### 3.4 Propostas públicas por link
@@ -89,7 +99,7 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 ### 3.8 BFF e infraestrutura (já presentes)
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
-| T | CSRF a partir de outro site | Origin obrigatório e igual à do app em POST/PUT/PATCH/DELETE; `SameSite=Lax` (Etapa 4) | **Impl.** (BFF) |
+| T | CSRF a partir de outro site | Origin obrigatório e igual à do app em POST/PUT/PATCH/DELETE; `SameSite=Lax`; a API confere o Origin de novo | **Impl.** (`proxy.spec.ts`, `client.spec.ts`, `tests/api/http.rs`) |
 | E | SSRF pelo proxy (`/api/http://...`) | Host de destino fixo pela configuração | **Impl.** (`proxy.spec.ts`) |
 | S | Forjar IP ou request id para enganar logs e rate limit | BFF sobrescreve `X-Forwarded-For` e `X-Request-Id` | **Impl.** |
 | I | Vazar detalhes internos em erros | problem+json genérico; erros de banco e de rede só nos logs | **Impl.** |

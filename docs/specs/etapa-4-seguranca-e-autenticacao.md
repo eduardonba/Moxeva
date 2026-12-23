@@ -190,10 +190,10 @@ Todo contexto é definido com `set_config(…, true)`, vale só na transação e
 
 ### 7.1 Senhas
 
-- Argon2id, 19 MiB, 2 iterações, 1 via, no formato PHC. Se os parâmetros mudarem, o hash é refeito no próximo login.
+- Argon2id, 46 MiB, 2 iterações, 1 via, no formato PHC. O custo inicial, 19 MiB, levava cerca de 50 ms na máquina de desenvolvimento, abaixo da meta da seção 7.8. Se os parâmetros mudarem, o hash é refeito no próximo login.
 - De 12 a 128 caracteres, sem regra de composição e sem cortar espaços. Colar é permitido, e há botão para mostrar a senha.
 - Recusa senhas de uma lista com pelo menos 3.000 senhas comuns de 12 ou mais caracteres, embutida na API, e senhas que contenham "moxeva" ou a parte do e-mail antes do `@` (quando tem 4 ou mais caracteres).
-- No máximo 4 hashes ao mesmo tempo, fora das threads que atendem requisições. Espera de até 5 s e depois 503. Cada hash usa 19 MiB, então sem esse teto o login seria um caminho fácil para derrubar o servidor.
+- No máximo 4 hashes ao mesmo tempo, fora das threads que atendem requisições. Espera de até 5 s e depois 503. Cada hash usa 46 MiB, então sem esse teto o login seria um caminho fácil para derrubar o servidor.
 - E-mail inexistente também passa por um hash fictício.
 
 ### 7.2 Sessões
@@ -213,23 +213,26 @@ Resposta 429 com `Retry-After`. IPv6 conta por bloco /64.
 | Login, por e-mail + IP | 10 falhas em 15 min |
 | Login, por IP | 60 falhas em 15 min |
 | Login, por e-mail | 100 falhas em 1 h |
-| Cadastro e recuperação, por e-mail | 3 em 1 h (excedente é ignorado em silêncio, com a mesma resposta) |
+| Cadastro, por e-mail | 3 em 1 h (excedente é ignorado em silêncio, com a mesma resposta) |
+| Recuperação, por e-mail + IP | 3 em 1 h |
+| Recuperação, por e-mail | 20 em 1 h (excedente é ignorado em silêncio) |
 | Cadastro e recuperação, por IP | 20 em 1 h |
 | Uso de tokens (abrir ou enviar), por IP | 30 em 15 min |
 | Convites, por empresa | 20 em 1 h e 50 pendentes |
 | Demais rotas, por pessoa | 300 em 1 min |
 | Rotas públicas, por IP | 120 em 1 min |
 
-- O limite por conta sozinho é alto de propósito: um limite baixo deixaria qualquer um bloquear um cliente. Redefinir a senha zera os contadores da conta.
-- Os contadores têm teto de entradas e limpeza periódica, para não virarem eles mesmos um caminho de esgotamento de memória.
+- O limite por conta sozinho é alto de propósito, no login e na recuperação: um limite baixo deixaria qualquer um bloquear um cliente, ou impedir que ele recupere a senha. Redefinir a senha zera os contadores da conta.
+- Cada limite guarda até 10.000 contadores, com limpeza periódica, para não virarem eles mesmos um caminho de esgotamento de memória. Sem espaço, sai o contador com menos tentativas: encher a tabela não desliga o limite nem apaga quem já errou muito.
+- Sair da conta nunca é recusado por limite: só quem não tinha sessão gasta o das rotas públicas.
 
 ### 7.4 Requisições
 
 - A API exige `Origin` igual a `PUBLIC_APP_ORIGIN` em todo método que altera dados. O BFF já verifica; a API passa a verificar também.
-- O IP do cliente vem do `X-Forwarded-For` definido pelo BFF, e só é aceito se a conexão vier de rede local ou privada.
+- O IP do cliente vem do `X-Forwarded-For` definido pelo BFF, e só é aceito se a conexão vier de rede local ou privada. Atrás de um proxy, o BFF lê o endereço do header indicado em `ADDRESS_HEADER`; com origem `https` e sem essa variável, o web não inicia, porque todos os visitantes dividiriam o endereço do proxy e os mesmos limites.
 - Quem não participa da empresa recebe **404**. Quem participa sem a permissão recebe **403**.
 - Erros de validação: 422 com `errors: [{ field, code, message }]`.
-- Páginas com token usam `Referrer-Policy: no-referrer`. O token chega à API no corpo, nunca na URL.
+- Páginas com token usam `Referrer-Policy: strict-origin`: outros endereços recebem só o domínio, nunca o token. `no-referrer` faria o navegador enviar `Origin: null` nos formulários, e a proteção contra CSRF os recusaria. O token chega à API no corpo, nunca na URL.
 - Páginas com sessão são `Cache-Control: private, no-store`.
 
 ### 7.5 E-mails
@@ -259,7 +262,7 @@ O IP entra como HMAC-SHA256 com chave própria (`AUDIT_IP_KEY`), porque um hash 
 - Fluxos de conta utilizáveis só com teclado e sem JavaScript, WCAG 2.2 AA nos dois temas.
 - Login entre 100 e 500 ms na máquina de desenvolvimento, quase todo gasto no Argon2id. O valor é medido e registrado no fim do bloco 1.
 - Conferir sessão, vínculo e permissões custa no máximo 2 consultas por requisição, fora a abertura da transação.
-- As páginas públicas ficam abaixo de 100 KB de JavaScript inicial (gzip). A referência atual da página inicial é 63,6 KB.
+- As páginas públicas ficam abaixo de 100 KB de JavaScript inicial (gzip). As medidas da Etapa 3 (63,6 KB na página inicial) não contavam o motor do SvelteKit; as corretas estão em `docs/security/security-test-results.md`.
 
 ### 7.9 Configuração nova
 
@@ -327,13 +330,13 @@ Cada bloco tem API, telas, testes e documentação de segurança, e termina com 
 Tabelas de identidade e auditoria, senhas, sessões, limites, e-mails, telas públicas e `/conta`. Como as empresas ainda não existem, quem entra vai para `/conta`, e `last_tenant_id` só é criada no bloco 2. `audit_logs` já nasce com RLS.
 
 **Pronto quando**
-- [ ] Dá para criar conta, sair, entrar, recuperar a senha e encerrar outro dispositivo, do começo ao fim, num navegador de teste
-- [ ] Cadastro, login e recuperação respondem igual para e-mail com e sem conta
-- [ ] Token usado, vencido ou inventado recebe a mesma resposta
-- [ ] Sessão vencida, encerrada ou com token antigo recebe 401
-- [ ] O 11º erro de senha recebe 429, e outra pessoa, de outro IP, ainda consegue entrar naquela conta
-- [ ] Nenhuma senha ou token aparece nos logs capturados durante os testes
-- [ ] Nem o dono da tabela consegue alterar ou apagar um registro de auditoria
+- [x] Dá para criar conta, sair, entrar, recuperar a senha e encerrar outro dispositivo, do começo ao fim, num navegador de teste (`tests/accounts/accounts.e2e.ts`)
+- [x] Cadastro, login e recuperação respondem igual para e-mail com e sem conta (`signup.rs`, `login.rs`, `password.rs`)
+- [x] Token usado, vencido ou inventado recebe a mesma resposta (`signup.rs`, `password.rs`)
+- [x] Sessão vencida, encerrada ou com token antigo recebe 401 (`sessions.rs`, `login.rs`, `password.rs`)
+- [x] O 11º erro de senha recebe 429, e outra pessoa, de outro IP, ainda consegue entrar naquela conta (`login.rs`)
+- [x] Nenhuma senha ou token aparece nos logs capturados durante os testes (`tests/logs.rs`)
+- [x] Nem o dono da tabela consegue alterar ou apagar um registro de auditoria (`identity_schema.rs`)
 
 ### Bloco 2 — Empresas e isolamento
 Tabelas de empresa, RLS, funções e permissões, criação e troca de empresa, área logada real.

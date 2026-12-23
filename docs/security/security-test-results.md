@@ -2,6 +2,68 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-23 — Etapa 4, bloco 1 (contas e sessões), ambiente local Windows
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| API — enumeração | Cadastro, login e recuperação respondem igual com e sem conta; a resposta do cadastro sai antes de procurar a conta, e o login sem conta também passa pelo hash | `signup.rs`, `login.rs`, `password.rs` | Passou |
+| API — tokens | Link usado, vencido ou inventado tem a mesma resposta; o de recuperação vale 30 minutos e uma vez | `signup.rs`, `password.rs` | Passou |
+| API — sessões | Vencida por inatividade ou idade, encerrada, inventada ou com token trocado recebe 401; trocar a senha mantém só o dispositivo atual, com token novo | `sessions.rs`, `login.rs`, `password.rs` | Passou |
+| API — força bruta | O 11º erro recebe 429 e outro IP ainda entra na mesma conta; terceiros não esgotam a recuperação de senha de ninguém; encher um limite não desliga os outros | `login.rs`, `password.rs`, `rate_limit.rs` | Passou após correção (achados 1 e 2) |
+| API — segredos | Nenhuma senha ou token nos logs capturados no nível mais detalhado | `tests/logs.rs` | Passou |
+| Banco — auditoria | Nem a role da aplicação nem o dono da tabela alteram ou apagam registros | `identity_schema.rs` | Passou |
+| Web — configuração | Com origem `https`, o servidor compilado se recusa a iniciar sem `ADDRESS_HEADER` e inicia com ele | `node build`, `client-address.spec.ts` | Passou |
+| Contas de ponta a ponta | 16 cenários com navegador, site compilado, API e banco reais: ciclo completo da conta, dispositivos, limites, atributos do cookie, volta segura depois do login, uso sem JavaScript e acessibilidade nos dois temas. Nenhuma violação de CSP | Playwright, `tests/accounts` | Passou após correção (achado 10) |
+| Testes dos testes | 36 proteções quebradas de propósito, uma por vez. 35 foram percebidas; a que escapou (limite sem espaço deixar passar sem contar) ganhou um teste, que a percebe | Script temporário sobre `cargo test` | Passou após o teste novo |
+| Dependências — web | Sem vulnerabilidades conhecidas | `pnpm audit` | Passou |
+| API — disponibilidade | Sem conexão livre com o banco, o login responde 503 ("servidor ocupado"), e não 500 | `login.rs` | Passou após correção (achado 9) |
+| Suítes | 117 testes da API, 342 do Vitest (238 de servidor, 104 de componentes) e os 15 E2E da Etapa 3; Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+
+**Tempo do login** (build de release, 50 pedidos de cada tipo, duas rodadas). O custo inicial do Argon2id, 19 MiB, dava mediana de cerca de 50 ms, abaixo da meta de 100 a 500 ms da spec; passou para 46 MiB.
+
+| Pedido | Mediana | p95 |
+|---|---:|---:|
+| Login certo | 119 ms | 496 a 538 ms |
+| Senha errada | 112 a 121 ms | 369 a 445 ms |
+| E-mail sem conta | 120 a 123 ms | 384 a 469 ms |
+
+A mediana está na meta; o p95 do login certo passou dela numa das rodadas. Vinte logins simultâneos terminaram em 1,2 a 1,7 s, todos com sucesso. É preciso medir de novo no servidor de produção.
+
+**JavaScript inicial (gzip).** O medidor não contava o motor do SvelteKit, carregado sob demanda. Corrigido, estes valores substituem os da Etapa 3:
+
+| Rota | Arquivos JS | JS inicial (gzip) |
+|---|---:|---:|
+| `/` | 21 | 63,5 KB |
+| `/entrar` | 30 | 96,1 KB |
+| `/cadastro` | 30 | 92,4 KB |
+| `/recuperar-senha` | 30 | 92,5 KB |
+| `/conta` | 34 | 125,9 KB |
+| `/conta/seguranca` | 38 | 137,9 KB |
+| `/dev/ui` | 37 | 157,6 KB |
+
+As páginas públicas ficam abaixo do limite de 100 KB. As da conta ficam acima, e o limite não vale para elas.
+
+### Achados
+
+Os sete primeiros são da revisão independente. Todos foram corrigidos, com testes.
+
+1. **Terceiros podiam impedir a recuperação de senha.** Cadastro e recuperação dividiam 3 mensagens por hora por e-mail. Agora os limites são separados.
+2. **Encher a tabela de tentativas desligava os limites.** Sem espaço, tentativas novas não eram contadas. Agora cada limite tem espaço próprio e sai o contador com menos tentativas.
+3. **Atrás de um proxy, todos os visitantes teriam o mesmo endereço** e dividiriam os limites. Agora o web não inicia em `https` sem `ADDRESS_HEADER`.
+4. **A API conferia uma origem que o próprio BFF escrevia.** Agora recebe a que o navegador enviou.
+5. **Nenhum teste cobria o tempo de resposta igual com e sem conta.** A proteção existia; ganhou dois testes.
+6. **Sair com o limite do endereço esgotado não encerrava a sessão no servidor.** Agora encerrar vem antes do limite.
+7. **Uma resposta atrasada podia apagar o cookie de uma sessão nova.** O site não apaga mais o cookie recusado.
+8. **A biblioteca de validação copia o valor recusado para dentro do erro**, inclusive a senha. `Secret` passou a sair oculto também ao serializar.
+9. **Com todas as conexões do banco ocupadas, a API respondia 500.** Apareceu uma vez em 20 logins simultâneos, na API de desenvolvimento com o disco lento. A causa foi deduzida do código e reproduzida num teste, não capturada naquele momento. Agora responde 503, e a tela pede para tentar de novo.
+10. **A confirmação sumia para quem clicava antes de o JavaScript carregar.** O nome, a senha ou o dispositivo mudava, mas a tela não dizia nada. Agora a confirmação aparece na própria página.
+
+**Falhas que eram dos testes.** Nesta máquina, com o HD ocupado, os primeiros cenários estouravam o prazo. Os rastros mostraram o tempo gasto no primeiro uso do navegador e dos servidores: com o disco livre, o mesmo primeiro cadastro leva 116 ms. Um aquecimento passou a rodar antes, os cenários de contas rodam um por vez e os dois mais longos têm prazo triplo. O coletor de violações de CSP também não esperava a própria instalação.
+
+### Ainda não executado
+
+`cargo audit`, `cargo-deny`, Gitleaks, Semgrep, CodeQL e Trivy estão no CI, que nunca rodou porque ainda não há repositório no GitHub. O Docker também não foi testado.
+
 ## 2026-12-22 — Etapa 3, correções da revisão final, ambiente local Windows
 
 Cada correção tem um teste que falhou antes e passou depois.

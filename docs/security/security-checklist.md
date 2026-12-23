@@ -26,13 +26,13 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 
 ### Fundação técnica (Etapa 2)
 
-- [x] API: erros problem+json sem detalhes internos — `tests/http.rs`
-- [x] API: headers de segurança e request id — `tests/http.rs`
-- [x] API: limite de corpo, timeout, limite de concorrência — `tests/http.rs` (corpo) e revisão (demais)
-- [x] API: OpenAPI e `/docs` só em desenvolvimento — `tests/http.rs`
+- [x] API: erros problem+json sem detalhes internos — `tests/api/http.rs`
+- [x] API: headers de segurança e request id — `tests/api/http.rs`
+- [x] API: limite de corpo, timeout, limite de concorrência — `tests/api/http.rs` (corpo) e revisão (demais)
+- [x] API: OpenAPI e `/docs` só em desenvolvimento — `tests/api/http.rs`
 - [x] API: segredos de configuração redigidos no `Debug` — teste unitário
 - [x] Banco: roles separadas sem BYPASSRLS; runtime não é dono das tabelas — `01-roles.sql`
-- [x] Banco: contexto de tenant só dentro da transação — `tests/migrations.rs`
+- [x] Banco: contexto de tenant só dentro da transação — `tests/api/migrations.rs`
 - [x] Web: CSP com nonce sem `unsafe-inline` em scripts e blocos `<style>`; só atributos `style` liberados (ADR-0016) — e2e por diretiva e sem violações na home e no catálogo
 - [x] Web: acessibilidade WCAG 2.2 AA sem violações automáticas (axe) nos temas claro e escuro, no catálogo e na área logada — `catalog.e2e.ts`
 - [x] Web: contraste dos pares de cor verificado nos dois temas — `tokens.spec.ts`
@@ -45,21 +45,31 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [ ] Docker: containers não-root, read-only e sem capabilities — escrito, **não verificado** (Docker não instalado)
 - [ ] CI e workflows de segurança executados com sucesso — pendente do primeiro push
 
-### Autenticação e sessões (Etapa 4)
-- [ ] Argon2id com parâmetros calibrados; rehash transparente
-- [ ] Cookie `__Host-sid` HttpOnly, Secure, SameSite=Lax; token só como hash no banco
-- [ ] Rotação de sessão após login, troca de senha e mudança de role
-- [ ] Expiração por inatividade e absoluta; revogação no logout, reset e remoção de membership
-- [ ] Rate limit e backoff no login; mensagens genéricas; tempo constante para e-mail inexistente
-- [ ] Tokens de verificação e reset de uso único, com expiração
-- [ ] Testes: login inválido, sessão expirada, sessão revogada, fixação de sessão
+### Autenticação e sessões (Etapa 4, bloco 1)
+- [x] Argon2id (46 MiB, 2 iterações, 1 via), no máximo 4 ao mesmo tempo; hash refeito no login se os parâmetros mudarem — `password.rs`, `tests/api/login.rs`
+- [x] Senha de 12 a 128 caracteres; recusa as comuns, a marca e o e-mail — `password.rs`
+- [x] Cookie `__Host-sid` HttpOnly, Secure, SameSite=Lax; token só como hash no banco — `signup.rs`, `accounts.e2e.ts`
+- [x] Token novo após login e troca de senha; o de antes do login nunca vira sessão — `login.rs`, `password.rs`
+- [x] Expiração por inatividade (7 dias) e absoluta (30 dias) — `login.rs`
+- [x] Revogação no logout, na redefinição e na troca de senha, e por dispositivo — `login.rs`, `password.rs`, `sessions.rs`
+- [x] Login ou troca que começou antes de a senha mudar é recusado — `password.rs`
+- [x] Sessão de outra pessoa não pode ser encerrada (IDOR): 404 — `sessions.rs`
+- [x] Limites de tentativas; mensagens iguais; hash fictício para e-mail inexistente — `login.rs`, `signup.rs`
+- [x] Links de cadastro (24 h) e de senha (30 min) de uso único, sem gastar numa recusa — `signup.rs`, `password.rs`
+- [x] Origin conferido também na API; `X-Forwarded-For` só aceito de rede local ou privada — `tests/api/http.rs`, `request.rs`
+- [x] Toda rota declara o acesso, e um teste chama todas sem sessão — `access.rs`
+- [x] Senhas, tokens, cookies e e-mails ausentes dos logs — `tests/logs.rs`
+- [x] Auditoria só com inserção e IP como HMAC — `identity_schema.rs`, `signup.rs`
+- [x] Senha recusada não volta para o navegador — `form.spec.ts`, `accounts.e2e.ts`
+- [x] Redirecionamento após o login só para dentro do site — `redirect.spec.ts`, `accounts.e2e.ts`
+- [ ] Token novo ao criar empresa ou aceitar convite; perda de acesso de quem é removido — blocos 2 e 3
 
-### Multi-tenancy e permissões (Etapa 4)
-- [ ] RLS com ENABLE e FORCE em toda tabela com `tenant_id` (teste automático)
+### Multi-tenancy e permissões (Etapa 4, blocos 2 e 3)
+- [x] Tabela sem RLS reprova o teste, salvo exceção registrada com motivo — `identity_schema.rs`
+- [ ] RLS com ENABLE e FORCE em toda tabela com `tenant_id`
 - [ ] `TenantTx` obrigatório nos repositórios de tenant
 - [ ] Anti-escalonamento: sem autoalteração de role, sem conceder o que não tem, último owner protegido
-- [ ] Teste de inventário de rotas (BFLA)
-- [ ] Verificação de Origin/Sec-Fetch-Site também na API
+- [ ] Permissão por empresa no inventário de rotas (BFLA)
 
 ### Módulos comerciais (Etapa 5)
 - [ ] Clientes, catálogo, orçamentos, propostas: checklist geral completo

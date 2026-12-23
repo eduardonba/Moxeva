@@ -117,7 +117,7 @@ Decisões tomadas durante a implementação do [plano da Etapa 3](etapa-3-plano-
 
 Achados da revisão final que não bloqueiam a etapa.
 
-- [ ] h1 da página inicial pequeno — dar ao Wordmark o tamanho lg (text-3xl) e usar <Wordmark size="lg" /> no h1, com o teste do tamanho.
+- [x] (resolvido na Etapa 4, bloco 1) h1 da página inicial pequeno — dar ao Wordmark o tamanho lg (text-3xl) e usar <Wordmark size="lg" /> no h1, com o teste do tamanho.
 - [ ] ThemeSwitcher mostra "Sistema" até hidratar (semear pelo cookie num +layout.server.ts).
 - [ ] coletor de CSP do E2E não aguarda exposeFunction/addInitScript.
 - [ ] overlay do Dialog clareia no tema escuro (criar token --overlay).

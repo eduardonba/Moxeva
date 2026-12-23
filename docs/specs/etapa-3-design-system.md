@@ -147,7 +147,7 @@ Inter Variable (ADR-0005), só os subconjuntos `latin` e `latin-ext` (cobrem o p
 - `apps/web/src/lib/styles/theme.css`: `@theme inline` do Tailwind 4 mapeando os tokens semânticos para utilitários (`bg-surface`, `text-muted`, `border-input`, `bg-action`…), mais fontes, raios, sombras e durações. As cores padrão do Tailwind são desligadas (`--color-*: initial`), então `bg-blue-500` nem existe: o próprio build impede cor solta.
 - `apps/web/src/routes/layout.css`: só importa Tailwind e os dois arquivos acima.
 - Variante `dark:` do Tailwind: evitada. O tema escuro é resolvido pelos tokens; um componente que precise de `dark:` indica token faltando.
-- Classes de componente com `tailwind-variants` (variantes tipadas, padrão do shadcn-svelte) e `cn()` (`clsx` + `tailwind-merge`).
+- Classes de componente com um objeto de variantes tipado por componente e `cn()` (`clsx` + `tailwind-merge`). O `tailwind-variants`, usado na Etapa 3, saiu na Etapa 4: ocupava 43 KB (sem gzip) em toda página para montar as classes do botão e do selo.
 
 ## 7. Componentes e layout
 
@@ -193,7 +193,7 @@ Valem junto com a aprovação deste documento. As duas primeiras mudam o plano d
 
 ## 10. Deixado a quem implementa
 
-- Versões exatas das dependências (bits-ui via shadcn-svelte, `tailwind-variants`, `clsx`, `tailwind-merge`, `@fontsource-variable/inter`, `phosphor-svelte`, `svelte-sonner`, `layerchart`, `@axe-core/playwright`), cada uma verificada antes de instalar.
+- Versões exatas das dependências (bits-ui via shadcn-svelte, `clsx`, `tailwind-merge`, `@fontsource-variable/inter`, `phosphor-svelte`, `svelte-sonner`, `layerchart`, `@axe-core/playwright`), cada uma verificada antes de instalar.
 - Tons exatos de status e de gráfico, dentro das regras da seção 8.
 - Detalhes de espaçamento interno de cada componente, dentro da escala.
 
