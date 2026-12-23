@@ -13,6 +13,8 @@ path = "src/lib.rs"
 [[bin]]
 name = "api"
 path = "src/main.rs"
+# Sem testes próprios: evita montar um executável só para rodar zero deles.
+test = false
 
 [dependencies]
 axum = "0.8.9"
