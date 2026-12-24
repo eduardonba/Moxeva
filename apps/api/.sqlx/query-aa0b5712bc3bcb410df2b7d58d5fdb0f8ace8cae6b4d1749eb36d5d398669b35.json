@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET last_tenant_id = $2\n         WHERE id = $1 AND last_tenant_id IS DISTINCT FROM $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aa0b5712bc3bcb410df2b7d58d5fdb0f8ace8cae6b4d1749eb36d5d398669b35"
+}

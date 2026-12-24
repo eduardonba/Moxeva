@@ -8,11 +8,12 @@ use api::{
     AppState, RouterOptions,
     app::Settings,
     build_router,
-    modules::auth::password::Passwords,
+    modules::auth::{password::Passwords, session},
     shared::{
         background::Background,
         mail::{Mail, Mailer},
         rate_limit::RateLimiter,
+        request::RequestContext,
         secret::Secret,
     },
 };
@@ -27,7 +28,7 @@ use serde_json::Value;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use super::TestDb;
+use super::{TestDb, TestTenant};
 
 pub const ORIGIN: &str = "https://app.teste.example";
 pub const PASSWORD: &str = "uma frase bem longa";
@@ -121,6 +122,31 @@ impl TestApp {
             .await;
         assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
         reply.session()
+    }
+
+    /// Sessão aberta para a pessoa, sem o custo de conferir uma senha.
+    pub async fn session_for(&self, user: Uuid) -> String {
+        let context = RequestContext {
+            ip: [203, 0, 113, 10].into(),
+            user_agent: None,
+            request_id: None,
+        };
+        let mut conn = self.db.app.acquire().await.unwrap();
+        let token = session::create(&mut conn, user, &context).await.unwrap();
+        token.expose().to_owned()
+    }
+
+    /// Pessoa nova com esta função numa empresa nova: a sessão dela e a empresa.
+    pub async fn member(&self, role: &str) -> (String, TestTenant) {
+        let person = self.db.user().await;
+        let tenant = if role == "owner" {
+            self.db.tenant(person).await
+        } else {
+            let tenant = self.db.tenant(self.db.user().await).await;
+            self.db.join(&tenant, person, role).await;
+            tenant
+        };
+        (self.session_for(person).await, tenant)
     }
 
     /// E-mails enviados para o endereço, depois de esperar as tarefas de fundo.

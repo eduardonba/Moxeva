@@ -86,10 +86,18 @@ pub fn email(value: &str) -> Result<(), ValidationError> {
     Ok(())
 }
 
-/// Nome de pessoa. Ele aparece em e-mails, por isso não pode carregar um link.
 pub fn person_name(value: &str) -> Result<(), ValidationError> {
+    name(value, "Informe seu nome.")
+}
+
+pub fn tenant_name(value: &str) -> Result<(), ValidationError> {
+    name(value, "Informe o nome da empresa.")
+}
+
+/// Nomes aparecem em e-mails, por isso não podem carregar um link.
+fn name(value: &str, required: &'static str) -> Result<(), ValidationError> {
     if value.is_empty() {
-        return Err(issue("required", "Informe seu nome."));
+        return Err(issue("required", required));
     }
     if value.chars().count() > MAX_NAME_CHARS {
         return Err(issue("too_long", "Use no máximo 80 caracteres."));

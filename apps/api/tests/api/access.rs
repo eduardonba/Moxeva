@@ -1,6 +1,6 @@
 //! Inventário de acesso: nenhuma rota nova nasce sem declarar quem pode chamá-la, e a declaração
 //! é conferida contra o comportamento real.
-use crate::common::app::TestApp;
+use crate::common::{MATRIX, app::TestApp};
 use axum::http::Method;
 use serde_json::Value;
 
@@ -20,17 +20,41 @@ fn declared_routes() -> Vec<(Method, String, Option<String>)> {
     routes
 }
 
+/// Rotas dentro de uma empresa: as que pedem vínculo (`member`) ou uma permissão.
+fn tenant_routes() -> Vec<(Method, String, String)> {
+    let routes: Vec<_> = declared_routes()
+        .into_iter()
+        .filter_map(|(method, path, access)| Some((method, path, access?)))
+        .filter(|(_, _, access)| !matches!(access.as_str(), "public" | "session"))
+        .collect();
+    assert!(routes.len() >= 2, "{}", routes.len());
+    routes
+}
+
+fn concrete(path: &str, slug: &str) -> String {
+    path.replace("{id}", "0190a5b0-0000-7000-8000-000000000000")
+        .replace("{slug}", slug)
+}
+
 #[test]
 fn toda_rota_v1_declara_o_acesso() {
     let v1: Vec<_> = declared_routes()
         .into_iter()
         .filter(|(_, path, _)| path.starts_with("/v1/"))
         .collect();
-    assert!(v1.len() >= 14, "{}", v1.len());
+    assert!(v1.len() >= 16, "{}", v1.len());
     for (method, path, access) in v1 {
+        let access = access.unwrap_or_default();
+        let inside_tenant = access == "member" || MATRIX[0].1.contains(&access.as_str());
         assert!(
-            matches!(access.as_deref(), Some("public" | "session")),
+            inside_tenant || matches!(access.as_str(), "public" | "session"),
             "{method} {path}: declare x-access"
+        );
+        // Os dois andam juntos: rota de empresa sem vínculo conferido seria uma porta aberta.
+        assert_eq!(
+            path.starts_with("/v1/t/{slug}"),
+            inside_tenant,
+            "{method} {path}: {access}"
         );
     }
 }
@@ -40,13 +64,56 @@ async fn rota_com_sessao_recusa_quem_nao_entrou() {
     let app = TestApp::new().await;
     let mut checked = 0;
     for (method, path, access) in declared_routes() {
-        if access.as_deref() != Some("session") {
+        if access.is_none_or(|access| access == "public") {
             continue;
         }
-        let concrete = path.replace("{id}", "0190a5b0-0000-7000-8000-000000000000");
-        let reply = app.call(method.clone(), &concrete, None).await;
+        let reply = app
+            .call(method.clone(), &concrete(&path, "empresa"), None)
+            .await;
         assert_eq!(reply.problem(), (401, "unauthenticated"), "{method} {path}");
         checked += 1;
     }
-    assert!(checked >= 6, "{checked}");
+    assert!(checked >= 8, "{checked}");
+}
+
+#[tokio::test]
+async fn rota_de_empresa_recusa_quem_nao_participa() {
+    let app = TestApp::new().await;
+    let (session, _) = app.member("owner").await;
+    let (_, other) = app.member("owner").await;
+    for (method, path, _) in tenant_routes() {
+        let reply = app
+            .call(method.clone(), &concrete(&path, &other.slug), None)
+            .session(&session)
+            .await;
+        assert_eq!(reply.problem(), (404, "not-found"), "{method} {path}");
+    }
+}
+
+/// Toda rota de empresa com cada função: a recusa acontece exatamente quando falta a permissão.
+#[tokio::test]
+async fn rota_de_empresa_segue_a_matriz() {
+    let app = TestApp::new().await;
+    for (role, granted) in MATRIX {
+        let (session, tenant) = app.member(role).await;
+        for (method, path, access) in tenant_routes() {
+            let reply = app
+                .call(method.clone(), &concrete(&path, &tenant.slug), None)
+                .session(&session)
+                .await;
+            if access == "member" || granted.contains(&access.as_str()) {
+                assert!(
+                    !matches!(reply.status.as_u16(), 401 | 403),
+                    "{role} {method} {path}: {}",
+                    reply.status
+                );
+            } else {
+                assert_eq!(
+                    reply.problem(),
+                    (403, "forbidden"),
+                    "{role} {method} {path}"
+                );
+            }
+        }
+    }
 }

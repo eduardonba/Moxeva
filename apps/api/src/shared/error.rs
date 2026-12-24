@@ -34,6 +34,9 @@ pub enum AppError {
     Unauthenticated,
     #[error("origem não permitida")]
     OriginMismatch,
+    /// Participa da empresa, mas a função não permite. Quem não participa recebe `NotFound`.
+    #[error("a função não permite")]
+    Forbidden,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -139,6 +142,11 @@ impl AppError {
                 StatusCode::FORBIDDEN,
                 "origin-mismatch",
                 "Origem não permitida",
+            ),
+            Self::Forbidden => (
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "Sua função não permite fazer isso",
             ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,

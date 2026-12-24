@@ -1,0 +1,137 @@
+//! Quem pode chamar cada rota de empresa. O handler que recebe um [`Authorized`] só roda depois
+//! de conferidos o vínculo e a permissão.
+
+use std::marker::PhantomData;
+
+use axum::{
+    extract::{FromRequestParts, RawPathParams},
+    http::request::Parts,
+};
+use serde_json::json;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::{
+    context::{Membership, TenantTx, UserTx},
+    role::Permission,
+    slug,
+};
+use crate::{
+    app::AppState,
+    modules::auth::access::CurrentSession,
+    shared::{
+        audit::{self, AuditEvent},
+        error::AppError,
+        rate_limit::ACCESS_DENIED,
+    },
+};
+
+/// O que uma rota exige além de participar da empresa.
+pub trait Access {
+    const PERMISSION: Option<Permission>;
+}
+
+/// Só participar, com qualquer função.
+pub struct Member;
+
+impl Access for Member {
+    const PERMISSION: Option<Permission> = None;
+}
+
+pub struct TenantUpdate;
+
+impl Access for TenantUpdate {
+    const PERMISSION: Option<Permission> = Some(Permission::TenantUpdate);
+}
+
+/// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
+pub struct Authorized<A> {
+    pub session: CurrentSession,
+    pub membership: Membership,
+    access: PhantomData<A>,
+}
+
+impl<A> Authorized<A> {
+    pub async fn begin(&self, db: &PgPool) -> Result<TenantTx, AppError> {
+        TenantTx::begin(db, self.membership.context()).await
+    }
+}
+
+impl<A: Access> FromRequestParts<AppState> for Authorized<A> {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let session = CurrentSession::from_request_parts(parts, state).await?;
+        let Some(membership) = membership(parts, state, session.user.id).await? else {
+            // Sem o endereço, que pode ser o de uma empresa alheia. E fora da auditoria dela:
+            // quem não participa não escreve no histórico da empresa.
+            tracing::warn!(user_id = %session.user.id, "empresa inexistente ou sem vínculo");
+            return Err(AppError::NotFound);
+        };
+        if let Some(permission) = A::PERMISSION
+            && !membership.permissions.contains(&permission)
+        {
+            record_denial(state, &session, &membership, permission).await;
+            return Err(AppError::Forbidden);
+        }
+        Ok(Self {
+            session,
+            membership,
+            access: PhantomData,
+        })
+    }
+}
+
+/// Vazio também para um endereço malformado: para quem chama, é uma empresa que não existe.
+async fn membership(
+    parts: &mut Parts,
+    state: &AppState,
+    user_id: Uuid,
+) -> Result<Option<Membership>, AppError> {
+    let Ok(params) = RawPathParams::from_request_parts(parts, state).await else {
+        return Ok(None);
+    };
+    let found = params.iter().find(|(name, _)| *name == "slug");
+    let Some((_, slug)) = found.filter(|(_, slug)| slug::is_valid(slug)) else {
+        return Ok(None);
+    };
+    let mut tx = UserTx::begin(&state.db, user_id).await?;
+    let membership = tx.membership(slug).await?;
+    tx.commit().await?;
+    Ok(membership)
+}
+
+/// Registra a recusa na trilha da empresa. Insistir não a enche, e uma falha aqui não muda a
+/// resposta.
+async fn record_denial(
+    state: &AppState,
+    session: &CurrentSession,
+    membership: &Membership,
+    permission: Permission,
+) {
+    let subject = format!("{}:{}", session.user.id, membership.slug);
+    if state
+        .limiter
+        .hit(&ACCESS_DENIED, &subject, permission.key())
+        .is_err()
+    {
+        return;
+    }
+    let event = AuditEvent {
+        action: "access.denied",
+        actor: Some(session.user.id),
+        entity: None,
+        changes: Some(json!({ "permission": permission.key() })),
+    };
+    let recorded = async {
+        let mut tx = TenantTx::begin(&state.db, membership.context()).await?;
+        audit::record(tx.conn(), &state.settings, &session.context, event).await?;
+        tx.commit().await
+    };
+    if let Err(error) = recorded.await {
+        tracing::error!(%error, "a recusa de acesso não foi auditada");
+    }
+}

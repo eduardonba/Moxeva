@@ -53,6 +53,8 @@ pub static MAIL_IP: Limit = Limit::new("mail_ip", 20, HOUR);
 pub static TOKEN_IP: Limit = Limit::new("token_ip", 30, 15 * MINUTE);
 pub static USER: Limit = Limit::new("user", 300, MINUTE);
 pub static PUBLIC_IP: Limit = Limit::new("public_ip", 120, MINUTE);
+/// Recusas gravadas na auditoria por pessoa, empresa e permissão. As demais só recebem o 403.
+pub static ACCESS_DENIED: Limit = Limit::new("access_denied", 1, MINUTE);
 
 /// Um contador: o limite, de quem é (e-mail, endereço ou pessoa) e, se houver, um recorte.
 pub type Hit<'a> = (&'static Limit, &'a str, &'a str);

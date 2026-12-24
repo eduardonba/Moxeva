@@ -12,3 +12,4 @@ mod password;
 mod sessions;
 mod tenant_context;
 mod tenant_isolation;
+mod tenants;
