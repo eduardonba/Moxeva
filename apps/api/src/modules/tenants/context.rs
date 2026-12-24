@@ -20,6 +20,8 @@ use crate::shared::error::AppError;
 ///     user_id: uuid::Uuid::nil(),
 /// };
 /// ```
+// O exemplo acima precisa listar exatamente estes campos. Se faltar um, ele deixa de compilar por
+// outro motivo e não protege mais: o Rust estável não confere o código do erro.
 #[derive(Clone, Copy, Debug)]
 pub struct TenantContext {
     tenant_id: Uuid,

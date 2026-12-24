@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.slug, t.name, m.role_key\n         FROM tenant_memberships m JOIN tenants t ON t.id = m.tenant_id\n         WHERE m.user_id = $1\n         ORDER BY lower(t.name), t.slug\n         LIMIT 100",
+  "query": "SELECT t.slug, t.name, m.role_key\n           FROM tenant_memberships m JOIN tenants t ON t.id = m.tenant_id\n           WHERE m.user_id = $1\n           ORDER BY t.name COLLATE \"pt-BR-x-icu\", t.slug\n           LIMIT 100",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "38b7e6f371d2db2003248792d44b69c96e9980628204c0be5a8847acd209d3af"
+  "hash": "755abdabb189fa071e185ac16ebf5a8edff660f1c8f3b8d1511b2a655c148c2c"
 }

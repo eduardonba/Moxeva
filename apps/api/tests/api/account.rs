@@ -17,6 +17,8 @@ async fn me_lista_so_as_proprias_empresas() {
     let beta = app.db.tenant_named(ana, "beta").await;
     let gama = app.db.tenant_named(bia, "Gama").await;
     let alfa = app.db.tenant_named(ana, "Alfa").await;
+    let zeta = app.db.tenant_named(ana, "Zeta").await;
+    let otica = app.db.tenant_named(ana, "Ótica").await;
     app.db.tenant_named(bia, "Só da Bia").await;
     app.db.join(&gama, ana, "sales").await;
 
@@ -28,6 +30,8 @@ async fn me_lista_so_as_proprias_empresas() {
             { "slug": alfa.slug, "name": "Alfa", "role": "owner" },
             { "slug": beta.slug, "name": "beta", "role": "owner" },
             { "slug": gama.slug, "name": "Gama", "role": "sales" },
+            { "slug": otica.slug, "name": "Ótica", "role": "owner" },
+            { "slug": zeta.slug, "name": "Zeta", "role": "owner" },
         ])
     );
 }

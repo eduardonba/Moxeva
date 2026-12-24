@@ -9,15 +9,16 @@ use super::{
 };
 use crate::shared::error::AppError;
 
-/// Empresas da pessoa em ordem alfabética. Mostra no máximo 100.
+/// Empresas da pessoa em ordem alfabética. Mostra no máximo 100. A ordem do português vai escrita na
+/// consulta porque a padrão muda com o servidor: na imagem do Docker, "Ótica" viria depois de "Zeta".
 pub async fn list(tx: &mut UserTx) -> Result<Vec<TenantSummary>, AppError> {
     let user_id = tx.user_id();
     let rows = sqlx::query!(
-        "SELECT t.slug, t.name, m.role_key
-         FROM tenant_memberships m JOIN tenants t ON t.id = m.tenant_id
-         WHERE m.user_id = $1
-         ORDER BY lower(t.name), t.slug
-         LIMIT 100",
+        r#"SELECT t.slug, t.name, m.role_key
+           FROM tenant_memberships m JOIN tenants t ON t.id = m.tenant_id
+           WHERE m.user_id = $1
+           ORDER BY t.name COLLATE "pt-BR-x-icu", t.slug
+           LIMIT 100"#,
         user_id,
     )
     .fetch_all(tx.conn())
@@ -33,12 +34,15 @@ pub async fn list(tx: &mut UserTx) -> Result<Vec<TenantSummary>, AppError> {
         .collect()
 }
 
-/// Endereço da última empresa aberta. Vazio se a pessoa saiu dela: fora do vínculo, o banco não
-/// mostra a empresa.
+/// Endereço da última empresa aberta. Vazio se a pessoa saiu dela.
 pub async fn last_opened(tx: &mut UserTx) -> Result<Option<String>, AppError> {
     let user_id = tx.user_id();
     let slug = sqlx::query_scalar!(
-        "SELECT t.slug FROM users u JOIN tenants t ON t.id = u.last_tenant_id WHERE u.id = $1",
+        "SELECT t.slug
+         FROM users u
+         JOIN tenant_memberships m ON m.tenant_id = u.last_tenant_id AND m.user_id = u.id
+         JOIN tenants t ON t.id = m.tenant_id
+         WHERE u.id = $1",
         user_id,
     )
     .fetch_optional(tx.conn())
