@@ -8,6 +8,7 @@ mod common;
 mod db_pool;
 mod http;
 mod identity_schema;
+mod invitations;
 mod login;
 mod member_changes;
 mod members;

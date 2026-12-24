@@ -28,6 +28,16 @@ impl Role {
         }
     }
 
+    /// Nome mostrado às pessoas, o mesmo da tabela `roles`.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Owner => "Dono",
+            Self::Admin => "Administrador",
+            Self::Sales => "Vendas",
+            Self::Viewer => "Leitura",
+        }
+    }
+
     pub fn parse(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|role| role.key() == key)
     }

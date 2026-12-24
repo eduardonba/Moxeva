@@ -109,7 +109,33 @@ fn name(value: &str, required: &'static str) -> Result<(), ValidationError> {
             "Use só o nome, sem endereços de site.",
         ));
     }
+    // Emojis e algumas escritas precisam destes dois no meio do texto, mas sozinhos não são um nome.
+    let is_joiner = |c| matches!(c, '\u{200C}' | '\u{200D}');
+    if value.chars().any(is_invisible) || value.chars().all(|c| is_joiner(c) || c.is_whitespace()) {
+        return Err(issue(
+            "invisible_characters",
+            "Tire os caracteres invisíveis do nome.",
+        ));
+    }
     Ok(())
+}
+
+/// Caracteres que não aparecem, ou que invertem a ordem da leitura. Num nome, só servem para
+/// imitar outro ou esconder o que ele diz.
+const fn is_invisible(c: char) -> bool {
+    matches!(
+        c,
+        '\u{AD}'
+            | '\u{115F}'..='\u{1160}'
+            | '\u{200B}'
+            | '\u{200E}'..='\u{200F}'
+            | '\u{2028}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}'
+            | '\u{3164}'
+            | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{E0000}'..='\u{E007F}'
+    )
 }
 
 /// Só exige que a senha tenha sido informada; a política fica em `modules::auth::password`.
@@ -220,6 +246,25 @@ mod tests {
             assert!(person_name(invalid).is_err(), "{invalid:?}");
         }
         for valid in ["Ana", "D'Ávila & Filhos", "李小龙", &"é".repeat(80)] {
+            assert!(person_name(valid).is_ok(), "{valid:?}");
+        }
+    }
+
+    #[test]
+    fn nome_recusa_caracteres_invisiveis() {
+        for invalid in [
+            "Ana \u{202E}aminA",
+            "A\u{200B}na",
+            "Ana\u{2028}Lima",
+            "\u{3164}",
+            "\u{200D}",
+            "\u{200D} \u{200C}",
+            "\u{E0041}na",
+        ] {
+            let error = person_name(invalid).unwrap_err();
+            assert_eq!(error.code, "invisible_characters", "{invalid:?}");
+        }
+        for valid in ["👩\u{200D}🚀 Ótica", "José", "می\u{200C}خواهم"] {
             assert!(person_name(valid).is_ok(), "{valid:?}");
         }
     }

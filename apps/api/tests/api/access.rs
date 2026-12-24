@@ -27,7 +27,7 @@ fn tenant_routes() -> Vec<(Method, String, String)> {
         .filter_map(|(method, path, access)| Some((method, path, access?)))
         .filter(|(_, _, access)| !matches!(access.as_str(), "public" | "session"))
         .collect();
-    assert!(routes.len() >= 2, "{}", routes.len());
+    assert!(routes.len() >= 10, "{}", routes.len());
     routes
 }
 

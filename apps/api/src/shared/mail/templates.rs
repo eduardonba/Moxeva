@@ -1,7 +1,7 @@
 //! Textos dos e-mails. Toda mensagem tem versão em HTML e em texto, com o mesmo conteúdo.
 
 use super::Mail;
-use crate::shared::token::Token;
+use crate::{modules::tenants::Role, shared::token::Token};
 
 /// Conteúdo pronto, ainda sem destinatário.
 pub struct MailContent {
@@ -74,6 +74,33 @@ pub fn password_changed(origin: &str) -> MailContent {
         ],
         action: ("Recuperar o acesso", &format!("{origin}/recuperar-senha")),
         closing: "Se foi você, não precisa fazer nada. Se não foi, crie uma nova senha agora pelo botão acima.",
+    })
+}
+
+/// O assunto é fixo: com o nome da empresa nele, o convite serviria de propaganda na caixa de quem
+/// nem abriu a mensagem.
+pub fn invitation(
+    origin: &str,
+    token: &Token,
+    tenant: &str,
+    inviter: &str,
+    role: Role,
+) -> MailContent {
+    render(&Template {
+        kind: "invitation",
+        subject: "Você recebeu um convite no Moxeva",
+        paragraphs: &[
+            &format!(
+                "{inviter} convidou você para a empresa \"{tenant}\", com a função {}.",
+                role.label()
+            ),
+            "Abra o convite para aceitar. Se ainda não tem uma conta, você cria uma na mesma página.",
+        ],
+        action: (
+            "Ver convite",
+            &format!("{origin}/convite?token={}", token.expose()),
+        ),
+        closing: "O link vale por 7 dias e só funciona uma vez. Se você não esperava este convite, ignore esta mensagem: nada muda sem o seu aceite.",
     })
 }
 
@@ -156,8 +183,10 @@ pub fn escape_html(raw: &str) -> String {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::{already_registered, escape_html, password_changed, password_reset, signup};
-    use crate::shared::token::Token;
+    use super::{
+        already_registered, escape_html, invitation, password_changed, password_reset, signup,
+    };
+    use crate::{modules::tenants::Role, shared::token::Token};
 
     const ORIGIN: &str = "https://app.moxeva.example";
 
@@ -174,6 +203,10 @@ mod tests {
                 password_reset(ORIGIN, &token),
                 format!("{ORIGIN}/recuperar-senha/nova?token={raw}"),
             ),
+            (
+                invitation(ORIGIN, &token, "Ateliê", "Ana", Role::Sales),
+                format!("{ORIGIN}/convite?token={raw}"),
+            ),
             (already_registered(ORIGIN), format!("{ORIGIN}/entrar")),
             (
                 password_changed(ORIGIN),
@@ -184,6 +217,29 @@ mod tests {
             assert!(content.html.contains(&format!("href=\"{link}\"")), "{link}");
             assert!(content.text.contains(&link), "{link}");
         }
+    }
+
+    #[test]
+    fn convite_escapa_os_nomes() {
+        let token = Token::generate().unwrap();
+        let mail = invitation(ORIGIN, &token, "<b>A&B</b>", "<i>Ana</i>", Role::Sales).to("x");
+        assert_eq!(mail.subject, "Você recebeu um convite no Moxeva");
+        assert!(
+            mail.html.contains("&lt;b&gt;A&amp;B&lt;/b&gt;"),
+            "{}",
+            mail.html
+        );
+        assert!(
+            mail.html.contains("&lt;i&gt;Ana&lt;/i&gt;"),
+            "{}",
+            mail.html
+        );
+        assert!(!mail.html.contains("<b>") && !mail.html.contains("<i>"));
+        assert!(
+            mail.text.contains("\"<b>A&B</b>\", com a função Vendas"),
+            "{}",
+            mail.text
+        );
     }
 
     #[test]

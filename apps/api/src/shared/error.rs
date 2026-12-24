@@ -41,6 +41,8 @@ pub enum AppError {
     TenantLimit,
     #[error("a empresa ficaria sem Dono")]
     LastOwner,
+    #[error("limite de convites em aberto atingido")]
+    InvitationLimit,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -161,6 +163,11 @@ impl AppError {
                 StatusCode::CONFLICT,
                 "last-owner",
                 "A empresa precisa de pelo menos um Dono",
+            ),
+            Self::InvitationLimit => (
+                StatusCode::CONFLICT,
+                "invitation-limit",
+                "A empresa já tem 50 convites em aberto",
             ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,

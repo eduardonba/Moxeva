@@ -51,6 +51,10 @@ pub static RESET_EMAIL_IP: Limit = Limit::new("reset_email_ip", 3, HOUR);
 pub static RESET_EMAIL: Limit = Limit::new("reset_email", 20, HOUR);
 pub static MAIL_IP: Limit = Limit::new("mail_ip", 20, HOUR);
 pub static TOKEN_IP: Limit = Limit::new("token_ip", 30, 15 * MINUTE);
+/// Convites enviados por uma empresa, somando os reenvios.
+pub static INVITATION_TENANT: Limit = Limit::new("invitation_tenant", 20, HOUR);
+/// Da mesma empresa para o mesmo e-mail: reenviar não pode encher a caixa de alguém.
+pub static INVITATION_EMAIL: Limit = Limit::new("invitation_email", 3, HOUR);
 pub static USER: Limit = Limit::new("user", 300, MINUTE);
 pub static PUBLIC_IP: Limit = Limit::new("public_ip", 120, MINUTE);
 /// Recusas gravadas na auditoria por pessoa, empresa e permissão. As demais só recebem o 403.
