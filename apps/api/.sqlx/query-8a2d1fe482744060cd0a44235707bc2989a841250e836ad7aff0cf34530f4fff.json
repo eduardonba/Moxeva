@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT NOT EXISTS (\n             SELECT 1 FROM tenant_memberships\n             WHERE tenant_id = $1 AND role_key = 'owner' AND id <> $2) AS \"last!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8a2d1fe482744060cd0a44235707bc2989a841250e836ad7aff0cf34530f4fff"
+}

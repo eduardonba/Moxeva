@@ -60,3 +60,28 @@ pub async fn of(tx: &mut TenantTx) -> Result<Authority, AppError> {
         assignable,
     })
 }
+
+/// Prende a empresa até o fim da transação, para que as mudanças de membros e convites aconteçam
+/// uma de cada vez. Com `NO KEY`, quem só está abrindo a empresa não espera.
+pub async fn lock_tenant(tx: &mut TenantTx) -> Result<(), AppError> {
+    let tenant_id = tx.tenant_id();
+    sqlx::query!(
+        "SELECT id FROM tenants WHERE id = $1 FOR NO KEY UPDATE",
+        tenant_id,
+    )
+    .fetch_optional(tx.conn())
+    .await?
+    .ok_or(AppError::NotFound)?;
+    Ok(())
+}
+
+/// Prende a empresa e só então lê o que a pessoa pode fazer, em outra consulta: na mesma, o
+/// PostgreSQL usaria os dados de antes da espera.
+pub async fn lock(tx: &mut TenantTx) -> Result<Authority, AppError> {
+    lock_tenant(tx).await?;
+    let authority = of(tx).await?;
+    if !authority.permissions.contains(&Permission::MembersManage) {
+        return Err(AppError::Forbidden);
+    }
+    Ok(authority)
+}

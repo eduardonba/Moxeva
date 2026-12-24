@@ -1,13 +1,13 @@
 //! Funções e permissões. As chaves são as das tabelas `roles` e `permissions`, e o teste
 //! `catalogo_bate_com_o_codigo` compara os dois lados.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::shared::error::AppError;
 
 /// Função de uma pessoa numa empresa.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, ToSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
     Owner,

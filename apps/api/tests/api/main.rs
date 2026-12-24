@@ -1,5 +1,5 @@
-//! Testes de integração da API. Ficam num só executável porque ligar cada um é a parte mais
-//! lenta da compilação. O de logs fica à parte: ele captura os logs do processo inteiro.
+//! Testes de integraÃ§Ã£o da API. Ficam num sÃ³ executÃ¡vel porque ligar cada um Ã© a parte mais
+//! lenta da compilaÃ§Ã£o. O de logs fica Ã  parte: ele captura os logs do processo inteiro.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod access;
@@ -9,6 +9,7 @@ mod db_pool;
 mod http;
 mod identity_schema;
 mod login;
+mod member_changes;
 mod members;
 mod migrations;
 mod password;

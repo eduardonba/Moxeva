@@ -1,7 +1,8 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
+use validator::Validate;
 
 use super::{authority::Authority, repo::MemberRow};
 use crate::{modules::tenants::Role, shared::pagination::Page};
@@ -45,4 +46,10 @@ pub struct MembersPage {
     pub page: Page<Member>,
     /// Funções que quem fez esta requisição pode dar a alguém.
     pub assignable_roles: Vec<Role>,
+}
+
+#[derive(Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RoleRequest {
+    pub role: Role,
 }

@@ -95,8 +95,9 @@ async fn rota_de_empresa_recusa_quem_nao_participa() {
 async fn rota_de_empresa_segue_a_matriz() {
     let app = TestApp::new().await;
     for (role, granted) in MATRIX {
-        let (session, tenant) = app.member(role).await;
         for (method, path, access) in tenant_routes() {
+            // Uma pessoa por rota: uma delas é a de sair da empresa.
+            let (session, tenant) = app.member(role).await;
             let reply = app
                 .call(method.clone(), &concrete(&path, &tenant.slug), None)
                 .session(&session)

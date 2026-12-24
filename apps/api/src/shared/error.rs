@@ -39,6 +39,8 @@ pub enum AppError {
     Forbidden,
     #[error("limite de empresas atingido")]
     TenantLimit,
+    #[error("a empresa ficaria sem Dono")]
+    LastOwner,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -154,6 +156,11 @@ impl AppError {
                 StatusCode::CONFLICT,
                 "tenant-limit",
                 "Você já é Dono de 5 empresas, o máximo por pessoa",
+            ),
+            Self::LastOwner => (
+                StatusCode::CONFLICT,
+                "last-owner",
+                "A empresa precisa de pelo menos um Dono",
             ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,

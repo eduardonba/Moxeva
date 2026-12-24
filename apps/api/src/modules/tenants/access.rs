@@ -50,6 +50,12 @@ impl Access for MembersRead {
     const PERMISSION: Option<Permission> = Some(Permission::MembersRead);
 }
 
+pub struct MembersManage;
+
+impl Access for MembersManage {
+    const PERMISSION: Option<Permission> = Some(Permission::MembersManage);
+}
+
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
 pub struct Authorized<A> {
     pub session: CurrentSession,
@@ -60,6 +66,12 @@ pub struct Authorized<A> {
 impl<A> Authorized<A> {
     pub async fn begin(&self, db: &PgPool) -> Result<TenantTx, AppError> {
         TenantTx::begin(db, self.membership.context()).await
+    }
+
+    /// Recusa o que só dá para saber depois de ler os dados. Registra como as da rota.
+    pub async fn refuse(&self, state: &AppState, permission: Permission) -> AppError {
+        record_denial(state, &self.session, &self.membership, permission).await;
+        AppError::Forbidden
     }
 }
 
