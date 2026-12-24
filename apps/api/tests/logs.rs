@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use axum::http::Method;
+use axum::http::{Method, StatusCode};
 use common::{
     app::{PASSWORD, TestApp},
     unique_email,
@@ -65,6 +65,16 @@ async fn logs_nao_contem_segredos() {
         .session(&second)
         .await
         .session();
+    let body = json!({ "name": "Ateliê Sigiloso" });
+    let created = app.post("/v1/tenants", body).session(&third).await;
+    let fourth = created.session();
+    let path = format!("/v1/t/{}", created.body["slug"].as_str().unwrap());
+    let body = json!({ "name": "Oficina Sigilosa" });
+    let renamed = app
+        .call(Method::PATCH, &path, Some(body))
+        .session(&fourth)
+        .await;
+    assert_eq!(renamed.status, StatusCode::OK, "{:?}", renamed.body);
     app.state.background.idle().await;
 
     let logs = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
@@ -78,9 +88,12 @@ async fn logs_nao_contem_segredos() {
         &first,
         &second,
         &third,
+        &fourth,
         &email,
         &unknown,
         "Ana Sigilosa",
+        "Ateliê Sigiloso",
+        "Oficina Sigilosa",
     ] {
         let line = logs.lines().find(|line| line.contains(secret));
         assert_eq!(line, None, "vazou: {secret}");

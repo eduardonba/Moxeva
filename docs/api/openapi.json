@@ -473,7 +473,7 @@
         "tags": [
           "me"
         ],
-        "summary": "Pessoa da sessão atual.",
+        "summary": "Pessoa da sessão atual e as empresas dela.",
         "operationId": "me",
         "responses": {
           "200": {
@@ -481,7 +481,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Me"
+                  "$ref": "#/components/schemas/Account"
                 }
               }
             }
@@ -717,10 +717,251 @@
         },
         "x-access": "session"
       }
+    },
+    "/v1/t/{slug}": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Abre a empresa, que passa a ser a última usada pela pessoa.",
+        "operationId": "open_tenant",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Empresa, função e permissões da pessoa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      },
+      "patch": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Muda o nome. O endereço continua o mesmo.",
+        "operationId": "rename_tenant",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Nome alterado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nome recusado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "tenant.update"
+      }
+    },
+    "/v1/tenants": {
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Cria uma empresa, com a pessoa como Dono. A sessão recebe um cookie novo.",
+        "operationId": "create_tenant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Empresa criada",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Cookie da sessão, com o token trocado"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já é Dono de 5 empresas",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nome recusado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "session"
+      }
     }
   },
   "components": {
     "schemas": {
+      "Account": {
+        "type": "object",
+        "description": "Pessoa da sessão atual e as empresas de que ela participa.",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "tenants",
+          "last_tenant"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_tenant": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Endereço da última empresa aberta. Nulo se nenhuma foi, ou se a pessoa saiu dela."
+          },
+          "name": {
+            "type": "string"
+          },
+          "tenants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantSummary"
+            },
+            "description": "Em ordem alfabética, no máximo 100."
+          }
+        }
+      },
       "ChangePasswordRequest": {
         "type": "object",
         "required": [
@@ -856,6 +1097,16 @@
           }
         }
       },
+      "Permission": {
+        "type": "string",
+        "description": "O que uma função permite fazer.",
+        "enum": [
+          "tenant.update",
+          "members.read",
+          "members.manage",
+          "owners.manage"
+        ]
+      },
       "Problem": {
         "type": "object",
         "description": "Corpo de erro padronizado (RFC 9457).",
@@ -887,6 +1138,16 @@
             "description": "Identificador do tipo de erro."
           }
         }
+      },
+      "Role": {
+        "type": "string",
+        "description": "Função de uma pessoa numa empresa.",
+        "enum": [
+          "owner",
+          "admin",
+          "sales",
+          "viewer"
+        ]
       },
       "Secret": {
         "type": "string",
@@ -944,6 +1205,66 @@
           }
         }
       },
+      "TenantDetails": {
+        "type": "object",
+        "description": "Empresa aberta, com o que a pessoa pode fazer nela.",
+        "required": [
+          "slug",
+          "name",
+          "role",
+          "permissions"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Endereço da empresa. Não muda depois de criado."
+          }
+        }
+      },
+      "TenantNameRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TenantSummary": {
+        "type": "object",
+        "description": "Empresa e a função da pessoa nela.",
+        "required": [
+          "slug",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
       "TokenRequest": {
         "type": "object",
         "description": "Link recebido por e-mail. Vai no corpo para não aparecer em logs de endereço.",
@@ -984,6 +1305,10 @@
     {
       "name": "me",
       "description": "Conta e dispositivos da pessoa conectada"
+    },
+    {
+      "name": "tenants",
+      "description": "Empresas de que a pessoa participa"
     }
   ]
 }

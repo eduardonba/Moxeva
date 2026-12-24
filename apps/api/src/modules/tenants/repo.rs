@@ -4,9 +4,47 @@ use uuid::Uuid;
 
 use super::{
     context::{TenantTx, UserTx},
+    dto::TenantSummary,
     role::Role,
 };
 use crate::shared::error::AppError;
+
+/// Empresas da pessoa em ordem alfabética. Mostra no máximo 100.
+pub async fn list(tx: &mut UserTx) -> Result<Vec<TenantSummary>, AppError> {
+    let user_id = tx.user_id();
+    let rows = sqlx::query!(
+        "SELECT t.slug, t.name, m.role_key
+         FROM tenant_memberships m JOIN tenants t ON t.id = m.tenant_id
+         WHERE m.user_id = $1
+         ORDER BY lower(t.name), t.slug
+         LIMIT 100",
+        user_id,
+    )
+    .fetch_all(tx.conn())
+    .await?;
+    rows.into_iter()
+        .map(|row| {
+            Ok(TenantSummary {
+                role: Role::from_catalog(&row.role_key)?,
+                slug: row.slug,
+                name: row.name,
+            })
+        })
+        .collect()
+}
+
+/// Endereço da última empresa aberta. Vazio se a pessoa saiu dela: fora do vínculo, o banco não
+/// mostra a empresa.
+pub async fn last_opened(tx: &mut UserTx) -> Result<Option<String>, AppError> {
+    let user_id = tx.user_id();
+    let slug = sqlx::query_scalar!(
+        "SELECT t.slug FROM users u JOIN tenants t ON t.id = u.last_tenant_id WHERE u.id = $1",
+        user_id,
+    )
+    .fetch_optional(tx.conn())
+    .await?;
+    Ok(slug)
+}
 
 /// Quantas empresas a pessoa tem como Dono. Prende a linha dela até o fim da transação, para que
 /// duas criações ao mesmo tempo contem uma de cada vez. Com `NO KEY`, ela ainda consegue entrar

@@ -1,4 +1,7 @@
-//! Criação de empresa.
+//! Criação de empresa e lista das empresas de uma pessoa.
+
+use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::{
     context::{TenantContext, TenantTx, UserTx},
@@ -20,6 +23,18 @@ use crate::{
 /// Empresas de que a mesma pessoa pode ser Dono, para conter abuso. Os planos (Etapa 6) trocam
 /// este número pelo limite de cada um.
 const MAX_OWNED: i64 = 5;
+
+/// Empresas de que a pessoa participa e o endereço da última que ela abriu.
+pub async fn of_person(
+    db: &PgPool,
+    user_id: Uuid,
+) -> Result<(Vec<TenantSummary>, Option<String>), AppError> {
+    let mut tx = UserTx::begin(db, user_id).await?;
+    let tenants = repo::list(&mut tx).await?;
+    let last = repo::last_opened(&mut tx).await?;
+    tx.commit().await?;
+    Ok((tenants, last))
+}
 
 /// Cria a empresa com a pessoa como Dono e troca o token da sessão, que ganhou poder. Ou tudo
 /// acontece, ou nada.

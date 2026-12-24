@@ -168,6 +168,14 @@ pub fn app_pool(max_connections: u32) -> PgPool {
         .connect_lazy_with(options())
 }
 
+/// O que `GET /v1/me` mostra desta pessoa enquanto ela não participa de nenhuma empresa.
+pub fn without_tenants(person: &Value) -> Value {
+    let mut account = person.clone();
+    account["tenants"] = Value::Array(Vec::new());
+    account["last_tenant"] = Value::Null;
+    account
+}
+
 /// E-mail que nenhum outro teste usa.
 pub fn unique_email(prefix: &str) -> String {
     format!("{prefix}-{}@teste.example", Uuid::now_v7().simple())

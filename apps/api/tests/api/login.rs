@@ -3,7 +3,7 @@ use std::{net::TcpListener, time::Duration};
 
 use crate::common::{
     app::{Call, PASSWORD, Reply, TestApp},
-    unique_email, unique_ip,
+    unique_email, unique_ip, without_tenants,
 };
 use api::modules::auth::password::Passwords;
 use argon2::{Algorithm, Argon2, Params, Version, password_hash::PasswordHasher};
@@ -49,7 +49,8 @@ async fn login_devolve_me_e_cookie_novo() {
     assert_eq!((first.status, &first.body), (StatusCode::OK, &expected));
     assert_eq!((second.status, &second.body), (StatusCode::OK, &expected));
     assert_ne!(first.session(), second.session());
-    assert_eq!(me(&app, &first.session()).await.body, expected);
+    let account = me(&app, &first.session()).await.body;
+    assert_eq!(account, without_tenants(&expected));
 }
 
 #[tokio::test]
@@ -343,7 +344,8 @@ async fn renomear_a_conta() {
     let renamed = patch(json!({ "name": " Ana Lima " })).await;
     assert_eq!(renamed.status, StatusCode::OK);
     assert_eq!(renamed.body["name"], "Ana Lima");
-    assert_eq!(me(&app, &session).await.body, renamed.body);
+    let account = me(&app, &session).await.body;
+    assert_eq!(account, without_tenants(&renamed.body));
 
     let invalid = patch(json!({ "name": "www.x.com" })).await;
     assert_eq!(invalid.field_errors()["name"], "invalid_characters");

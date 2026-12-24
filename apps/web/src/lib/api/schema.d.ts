@@ -187,7 +187,7 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** Pessoa da sessão atual. */
+		/** Pessoa da sessão atual e as empresas dela. */
 		get: operations['me'];
 		put?: never;
 		post?: never;
@@ -250,10 +250,56 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/t/{slug}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Abre a empresa, que passa a ser a última usada pela pessoa. */
+		get: operations['open_tenant'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		/** Muda o nome. O endereço continua o mesmo. */
+		patch: operations['rename_tenant'];
+		trace?: never;
+	};
+	'/v1/tenants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Cria uma empresa, com a pessoa como Dono. A sessão recebe um cookie novo. */
+		post: operations['create_tenant'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		/** @description Pessoa da sessão atual e as empresas de que ela participa. */
+		Account: {
+			email: string;
+			/** Format: uuid */
+			id: string;
+			/** @description Endereço da última empresa aberta. Nulo se nenhuma foi, ou se a pessoa saiu dela. */
+			last_tenant: string | null;
+			name: string;
+			/** @description Em ordem alfabética, no máximo 100. */
+			tenants: components['schemas']['TenantSummary'][];
+		};
 		ChangePasswordRequest: {
 			current_password: components['schemas']['Secret'];
 			new_password: components['schemas']['Secret'];
@@ -293,6 +339,11 @@ export interface components {
 			id: string;
 			name: string;
 		};
+		/**
+		 * @description O que uma função permite fazer.
+		 * @enum {string}
+		 */
+		Permission: 'tenant.update' | 'members.read' | 'members.manage' | 'owners.manage';
 		/** @description Corpo de erro padronizado (RFC 9457). */
 		Problem: {
 			/** @description Campos com problema, quando o erro é de validação. */
@@ -307,6 +358,11 @@ export interface components {
 			/** @description Identificador do tipo de erro. */
 			type: string;
 		};
+		/**
+		 * @description Função de uma pessoa numa empresa.
+		 * @enum {string}
+		 */
+		Role: 'owner' | 'admin' | 'sales' | 'viewer';
 		/**
 		 * Format: password
 		 * @description Senha, chave ou URL com credenciais. O conteúdo só sai por [`Secret::expose`].
@@ -331,6 +387,23 @@ export interface components {
 		SignupLink: {
 			/** @description E-mail confirmado pelo link. */
 			email: string;
+		};
+		/** @description Empresa aberta, com o que a pessoa pode fazer nela. */
+		TenantDetails: {
+			name: string;
+			permissions: components['schemas']['Permission'][];
+			role: components['schemas']['Role'];
+			/** @description Endereço da empresa. Não muda depois de criado. */
+			slug: string;
+		};
+		TenantNameRequest: {
+			name: string;
+		};
+		/** @description Empresa e a função da pessoa nela. */
+		TenantSummary: {
+			name: string;
+			role: components['schemas']['Role'];
+			slug: string;
 		};
 		/** @description Link recebido por e-mail. Vai no corpo para não aparecer em logs de endereço. */
 		TokenRequest: {
@@ -750,7 +823,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['Me'];
+					'application/json': components['schemas']['Account'];
 				};
 			};
 			/** @description Sem sessão */
@@ -943,6 +1016,163 @@ export interface operations {
 			};
 			/** @description Sessão inexistente ou de outra pessoa */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	open_tenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Empresa, função e permissões da pessoa */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	rename_tenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantNameRequest'];
+			};
+		};
+		responses: {
+			/** @description Nome alterado */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Nome recusado */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	create_tenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantNameRequest'];
+			};
+		};
+		responses: {
+			/** @description Empresa criada */
+			201: {
+				headers: {
+					/** @description Cookie da sessão, com o token trocado */
+					'Set-Cookie'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantSummary'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Já é Dono de 5 empresas */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Nome recusado */
+			422: {
 				headers: {
 					[name: string]: unknown;
 				};

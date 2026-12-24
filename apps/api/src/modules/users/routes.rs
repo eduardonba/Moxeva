@@ -8,12 +8,15 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use super::{
-    dto::{ChangePasswordRequest, Me, SessionInfo, UpdateMeRequest},
+    dto::{Account, ChangePasswordRequest, Me, SessionInfo, UpdateMeRequest},
     repo,
 };
 use crate::{
     app::AppState,
-    modules::auth::{access::CurrentSession, service, session},
+    modules::{
+        auth::{access::CurrentSession, service, session},
+        tenants,
+    },
     shared::{
         audit::{self, AuditEvent},
         error::{AppError, Problem},
@@ -29,19 +32,30 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(revoke_session))
 }
 
-/// Pessoa da sessão atual.
+/// Pessoa da sessão atual e as empresas dela.
 #[utoipa::path(
     get,
     path = "/v1/me",
     tag = "me",
     extensions(("x-access" = json!("session"))),
     responses(
-        (status = 200, description = "Sessão válida", body = Me),
+        (status = 200, description = "Sessão válida", body = Account),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json")
     )
 )]
-async fn me(session: CurrentSession) -> Json<Me> {
-    Json(session.user)
+async fn me(
+    State(state): State<AppState>,
+    session: CurrentSession,
+) -> Result<Json<Account>, AppError> {
+    let Me { id, name, email } = session.user;
+    let (tenants, last_tenant) = tenants::of_person(&state.db, id).await?;
+    Ok(Json(Account {
+        id,
+        name,
+        email,
+        tenants,
+        last_tenant,
+    }))
 }
 
 /// Muda o nome.

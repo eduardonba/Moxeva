@@ -1,7 +1,7 @@
 //! Cadastro: link por e-mail, conta criada só depois da confirmação.
 use crate::common::{
     app::{AUDIT_IP_KEY, PASSWORD, Reply, TestApp},
-    unique_email,
+    unique_email, without_tenants,
 };
 use api::shared::background::Background;
 use axum::http::{StatusCode, header};
@@ -90,7 +90,8 @@ async fn concluir_cria_conta_e_sessao() {
     );
 
     let me = app.get("/v1/me").session(&session).await;
-    assert_eq!((me.status, &me.body), (StatusCode::OK, &reply.body));
+    assert_eq!(me.status, StatusCode::OK);
+    assert_eq!(me.body, without_tenants(&reply.body));
 }
 
 #[tokio::test]

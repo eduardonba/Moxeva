@@ -4,7 +4,10 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::Validate;
 
-use crate::shared::{secret::Secret, validation};
+use crate::{
+    modules::tenants::TenantSummary,
+    shared::{secret::Secret, validation},
+};
 
 /// Pessoa da sessão atual.
 #[derive(Clone, Debug, Serialize, ToSchema)]
@@ -12,6 +15,19 @@ pub struct Me {
     pub id: Uuid,
     pub name: String,
     pub email: String,
+}
+
+/// Pessoa da sessão atual e as empresas de que ela participa.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Account {
+    pub id: Uuid,
+    pub name: String,
+    pub email: String,
+    /// Em ordem alfabética, no máximo 100.
+    pub tenants: Vec<TenantSummary>,
+    /// Endereço da última empresa aberta. Nulo se nenhuma foi, ou se a pessoa saiu dela.
+    #[schema(required = true)]
+    pub last_tenant: Option<String>,
 }
 
 /// O e-mail não pode ser trocado por aqui: isso exigiria confirmar o endereço novo.

@@ -3,13 +3,16 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod access;
+mod account;
 mod common;
 mod db_pool;
 mod http;
 mod identity_schema;
+mod login;
 mod migrations;
 mod password;
 mod sessions;
+mod signup;
 mod tenant_context;
 mod tenant_create;
 mod tenant_isolation;
