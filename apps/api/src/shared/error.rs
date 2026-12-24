@@ -43,6 +43,10 @@ pub enum AppError {
     LastOwner,
     #[error("limite de convites em aberto atingido")]
     InvitationLimit,
+    #[error("convite para outro e-mail")]
+    InvitationOtherEmail,
+    #[error("o e-mail convidado já tem conta")]
+    AccountExists,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -168,6 +172,16 @@ impl AppError {
                 StatusCode::CONFLICT,
                 "invitation-limit",
                 "A empresa já tem 50 convites em aberto",
+            ),
+            Self::InvitationOtherEmail => (
+                StatusCode::CONFLICT,
+                "invitation-other-email",
+                "Este convite foi enviado para outro e-mail",
+            ),
+            Self::AccountExists => (
+                StatusCode::CONFLICT,
+                "account-exists",
+                "Já existe uma conta com o e-mail convidado",
             ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,

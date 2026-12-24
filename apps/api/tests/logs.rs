@@ -9,6 +9,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use api::shared::token::Token;
 use axum::http::{Method, StatusCode};
 use common::{
     app::{PASSWORD, TestApp},
@@ -75,6 +76,39 @@ async fn logs_nao_contem_segredos() {
         .session(&fourth)
         .await;
     assert_eq!(renamed.status, StatusCode::OK, "{:?}", renamed.body);
+
+    // Dois convites: um cria a conta e o outro é aceito por quem já tem uma.
+    let (guest, member) = (unique_email("convidada"), unique_email("socia"));
+    app.create_user(&member, PASSWORD).await;
+    let mut invited = Vec::new();
+    for email in [&guest, &member] {
+        let body = json!({ "email": email, "role": "viewer" });
+        let sent = app
+            .post(&format!("{path}/invitations"), body)
+            .session(&fourth)
+            .await;
+        assert_eq!(sent.status, StatusCode::CREATED, "{:?}", sent.body);
+        invited.push(app.last_link(email).await);
+    }
+    let body = json!({ "token": invited[0] });
+    let opened = app.post("/v1/invitations/inspect", body).await;
+    assert_eq!(opened.status, StatusCode::OK, "{:?}", opened.body);
+    let body = json!({ "token": invited[0], "name": "Bia Sigilosa", "password": new_password });
+    let joined = app.post("/v1/invitations/signup", body).await;
+    assert_eq!(joined.status, StatusCode::CREATED, "{:?}", joined.body);
+    let session = app.login(&member, PASSWORD).await;
+    let accepted = app
+        .post("/v1/invitations/accept", json!({ "token": invited[1] }))
+        .session(&session)
+        .await;
+    assert_eq!(accepted.status, StatusCode::OK, "{:?}", accepted.body);
+    let hashes: Vec<String> = invited
+        .iter()
+        .map(|link| {
+            let hash = Token::parse(link).unwrap().hash();
+            hash.iter().map(|byte| format!("{byte:02x}")).collect()
+        })
+        .collect();
     app.state.background.idle().await;
 
     let logs = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
@@ -91,6 +125,16 @@ async fn logs_nao_contem_segredos() {
         &fourth,
         &email,
         &unknown,
+        &guest,
+        &member,
+        &invited[0],
+        &invited[1],
+        &hashes[0],
+        &hashes[1],
+        &joined.session(),
+        &session,
+        &accepted.session(),
+        "Bia Sigilosa",
         "Ana Sigilosa",
         "Ateliê Sigiloso",
         "Oficina Sigilosa",

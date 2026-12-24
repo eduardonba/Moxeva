@@ -180,6 +180,57 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/invitations/accept': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Aceita o convite com a conta que está aberta. Troca o cookie de sessão. */
+		post: operations['accept_invitation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/invitations/inspect': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Mostra o convite de um link, sem gastá-lo. */
+		post: operations['inspect_invitation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/invitations/signup': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Cria a conta do e-mail convidado, aceita o convite e abre uma sessão. */
+		post: operations['signup_by_invitation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/me': {
 		parameters: {
 			query?: never;
@@ -268,6 +319,110 @@ export interface paths {
 		patch: operations['rename_tenant'];
 		trace?: never;
 	};
+	'/v1/t/{slug}/invitations': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Convites em aberto, do mais novo para o mais antigo. São no máximo 50, com os vencidos. */
+		get: operations['list_invitations'];
+		put?: never;
+		/** Convida alguém por e-mail. Um convite em aberto para o mesmo e-mail é substituído. */
+		post: operations['invite'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/invitations/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Cancela o convite, e o link para de funcionar. */
+		delete: operations['cancel_invitation'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/invitations/{id}/resend': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Manda um link novo, que vale 7 dias. O anterior para de funcionar. */
+		post: operations['resend_invitation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/leave': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Sai da empresa. O último Dono não pode sair. */
+		post: operations['leave'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/members': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Pessoas da empresa, em ordem alfabética. */
+		get: operations['list_members'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/members/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove alguém da empresa e cancela os convites que essa pessoa enviou. */
+		delete: operations['remove_member'];
+		options?: never;
+		head?: never;
+		/** Muda a função de alguém. Vale já no próximo pedido da pessoa. */
+		patch: operations['change_role'];
+		trace?: never;
+	};
 	'/v1/tenants': {
 		parameters: {
 			query?: never;
@@ -328,6 +483,41 @@ export interface components {
 			/** @description Sempre `ok` quando a resposta é 200. */
 			status: string;
 		};
+		/** @description Convite que ninguém aceitou nem cancelou. */
+		Invitation: {
+			email: string;
+			/** @description O link não funciona mais, mas o convite continua na lista até ser reenviado ou cancelado. */
+			expired: boolean;
+			/** Format: date-time */
+			expires_at: string;
+			/** Format: uuid */
+			id: string;
+			/** @description Nome de quem enviou por último. */
+			invited_by: string;
+			/** @description Quem fez esta requisição pode reenviar e cancelar. */
+			manageable: boolean;
+			role: components['schemas']['Role'];
+		};
+		/** @description Convite visto por quem tem o link. */
+		InvitationLink: {
+			/** @description Só a conta deste e-mail pode aceitar. */
+			email: string;
+			/** @description O e-mail já tem conta: falta só entrar nela. */
+			has_account: boolean;
+			/** @description Nome de quem convidou. */
+			invited_by: string;
+			role: components['schemas']['Role'];
+			/** @description Nome da empresa. */
+			tenant: string;
+		};
+		InviteRequest: {
+			email: string;
+			role: components['schemas']['Role'];
+		};
+		/** @description Empresa em que a pessoa acabou de entrar. */
+		JoinedTenant: {
+			slug: string;
+		};
 		LoginRequest: {
 			email: string;
 			password: components['schemas']['Secret'];
@@ -338,6 +528,56 @@ export interface components {
 			/** Format: uuid */
 			id: string;
 			name: string;
+		};
+		/** @description Pessoa da empresa. */
+		Member: {
+			email: string;
+			/**
+			 * Format: uuid
+			 * @description Identificador do vínculo com a empresa, e não da pessoa.
+			 */
+			id: string;
+			/** @description É quem fez esta requisição. */
+			is_self: boolean;
+			/** Format: date-time */
+			joined_at: string;
+			/** @description Quem fez esta requisição pode mudar a função desta pessoa ou removê-la. */
+			manageable: boolean;
+			name: string;
+			role: components['schemas']['Role'];
+		};
+		/** @description Página de membros e o que quem pediu pode fazer com eles. */
+		MembersPage: components['schemas']['Page_Member'] & {
+			/** @description Funções que quem fez esta requisição pode dar a alguém. */
+			assignable_roles: components['schemas']['Role'][];
+		};
+		/** @description Uma página da lista. */
+		Page_Member: {
+			items: {
+				email: string;
+				/**
+				 * Format: uuid
+				 * @description Identificador do vínculo com a empresa, e não da pessoa.
+				 */
+				id: string;
+				/** @description É quem fez esta requisição. */
+				is_self: boolean;
+				/** Format: date-time */
+				joined_at: string;
+				/** @description Quem fez esta requisição pode mudar a função desta pessoa ou removê-la. */
+				manageable: boolean;
+				name: string;
+				role: components['schemas']['Role'];
+			}[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
 		};
 		/**
 		 * @description O que uma função permite fazer.
@@ -363,6 +603,9 @@ export interface components {
 		 * @enum {string}
 		 */
 		Role: 'owner' | 'admin' | 'sales' | 'viewer';
+		RoleRequest: {
+			role: components['schemas']['Role'];
+		};
 		/**
 		 * Format: password
 		 * @description Senha, chave ou URL com credenciais. O conteúdo só sai por [`Secret::expose`].
@@ -383,6 +626,11 @@ export interface components {
 			 */
 			last_seen_at: string;
 			user_agent?: string | null;
+		};
+		SignupByInvitationRequest: {
+			name: string;
+			password: components['schemas']['Secret'];
+			token: components['schemas']['Secret'];
 		};
 		SignupLink: {
 			/** @description E-mail confirmado pelo link. */
@@ -808,6 +1056,172 @@ export interface operations {
 			};
 		};
 	};
+	accept_invitation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description Convite aceito */
+			200: {
+				headers: {
+					/** @description Cookie de sessão */
+					'Set-Cookie'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['JoinedTenant'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Link inválido, usado, vencido ou cancelado */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description O convite é para outro e-mail */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	inspect_invitation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description Link válido */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['InvitationLink'];
+				};
+			};
+			/** @description Link inválido, usado, vencido ou cancelado */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	signup_by_invitation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SignupByInvitationRequest'];
+			};
+		};
+		responses: {
+			/** @description Conta criada e convite aceito */
+			201: {
+				headers: {
+					/** @description Cookie de sessão */
+					'Set-Cookie'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['JoinedTenant'];
+				};
+			};
+			/** @description Link inválido, usado, vencido ou cancelado */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description O e-mail convidado já tem conta */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Nome ou senha recusados */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
 	me: {
 		parameters: {
 			query?: never;
@@ -1119,6 +1533,498 @@ export interface operations {
 				};
 			};
 			/** @description Nome recusado */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_invitations: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Convites em aberto */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Invitation'][];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	invite: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['InviteRequest'];
+			};
+		};
+		responses: {
+			/** @description Convite enviado */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Invitation'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função do convite, ou a do que seria substituído, está acima da sua */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Já há 50 convites em aberto */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description E-mail inválido ou de quem já participa */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Convites demais na última hora */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	cancel_invitation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do convite */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Convite cancelado */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função do convite está acima da sua */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou convite inexistente, já aceito ou cancelado */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	resend_invitation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do convite */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Convite reenviado, agora com outro identificador */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função do convite está acima da sua */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou convite inexistente, já aceito ou cancelado */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A pessoa já participa */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Convites demais na última hora */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	leave: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Saiu da empresa */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description É o último Dono */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_members: {
+		parameters: {
+			query?: {
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Página de 25 pessoas */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MembersPage'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Página inválida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	remove_member: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do vínculo */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pessoa removida */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description É a própria pessoa, ou a função dela está acima da sua */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou membro inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A empresa ficaria sem Dono */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	change_role: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do vínculo */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RoleRequest'];
+			};
+		};
+		responses: {
+			/** @description Função alterada */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Member'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description É a própria pessoa, ou a função atual ou a nova está acima da sua */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou membro inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A empresa ficaria sem Dono */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Função desconhecida */
 			422: {
 				headers: {
 					[name: string]: unknown;

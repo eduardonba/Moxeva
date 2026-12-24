@@ -468,6 +468,218 @@
         "x-access": "public"
       }
     },
+    "/v1/invitations/accept": {
+      "post": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Aceita o convite com a conta que está aberta. Troca o cookie de sessão.",
+        "operationId": "accept_invitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Convite aceito",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Cookie de sessão"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinedTenant"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link inválido, usado, vencido ou cancelado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O convite é para outro e-mail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "session"
+      }
+    },
+    "/v1/invitations/inspect": {
+      "post": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Mostra o convite de um link, sem gastá-lo.",
+        "operationId": "inspect_invitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Link válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationLink"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link inválido, usado, vencido ou cancelado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "public"
+      }
+    },
+    "/v1/invitations/signup": {
+      "post": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Cria a conta do e-mail convidado, aceita o convite e abre uma sessão.",
+        "operationId": "signup_by_invitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupByInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Conta criada e convite aceito",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Cookie de sessão"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinedTenant"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link inválido, usado, vencido ou cancelado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O e-mail convidado já tem conta",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nome ou senha recusados",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "public"
+      }
+    },
     "/v1/me": {
       "get": {
         "tags": [
@@ -852,6 +1064,642 @@
         "x-access": "tenant.update"
       }
     },
+    "/v1/t/{slug}/invitations": {
+      "get": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Convites em aberto, do mais novo para o mais antigo. São no máximo 50, com os vencidos.",
+        "operationId": "list_invitations",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Convites em aberto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Invitation"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "members.read"
+      },
+      "post": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Convida alguém por e-mail. Um convite em aberto para o mesmo e-mail é substituído.",
+        "operationId": "invite",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Convite enviado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função do convite, ou a do que seria substituído, está acima da sua",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já há 50 convites em aberto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "E-mail inválido ou de quem já participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Convites demais na última hora",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "members.manage"
+      }
+    },
+    "/v1/t/{slug}/invitations/{id}": {
+      "delete": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Cancela o convite, e o link para de funcionar.",
+        "operationId": "cancel_invitation",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do convite",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Convite cancelado"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função do convite está acima da sua",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou convite inexistente, já aceito ou cancelado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "members.manage"
+      }
+    },
+    "/v1/t/{slug}/invitations/{id}/resend": {
+      "post": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Manda um link novo, que vale 7 dias. O anterior para de funcionar.",
+        "operationId": "resend_invitation",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do convite",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Convite reenviado, agora com outro identificador"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função do convite está acima da sua",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou convite inexistente, já aceito ou cancelado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A pessoa já participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Convites demais na última hora",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "members.manage"
+      }
+    },
+    "/v1/t/{slug}/leave": {
+      "post": {
+        "tags": [
+          "members"
+        ],
+        "summary": "Sai da empresa. O último Dono não pode sair.",
+        "operationId": "leave",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Saiu da empresa"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "É o último Dono",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/v1/t/{slug}/members": {
+      "get": {
+        "tags": [
+          "members"
+        ],
+        "summary": "Pessoas da empresa, em ordem alfabética.",
+        "operationId": "list_members",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Começa em 1. Além da última, a resposta traz a última.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de 25 pessoas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Página inválida",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "members.read"
+      }
+    },
+    "/v1/t/{slug}/members/{id}": {
+      "delete": {
+        "tags": [
+          "members"
+        ],
+        "summary": "Remove alguém da empresa e cancela os convites que essa pessoa enviou.",
+        "operationId": "remove_member",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do vínculo",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Pessoa removida"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "É a própria pessoa, ou a função dela está acima da sua",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou membro inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A empresa ficaria sem Dono",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "members.manage"
+      },
+      "patch": {
+        "tags": [
+          "members"
+        ],
+        "summary": "Muda a função de alguém. Vale já no próximo pedido da pessoa.",
+        "operationId": "change_role",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do vínculo",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Função alterada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "É a própria pessoa, ou a função atual ou a nova está acima da sua",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou membro inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A empresa ficaria sem Dono",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Função desconhecida",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "members.manage"
+      }
+    },
     "/v1/tenants": {
       "post": {
         "tags": [
@@ -1060,6 +1908,107 @@
           }
         }
       },
+      "Invitation": {
+        "type": "object",
+        "description": "Convite que ninguém aceitou nem cancelou.",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "invited_by",
+          "expires_at",
+          "expired",
+          "manageable"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "O link não funciona mais, mas o convite continua na lista até ser reenviado ou cancelado."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invited_by": {
+            "type": "string",
+            "description": "Nome de quem enviou por último."
+          },
+          "manageable": {
+            "type": "boolean",
+            "description": "Quem fez esta requisição pode reenviar e cancelar."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "InvitationLink": {
+        "type": "object",
+        "description": "Convite visto por quem tem o link.",
+        "required": [
+          "tenant",
+          "invited_by",
+          "role",
+          "email",
+          "has_account"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Só a conta deste e-mail pode aceitar."
+          },
+          "has_account": {
+            "type": "boolean",
+            "description": "O e-mail já tem conta: falta só entrar nela."
+          },
+          "invited_by": {
+            "type": "string",
+            "description": "Nome de quem convidou."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "tenant": {
+            "type": "string",
+            "description": "Nome da empresa."
+          }
+        }
+      },
+      "InviteRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "role"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "additionalProperties": false
+      },
+      "JoinedTenant": {
+        "type": "object",
+        "description": "Empresa em que a pessoa acabou de entrar.",
+        "required": [
+          "slug"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "required": [
@@ -1094,6 +2043,139 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "Member": {
+        "type": "object",
+        "description": "Pessoa da empresa.",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "is_self",
+          "manageable",
+          "joined_at"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador do vínculo com a empresa, e não da pessoa."
+          },
+          "is_self": {
+            "type": "boolean",
+            "description": "É quem fez esta requisição."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manageable": {
+            "type": "boolean",
+            "description": "Quem fez esta requisição pode mudar a função desta pessoa ou removê-la."
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "MembersPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page_Member"
+          },
+          {
+            "type": "object",
+            "required": [
+              "assignable_roles"
+            ],
+            "properties": {
+              "assignable_roles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Role"
+                },
+                "description": "Funções que quem fez esta requisição pode dar a alguém."
+              }
+            }
+          }
+        ],
+        "description": "Página de membros e o que quem pediu pode fazer com eles."
+      },
+      "Page_Member": {
+        "type": "object",
+        "description": "Uma página da lista.",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Pessoa da empresa.",
+              "required": [
+                "id",
+                "name",
+                "email",
+                "role",
+                "is_self",
+                "manageable",
+                "joined_at"
+              ],
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Identificador do vínculo com a empresa, e não da pessoa."
+                },
+                "is_self": {
+                  "type": "boolean",
+                  "description": "É quem fez esta requisição."
+                },
+                "joined_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "manageable": {
+                  "type": "boolean",
+                  "description": "Quem fez esta requisição pode mudar a função desta pessoa ou removê-la."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Itens em todas as páginas."
           }
         }
       },
@@ -1149,6 +2231,18 @@
           "viewer"
         ]
       },
+      "RoleRequest": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "additionalProperties": false
+      },
       "Secret": {
         "type": "string",
         "format": "password",
@@ -1192,6 +2286,26 @@
             ]
           }
         }
+      },
+      "SignupByInvitationRequest": {
+        "type": "object",
+        "required": [
+          "token",
+          "name",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Secret"
+          },
+          "token": {
+            "$ref": "#/components/schemas/Secret"
+          }
+        },
+        "additionalProperties": false
       },
       "SignupLink": {
         "type": "object",
@@ -1309,6 +2423,14 @@
     {
       "name": "tenants",
       "description": "Empresas de que a pessoa participa"
+    },
+    {
+      "name": "members",
+      "description": "Pessoas da empresa e as funções delas"
+    },
+    {
+      "name": "invitations",
+      "description": "Convites por e-mail"
     }
   ]
 }

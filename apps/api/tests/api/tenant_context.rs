@@ -1,7 +1,7 @@
 //! Contextos de RLS abertos pela API, catálogo de permissões e auditoria por empresa.
 use api::{
     app::Settings,
-    modules::tenants::{Permission, Role, TenantContext, TenantTx, UserTx},
+    modules::tenants::{Permission, Role, TenantContext, TenantTx, TokenTx, UserTx},
     shared::{
         audit::{self, AuditEvent},
         request::RequestContext,
@@ -18,9 +18,11 @@ use crate::common::{
     app_pool,
 };
 
-/// Empresa e pessoa que o banco enxerga nesta conexão.
-async fn current(conn: &mut PgConnection) -> (Option<Uuid>, Option<Uuid>) {
-    sqlx::query_as("SELECT app_current_tenant(), app_current_user_id()")
+/// Empresa, pessoa e link que o banco enxerga nesta conexão.
+type Current = (Option<Uuid>, Option<Uuid>, Option<Vec<u8>>);
+
+async fn current(conn: &mut PgConnection) -> Current {
+    sqlx::query_as("SELECT app_current_tenant(), app_current_user_id(), app_current_token_hash()")
         .fetch_one(conn)
         .await
         .unwrap()
@@ -81,7 +83,7 @@ async fn vinculo_so_existe_para_quem_participa() {
 }
 
 #[tokio::test]
-async fn abrir_um_contexto_limpa_o_outro() {
+async fn abrir_um_contexto_limpa_os_outros() {
     let db = TestDb::new().await;
     let ana = db.user().await;
     let tenant = db.tenant(ana).await;
@@ -89,15 +91,32 @@ async fn abrir_um_contexto_limpa_o_outro() {
     let context = context_of(&db, ana, &tenant).await;
 
     let mut person = UserTx::begin(&db.app, ana).await.unwrap();
-    assert_eq!(current(person.conn()).await, (None, Some(ana)));
+    assert_eq!(current(person.conn()).await, (None, Some(ana), None));
     let mut tx = person.enter(&context).await.unwrap();
-    assert_eq!(current(tx.conn()).await, (Some(tenant.id), None));
+    assert_eq!(current(tx.conn()).await, (Some(tenant.id), None, None));
     // A pessoa participa de outra empresa, que não pode aparecer nesta.
     let visible: Vec<Uuid> = sqlx::query_scalar("SELECT tenant_id FROM tenant_memberships")
         .fetch_all(tx.conn())
         .await
         .unwrap();
     assert_eq!(visible, [tenant.id]);
+    drop(tx);
+
+    // Quem tem o link vê só o convite: nem a empresa dele, nem quem participa.
+    let (_, token) = db.invite(&tenant, ana, "bia@exemplo.com", "sales").await;
+    let mut link = TokenTx::begin(&db.app, &token).await.unwrap().unwrap();
+    let hash = token.hash().to_vec();
+    assert_eq!(current(link.conn()).await, (None, None, Some(hash)));
+    let visible: (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM tenants), (SELECT count(*) FROM tenant_memberships),
+                (SELECT count(*) FROM tenant_invitations)",
+    )
+    .fetch_one(link.conn())
+    .await
+    .unwrap();
+    assert_eq!(visible, (0, 0, 1));
+    let mut tx = link.enter(ana).await.unwrap();
+    assert_eq!(current(tx.conn()).await, (Some(tenant.id), None, None));
 }
 
 #[tokio::test]
@@ -112,13 +131,13 @@ async fn contexto_nao_sobrevive_a_transacao() {
     let tx = UserTx::begin(&pool, ana).await.unwrap();
     tx.commit().await.unwrap();
     let mut conn = pool.acquire().await.unwrap();
-    assert_eq!(current(&mut conn).await, (None, None));
+    assert_eq!(current(&mut conn).await, (None, None, None));
     drop(conn);
 
     let abandoned = TenantTx::begin(&pool, &context).await.unwrap();
     drop(abandoned);
     let mut conn = pool.acquire().await.unwrap();
-    assert_eq!(current(&mut conn).await, (None, None));
+    assert_eq!(current(&mut conn).await, (None, None, None));
 }
 
 #[tokio::test]

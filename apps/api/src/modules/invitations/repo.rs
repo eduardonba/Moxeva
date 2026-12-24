@@ -1,10 +1,11 @@
 //! Consultas de convites. Filtram pela empresa além do RLS: são duas barreiras (ADR-0008).
 
+use sqlx::PgConnection;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::{
-    modules::tenants::{Role, TenantTx},
+    modules::tenants::{OpenInvitation, Role, TenantTx},
     shared::error::AppError,
 };
 
@@ -64,13 +65,6 @@ pub async fn list_open(tx: &mut TenantTx) -> Result<Vec<ListedInvitation>, AppEr
     .fetch_all(tx.conn())
     .await?;
     rows.into_iter().map(ListedInvitation::try_from).collect()
-}
-
-/// Convite que ninguém aceitou nem cancelou: o que basta para decidir o que fazer com ele.
-pub struct OpenInvitation {
-    pub id: Uuid,
-    pub email: String,
-    pub role: Role,
 }
 
 pub async fn find_open(tx: &mut TenantTx, id: Uuid) -> Result<Option<OpenInvitation>, AppError> {
@@ -176,4 +170,46 @@ pub async fn revoke(tx: &mut TenantTx, id: Uuid) -> Result<(), AppError> {
     .execute(tx.conn())
     .await?;
     Ok(())
+}
+
+/// Gasta o convite. `false` se outro pedido chegou antes, ou se ele venceu ou foi cancelado
+/// enquanto este esperava.
+pub async fn accept(tx: &mut TenantTx, id: Uuid) -> Result<bool, AppError> {
+    let tenant_id = tx.tenant_id();
+    let accepted = sqlx::query!(
+        "UPDATE tenant_invitations SET accepted_at = now()
+         WHERE tenant_id = $1 AND id = $2
+           AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()",
+        tenant_id,
+        id,
+    )
+    .execute(tx.conn())
+    .await?;
+    Ok(accepted.rows_affected() == 1)
+}
+
+/// Endereço da empresa da transação.
+pub async fn slug(tx: &mut TenantTx) -> Result<String, AppError> {
+    let tenant_id = tx.tenant_id();
+    let slug = sqlx::query_scalar!("SELECT slug FROM tenants WHERE id = $1", tenant_id)
+        .fetch_one(tx.conn())
+        .await?;
+    Ok(slug)
+}
+
+/// O e-mail é o da conta. Quem compara é o banco, com a mesma regra que impede duas contas iguais.
+pub async fn is_email_of(
+    conn: &mut PgConnection,
+    email: &str,
+    user_id: Uuid,
+) -> Result<bool, AppError> {
+    let same = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+             SELECT 1 FROM users WHERE id = $1 AND email = $2::text::citext) AS "same!""#,
+        user_id,
+        email,
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok(same)
 }

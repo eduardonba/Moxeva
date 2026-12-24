@@ -6,14 +6,14 @@ use uuid::Uuid;
 
 use super::{
     dto::{Invitation, InviteRequest},
-    repo::{self, ListedInvitation, MAX_OPEN, OpenInvitation},
+    repo::{self, ListedInvitation, MAX_OPEN},
 };
 use crate::{
     app::AppState,
     modules::{
         members::authority::{self, Authority},
         tenants::{
-            Permission, Role, TenantTx,
+            OpenInvitation, Permission, Role, TenantTx,
             access::{Authorized, MembersManage, MembersRead},
         },
     },

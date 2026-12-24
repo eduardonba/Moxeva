@@ -7,7 +7,7 @@ use validator::Validate;
 use super::repo::ListedInvitation;
 use crate::{
     modules::{members::authority::Authority, tenants::Role},
-    shared::validation,
+    shared::{secret::Secret, validation},
 };
 
 /// Convite que ninguém aceitou nem cancelou.
@@ -47,4 +47,35 @@ pub struct InviteRequest {
     #[validate(custom(function = "validation::email"))]
     pub email: String,
     pub role: Role,
+}
+
+/// Convite visto por quem tem o link.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct InvitationLink {
+    /// Nome da empresa.
+    pub tenant: String,
+    /// Nome de quem convidou.
+    pub invited_by: String,
+    pub role: Role,
+    /// Só a conta deste e-mail pode aceitar.
+    pub email: String,
+    /// O e-mail já tem conta: falta só entrar nela.
+    pub has_account: bool,
+}
+
+#[derive(Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SignupByInvitationRequest {
+    pub token: Secret,
+    #[serde(deserialize_with = "validation::trimmed")]
+    #[validate(custom(function = "validation::person_name"))]
+    pub name: String,
+    #[validate(custom(function = "validation::required_password"))]
+    pub password: Secret,
+}
+
+/// Empresa em que a pessoa acabou de entrar.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct JoinedTenant {
+    pub slug: String,
 }

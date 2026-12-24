@@ -1,18 +1,27 @@
 use axum::{
     Json,
     extract::{Path, State, rejection::PathRejection},
-    http::StatusCode,
+    http::{StatusCode, header},
+    response::IntoResponse,
 };
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use super::{
-    dto::{Invitation, InviteRequest},
+    acceptance,
+    dto::{Invitation, InvitationLink, InviteRequest, JoinedTenant, SignupByInvitationRequest},
     service,
 };
 use crate::{
     app::AppState,
-    modules::tenants::access::{Authorized, MembersManage, MembersRead},
+    modules::{
+        auth::{
+            TokenRequest,
+            access::{CurrentSession, PublicRequest},
+            session,
+        },
+        tenants::access::{Authorized, MembersManage, MembersRead},
+    },
     shared::{
         error::{AppError, Problem},
         validation::ValidatedJson,
@@ -24,6 +33,9 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_invitations, invite))
         .routes(routes!(cancel_invitation))
         .routes(routes!(resend_invitation))
+        .routes(routes!(inspect_invitation))
+        .routes(routes!(accept_invitation))
+        .routes(routes!(signup_by_invitation))
 }
 
 /// Endereço e identificador do convite. Um identificador malformado não existe.
@@ -133,4 +145,81 @@ async fn resend_invitation(
 ) -> Result<StatusCode, AppError> {
     service::resend(&state, &access, invitation_id(path)?).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Mostra o convite de um link, sem gastá-lo.
+#[utoipa::path(
+    post,
+    path = "/v1/invitations/inspect",
+    tag = "invitations",
+    extensions(("x-access" = json!("public"))),
+    request_body = TokenRequest,
+    responses(
+        (status = 200, description = "Link válido", body = InvitationLink),
+        (status = 404, description = "Link inválido, usado, vencido ou cancelado", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn inspect_invitation(
+    State(state): State<AppState>,
+    PublicRequest(context): PublicRequest,
+    ValidatedJson(input): ValidatedJson<TokenRequest>,
+) -> Result<Json<InvitationLink>, AppError> {
+    acceptance::inspect(&state, &context, &input.token)
+        .await
+        .map(Json)
+}
+
+/// Aceita o convite com a conta que está aberta. Troca o cookie de sessão.
+#[utoipa::path(
+    post,
+    path = "/v1/invitations/accept",
+    tag = "invitations",
+    extensions(("x-access" = json!("session"))),
+    request_body = TokenRequest,
+    responses(
+        (status = 200, description = "Convite aceito", body = JoinedTenant, headers(("Set-Cookie" = String, description = "Cookie de sessão"))),
+        (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Link inválido, usado, vencido ou cancelado", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O convite é para outro e-mail", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn accept_invitation(
+    State(state): State<AppState>,
+    session: CurrentSession,
+    ValidatedJson(input): ValidatedJson<TokenRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let (slug, token) = acceptance::accept(&state, &session, &input.token).await?;
+    let cookie = session::cookie(&token)?;
+    Ok(([(header::SET_COOKIE, cookie)], Json(JoinedTenant { slug })))
+}
+
+/// Cria a conta do e-mail convidado, aceita o convite e abre uma sessão.
+#[utoipa::path(
+    post,
+    path = "/v1/invitations/signup",
+    tag = "invitations",
+    extensions(("x-access" = json!("public"))),
+    request_body = SignupByInvitationRequest,
+    responses(
+        (status = 201, description = "Conta criada e convite aceito", body = JoinedTenant, headers(("Set-Cookie" = String, description = "Cookie de sessão"))),
+        (status = 404, description = "Link inválido, usado, vencido ou cancelado", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O e-mail convidado já tem conta", body = Problem, content_type = "application/problem+json"),
+        (status = 422, description = "Nome ou senha recusados", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn signup_by_invitation(
+    State(state): State<AppState>,
+    PublicRequest(context): PublicRequest,
+    ValidatedJson(input): ValidatedJson<SignupByInvitationRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let (slug, token) = acceptance::signup(&state, &context, input).await?;
+    let cookie = session::cookie(&token)?;
+    Ok((
+        StatusCode::CREATED,
+        [(header::SET_COOKIE, cookie)],
+        Json(JoinedTenant { slug }),
+    ))
 }

@@ -420,13 +420,21 @@ fn link_hash(
     context: &RequestContext,
     token: &Secret,
 ) -> Result<[u8; 32], AppError> {
-    state.limiter.hit(&TOKEN_IP, &context.rate_key(), "")?;
-    Token::parse(token.expose())
-        .map(|token| token.hash())
-        .ok_or(AppError::InvalidLink)
+    link_token(state, context, token).map(|token| token.hash())
 }
 
-fn require_policy(field: &'static str, password: &Secret, email: &str) -> Result<(), AppError> {
+/// Token de um link recebido por e-mail. Cada tentativa conta no limite do endereço IP, que é o
+/// mesmo para todos os tipos de link.
+pub fn link_token(
+    state: &AppState,
+    context: &RequestContext,
+    token: &Secret,
+) -> Result<Token, AppError> {
+    state.limiter.hit(&TOKEN_IP, &context.rate_key(), "")?;
+    Token::parse(token.expose()).ok_or(AppError::InvalidLink)
+}
+
+pub fn require_policy(field: &'static str, password: &Secret, email: &str) -> Result<(), AppError> {
     check_policy(password.expose(), email).map_err(|issue: PasswordIssue| {
         AppError::Validation(vec![FieldError::new(field, issue.code(), issue.message())])
     })

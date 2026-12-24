@@ -9,8 +9,11 @@ mod routes;
 mod service;
 mod slug;
 
-pub use context::{Membership, TenantContext, TenantTx, UserTx};
+pub use context::{
+    InvitationDetails, Membership, OpenInvitation, TenantContext, TenantTx, TokenTx, UserTx,
+};
 pub use dto::TenantSummary;
+pub(crate) use repo::insert_membership;
 pub use role::{Permission, Role};
 pub use routes::router;
 pub use service::of_person;

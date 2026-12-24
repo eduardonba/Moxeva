@@ -42,7 +42,7 @@ fn toda_rota_v1_declara_o_acesso() {
         .into_iter()
         .filter(|(_, path, _)| path.starts_with("/v1/"))
         .collect();
-    assert!(v1.len() >= 16, "{}", v1.len());
+    assert!(v1.len() >= 28, "{}", v1.len());
     for (method, path, access) in v1 {
         let access = access.unwrap_or_default();
         let inside_tenant = access == "member" || MATRIX[0].1.contains(&access.as_str());

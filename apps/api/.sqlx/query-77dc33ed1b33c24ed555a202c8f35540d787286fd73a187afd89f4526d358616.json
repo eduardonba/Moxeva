@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenant_invitations SET accepted_at = now()\n         WHERE tenant_id = $1 AND id = $2\n           AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "77dc33ed1b33c24ed555a202c8f35540d787286fd73a187afd89f4526d358616"
+}

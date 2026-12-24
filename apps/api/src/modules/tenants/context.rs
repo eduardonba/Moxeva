@@ -7,7 +7,7 @@ use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use super::role::{Permission, Role};
-use crate::shared::error::AppError;
+use crate::shared::{error::AppError, token::Token};
 
 /// Empresa e pessoa de um vínculo já conferido. É o que abre um [`TenantTx`].
 ///
@@ -156,22 +156,124 @@ impl TenantTx {
     }
 }
 
+/// Convite que ninguém aceitou nem cancelou: o que basta para decidir o que fazer com ele.
+#[derive(Clone, Debug)]
+pub struct OpenInvitation {
+    pub id: Uuid,
+    pub email: String,
+    pub role: Role,
+}
+
+/// O que se conta do convite a quem abriu o link.
+#[derive(Debug)]
+pub struct InvitationDetails {
+    pub tenant: String,
+    pub invited_by: String,
+    pub role: Role,
+    pub email: String,
+}
+
+/// Transação de quem tem o link de um convite: só lê o próprio convite.
+pub struct TokenTx {
+    tx: Transaction<'static, Postgres>,
+    invitation: OpenInvitation,
+    tenant_id: Uuid,
+    invited_by: Uuid,
+}
+
+impl TokenTx {
+    /// Vazio se o convite não existe, foi usado, venceu ou foi cancelado.
+    pub async fn begin(db: &PgPool, token: &Token) -> Result<Option<Self>, AppError> {
+        let hash = token.hash();
+        let mut tx = db.begin().await?;
+        switch(&mut tx, Scope::Link(hash)).await?;
+        let found = sqlx::query!(
+            r#"SELECT id, tenant_id, email::text AS "email!", role_key, invited_by
+               FROM tenant_invitations
+               WHERE token_hash = $1
+                 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()"#,
+            hash.as_slice(),
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(row) = found else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            tx,
+            invitation: OpenInvitation {
+                id: row.id,
+                email: row.email,
+                role: Role::from_catalog(&row.role_key)?,
+            },
+            tenant_id: row.tenant_id,
+            invited_by: row.invited_by,
+        }))
+    }
+
+    pub fn invitation(&self) -> &OpenInvitation {
+        &self.invitation
+    }
+
+    pub fn conn(&mut self) -> &mut PgConnection {
+        &mut self.tx
+    }
+
+    /// Os nomes ficam na empresa, então passa para dentro dela. Lê só os dois e termina.
+    pub async fn describe(mut self) -> Result<InvitationDetails, AppError> {
+        switch(&mut self.tx, Scope::Tenant(self.tenant_id)).await?;
+        let names = sqlx::query!(
+            "SELECT t.name AS tenant, u.name AS invited_by
+             FROM tenants t CROSS JOIN users u
+             WHERE t.id = $1 AND u.id = $2",
+            self.tenant_id,
+            self.invited_by,
+        )
+        .fetch_one(&mut *self.tx)
+        .await?;
+        self.tx.commit().await?;
+        Ok(InvitationDetails {
+            tenant: names.tenant,
+            invited_by: names.invited_by,
+            role: self.invitation.role,
+            email: self.invitation.email,
+        })
+    }
+
+    /// Passa para dentro da empresa do convite em nome de quem o aceita, na mesma transação.
+    pub async fn enter(mut self, user_id: Uuid) -> Result<TenantTx, AppError> {
+        switch(&mut self.tx, Scope::Tenant(self.tenant_id)).await?;
+        Ok(TenantTx {
+            tx: self.tx,
+            context: TenantContext {
+                tenant_id: self.tenant_id,
+                user_id,
+            },
+        })
+    }
+}
+
 enum Scope {
     Person(Uuid),
     Tenant(Uuid),
+    Link([u8; 32]),
 }
 
-/// As duas variáveis mudam juntas: definir uma sempre apaga a outra. Valem só na transação.
+/// As três variáveis mudam juntas: definir uma sempre apaga as outras. Valem só na transação.
 async fn switch(conn: &mut PgConnection, scope: Scope) -> Result<(), AppError> {
-    let (tenant, person) = match scope {
-        Scope::Person(id) => (String::new(), id.to_string()),
-        Scope::Tenant(id) => (id.to_string(), String::new()),
-    };
+    let (mut tenant, mut person, mut link) = (String::new(), String::new(), Vec::new());
+    match scope {
+        Scope::Person(id) => person = id.to_string(),
+        Scope::Tenant(id) => tenant = id.to_string(),
+        Scope::Link(hash) => link = hash.to_vec(),
+    }
     sqlx::query!(
         "SELECT set_config('app.tenant_id', $1, true) AS tenant,
-                set_config('app.user_id', $2, true) AS person",
+                set_config('app.user_id', $2, true) AS person,
+                set_config('app.token_hash', encode($3::bytea, 'hex'), true) AS link",
         tenant,
         person,
+        link,
     )
     .fetch_one(conn)
     .await?;

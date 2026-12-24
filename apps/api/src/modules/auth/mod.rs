@@ -8,4 +8,6 @@ mod routes;
 pub mod service;
 pub mod session;
 
+pub use dto::TokenRequest;
+pub use repo::{find_account, insert_account};
 pub use routes::router;
