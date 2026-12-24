@@ -44,6 +44,12 @@ impl Access for TenantUpdate {
     const PERMISSION: Option<Permission> = Some(Permission::TenantUpdate);
 }
 
+pub struct MembersRead;
+
+impl Access for MembersRead {
+    const PERMISSION: Option<Permission> = Some(Permission::MembersRead);
+}
+
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
 pub struct Authorized<A> {
     pub session: CurrentSession,

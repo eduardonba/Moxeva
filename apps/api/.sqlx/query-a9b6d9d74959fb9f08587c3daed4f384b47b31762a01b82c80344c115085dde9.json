@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ARRAY(SELECT permission_key FROM role_permissions\n                        WHERE role_key = m.role_key) AS \"granted!\",\n                  ARRAY(SELECT r.key FROM roles r\n                        WHERE NOT EXISTS (\n                          SELECT permission_key FROM role_permissions WHERE role_key = r.key\n                          EXCEPT\n                          SELECT permission_key FROM role_permissions WHERE role_key = m.role_key\n                        )) AS \"within!\"\n           FROM tenant_memberships m\n           WHERE m.tenant_id = $1 AND m.user_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "granted!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "within!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "a9b6d9d74959fb9f08587c3daed4f384b47b31762a01b82c80344c115085dde9"
+}

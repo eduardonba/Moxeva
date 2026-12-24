@@ -1,0 +1,75 @@
+//! Páginas numeradas, no mesmo formato em toda lista da API.
+
+use axum::{
+    extract::{FromRequestParts, Query},
+    http::request::Parts,
+};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+
+use super::error::{AppError, FieldError};
+
+pub const PAGE_SIZE: i64 = 25;
+
+/// Página pedida em `?page=`.
+#[derive(Clone, Copy, Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct PageQuery {
+    /// Começa em 1. Além da última, a resposta traz a última.
+    #[param(minimum = 1)]
+    page: Option<i64>,
+}
+
+impl PageQuery {
+    /// A página que será mostrada. Remover a última pessoa de uma página não pode deixar a
+    /// seguinte vazia.
+    pub fn within(self, total: i64) -> i64 {
+        let last = (total + PAGE_SIZE - 1) / PAGE_SIZE;
+        self.page.unwrap_or(1).min(last.max(1))
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for PageQuery {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let found = Query::<Self>::from_request_parts(parts, state).await;
+        found
+            .ok()
+            .map(|Query(query)| query)
+            .filter(|query| query.page.is_none_or(|page| page >= 1))
+            .ok_or_else(|| {
+                AppError::Validation(vec![FieldError::new(
+                    "page",
+                    "invalid_page",
+                    "Informe um número de página a partir de 1.",
+                )])
+            })
+    }
+}
+
+/// Uma página da lista.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Page<T> {
+    pub items: Vec<T>,
+    pub page: i64,
+    pub page_size: i64,
+    /// Itens em todas as páginas.
+    pub total: i64,
+}
+
+impl<T> Page<T> {
+    pub fn new(items: Vec<T>, page: i64, total: i64) -> Self {
+        Self {
+            items,
+            page,
+            page_size: PAGE_SIZE,
+            total,
+        }
+    }
+}
+
+/// Quantas linhas pular para chegar à página.
+pub const fn offset(page: i64) -> i64 {
+    (page - 1) * PAGE_SIZE
+}

@@ -6,6 +6,7 @@ pub mod error;
 pub mod mail;
 pub mod middleware;
 pub mod origin;
+pub mod pagination;
 pub mod rate_limit;
 pub mod request;
 pub mod secret;

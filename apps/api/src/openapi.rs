@@ -14,7 +14,8 @@ use crate::{app::AppState, modules};
         (name = "health", description = "Verificações de saúde"),
         (name = "auth", description = "Cadastro, entrada, saída e recuperação de senha"),
         (name = "me", description = "Conta e dispositivos da pessoa conectada"),
-        (name = "tenants", description = "Empresas de que a pessoa participa")
+        (name = "tenants", description = "Empresas de que a pessoa participa"),
+        (name = "members", description = "Pessoas da empresa e as funções delas")
     )
 )]
 pub struct ApiDoc;
@@ -26,6 +27,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .merge(modules::auth::router())
         .merge(modules::users::router())
         .merge(modules::tenants::router())
+        .merge(modules::members::router())
 }
 
 /// Especificação OpenAPI completa, sem precisar de banco nem de estado.

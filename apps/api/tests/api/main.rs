@@ -9,6 +9,7 @@ mod db_pool;
 mod http;
 mod identity_schema;
 mod login;
+mod members;
 mod migrations;
 mod password;
 mod sessions;

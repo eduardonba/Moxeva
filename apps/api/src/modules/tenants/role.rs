@@ -33,7 +33,7 @@ impl Role {
     }
 
     /// Para uma chave lida do banco, onde só cabem as do catálogo.
-    pub(super) fn from_catalog(key: &str) -> Result<Self, AppError> {
+    pub(crate) fn from_catalog(key: &str) -> Result<Self, AppError> {
         Self::parse(key).ok_or(AppError::Internal("função desconhecida no banco"))
     }
 }
