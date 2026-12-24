@@ -1,8 +1,14 @@
 import type { Cookies } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
-import { loadSession } from './session.js';
+import { homeAfterSignIn, loadSession } from './session.js';
 
-const ME = { id: '0190a5b0-0000-7000-8000-000000000000', name: 'Ana', email: 'ana@x.com' };
+const ME = {
+	id: '0190a5b0-0000-7000-8000-000000000000',
+	name: 'Ana',
+	email: 'ana@x.com',
+	tenants: [{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' }],
+	last_tenant: null
+};
 
 function setup(token: string | undefined, respond: () => Promise<Response>) {
 	const cookies = { get: () => token, delete: vi.fn() };
@@ -13,7 +19,7 @@ function setup(token: string | undefined, respond: () => Promise<Response>) {
 		request: new Request('https://app.exemplo/conta'),
 		url: new URL('https://app.exemplo/conta')
 	};
-	return { cookies, fetchFn, result: loadSession(event, fetchFn) };
+	return { cookies, event, fetchFn, result: loadSession(event, fetchFn) };
 }
 
 const TOKEN = 'a1'.repeat(32);
@@ -51,5 +57,21 @@ describe('loadSession', () => {
 			expect(await result).toEqual({ kind: 'unavailable' });
 			expect(cookies.delete).not.toHaveBeenCalled();
 		}
+	});
+});
+
+describe('homeAfterSignIn', () => {
+	const destination = (respond: () => Promise<Response>) => {
+		const { event, fetchFn } = setup(TOKEN, respond);
+		return homeAfterSignIn(event, fetchFn);
+	};
+
+	it('leva para a empresa da pessoa', async () => {
+		expect(await destination(() => Promise.resolve(Response.json(ME)))).toBe('/t/atelie-lume');
+	});
+
+	it('leva para a lista se a API falhar logo depois de entrar', async () => {
+		const failed = () => Promise.resolve(Response.json({}, { status: 503 }));
+		expect(await destination(failed)).toBe('/empresas');
 	});
 });

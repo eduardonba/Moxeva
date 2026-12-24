@@ -6,6 +6,7 @@ import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import { relaySessionCookie } from '#lib/server/auth/cookie.js';
+import { homeAfterSignIn } from '#lib/server/auth/session.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -36,6 +37,6 @@ export const actions: Actions = {
 		});
 		if (!result.response.ok) return applyProblem(event, form, result);
 		relaySessionCookie(event.cookies, result.response);
-		redirect(303, '/conta');
+		redirect(303, await homeAfterSignIn(event));
 	}
 };

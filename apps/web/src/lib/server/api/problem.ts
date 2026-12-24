@@ -1,6 +1,6 @@
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import { UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
+import { FORBIDDEN_MESSAGE, UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
 
 export type Problem = components['schemas']['Problem'];
 
@@ -43,6 +43,16 @@ export function readProblem(
 	if (response.status === 401 && problem?.type === 'invalid-credentials') {
 		return { status: 401, fields: {}, message: 'E-mail ou senha incorretos.' };
 	}
+	if (response.status === 403 && problem?.type === 'forbidden') {
+		return { status: 403, fields: {}, message: FORBIDDEN_MESSAGE };
+	}
+	if (response.status === 409 && problem?.type === 'tenant-limit') {
+		return {
+			status: 409,
+			fields: {},
+			message: 'Você já é Dono de 5 empresas, o máximo por enquanto.'
+		};
+	}
 	return { status: 503, fields: {}, message: UNAVAILABLE_MESSAGE };
 }
 
@@ -51,7 +61,13 @@ export function failLoad(
 	event: Pick<RequestEvent, 'url'>,
 	result: { response: Response; error?: unknown }
 ): never {
-	readProblem(event, result.response, result.error as Problem | undefined);
+	const problem = result.error as Problem | undefined;
+	// A API responde o mesmo para o que não existe e para o que é de outra empresa.
+	if (result.response.status === 404 && problem?.type === 'not-found') {
+		error(404, 'Página não encontrada');
+	}
+	const { status, message } = readProblem(event, result.response, problem);
+	if (status === 403) error(403, message);
 	error(503, UNAVAILABLE_MESSAGE);
 }
 

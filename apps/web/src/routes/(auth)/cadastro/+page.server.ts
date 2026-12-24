@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
+import { homePath } from '#lib/features/tenants/home.js';
 import { emailSchema } from '#lib/schemas/auth.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
@@ -8,7 +9,7 @@ import type { FormMessage } from '#lib/utils/api-form.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	if (locals.session.kind === 'active') redirect(303, '/conta');
+	if (locals.session.kind === 'active') redirect(303, homePath(locals.session.me));
 	return { form: await superValidate<{ email: string }, FormMessage>(zod4(emailSchema)) };
 };
 

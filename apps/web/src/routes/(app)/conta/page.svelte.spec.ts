@@ -7,7 +7,13 @@ import { nameSchema } from '#lib/schemas/auth.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import Page from './+page.svelte';
 
-const me = { id: '01a29fd5-236a-75ed-9575-d0b687496ed2', name: 'Ana', email: 'ana@exemplo.com' };
+const me = {
+	id: '01a29fd5-236a-75ed-9575-d0b687496ed2',
+	name: 'Ana',
+	email: 'ana@exemplo.com',
+	tenants: [],
+	last_tenant: null
+};
 
 const renderPage = () =>
 	render(Page, {

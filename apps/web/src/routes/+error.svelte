@@ -7,6 +7,12 @@
 	import { pageTitle } from '#lib/config/brand.js';
 
 	const content = $derived.by(() => {
+		if (page.status === 403) {
+			return {
+				title: 'Você não tem acesso a esta página',
+				detail: 'Sua função nesta empresa não inclui esta página. Peça acesso a quem é Dono.'
+			};
+		}
 		if (page.status === 404) {
 			return {
 				title: 'Página não encontrada',
@@ -24,6 +30,8 @@
 			detail: 'Não foi possível abrir esta página. Tente de novo em alguns instantes.'
 		};
 	});
+	// Tentar de novo só ajuda quando o problema pode passar sozinho.
+	const canRetry = $derived(page.status !== 403 && page.status !== 404);
 </script>
 
 <svelte:head>
@@ -37,7 +45,7 @@
 		<p class="text-sm text-fg-muted">{content.detail}</p>
 	</div>
 	<div class="flex flex-wrap gap-3">
-		{#if page.status !== 404}
+		{#if canRetry}
 			<!-- Recarrega o mesmo endereço; funciona sem JavaScript. -->
 			<Button href={page.url.pathname + page.url.search} variant="primary" data-sveltekit-reload>
 				Tentar de novo

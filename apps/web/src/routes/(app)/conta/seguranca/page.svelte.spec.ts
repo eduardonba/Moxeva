@@ -12,7 +12,13 @@ const NOW = '2026-12-22T15:00:00Z';
 function renderPage(result?: { sessionsError: string }) {
 	return render(Page, {
 		data: {
-			me: { id: '01a29fd5-236a-75ed-9575-d0b687496ed2', name: 'Ana', email: 'ana@exemplo.com' },
+			me: {
+				id: '01a29fd5-236a-75ed-9575-d0b687496ed2',
+				name: 'Ana',
+				email: 'ana@exemplo.com',
+				tenants: [],
+				last_tenant: null
+			},
 			form: defaults<{ current_password: string; new_password: string }, FormMessage>(
 				zod4(changePasswordSchema)
 			),

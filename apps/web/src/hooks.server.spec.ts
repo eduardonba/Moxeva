@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handle } from './hooks.server.js';
 
 const TOKEN = 'a1'.repeat(32);
-const ME = { id: '0190a5b0-0000-7000-8000-000000000000', name: 'Ana', email: 'ana@x.com' };
+const ME = {
+	id: '0190a5b0-0000-7000-8000-000000000000',
+	name: 'Ana',
+	email: 'ana@x.com',
+	tenants: [{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' }],
+	last_tenant: null
+};
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -3,8 +3,8 @@ import { safeRedirect } from './redirect.js';
 
 describe('safeRedirect', () => {
 	it('aceita caminhos deste site', () => {
-		expect(safeRedirect('/conta?a=1#b')).toBe('/conta?a=1#b');
-		expect(safeRedirect('/')).toBe('/');
+		expect(safeRedirect('/conta?a=1#b', '/inicio')).toBe('/conta?a=1#b');
+		expect(safeRedirect('/', '/inicio')).toBe('/');
 	});
 
 	it.each([
@@ -22,6 +22,6 @@ describe('safeRedirect', () => {
 		null,
 		undefined
 	])('recusa %j', (raw) => {
-		expect(safeRedirect(raw)).toBe('/conta');
+		expect(safeRedirect(raw, '/inicio')).toBe('/inicio');
 	});
 });

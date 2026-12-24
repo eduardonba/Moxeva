@@ -43,6 +43,13 @@ describe('readProblem', () => {
 		expect(result).toEqual({ status: 401, fields: {}, message: 'E-mail ou senha incorretos.' });
 	});
 
+	it.each([
+		[403, 'forbidden', 'Sua função nesta empresa não permite fazer isso.'],
+		[409, 'tenant-limit', 'Você já é Dono de 5 empresas, o máximo por enquanto.']
+	])('%i %s explica o motivo', (status, type, message) => {
+		expect(read(status, { type })).toEqual({ status, fields: {}, message });
+	});
+
 	it('sessão encerrada manda entrar e voltar para a página, sem repetir a action', () => {
 		try {
 			read(401, { type: 'unauthenticated' });
@@ -63,12 +70,19 @@ describe('readProblem', () => {
 });
 
 describe('failLoad', () => {
-	it('vira a página de erro 503, sem mandar entrar de novo', () => {
+	it.each([
+		['empresa inexistente ou alheia', 404, 'not-found', 404],
+		['função sem permissão', 403, 'forbidden', 403],
+		['API fora do ar', 502, undefined, 503],
+		['origem recusada, que é defeito nosso', 403, 'origin-mismatch', 503],
+		['resposta que não é da API', 404, undefined, 503]
+	])('%s: página de erro com o status certo', (_, status, type, expected) => {
+		const error = type && { type, title: '', status };
 		try {
-			failLoad({ url }, { response: new Response(null, { status: 502 }) });
+			failLoad({ url }, { response: new Response(null, { status }), error });
 			expect.unreachable();
 		} catch (cause) {
-			expect(isHttpError(cause, 503)).toBe(true);
+			expect(isHttpError(cause, expected)).toBe(true);
 		}
 	});
 });
