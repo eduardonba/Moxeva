@@ -3,7 +3,7 @@
 > Referências: OWASP Top 10:2025, OWASP ASVS 5.0.0 (nível 2 como alvo), OWASP API Security Top 10:2023 e OWASP Cheat Sheet Series.
 > Este documento descreve controles implementados e planejados. **Não é uma declaração de conformidade**: nenhuma avaliação formal foi feita.
 
-Última revisão: 2026-12-22 (Etapa 4, bloco 1: contas e sessões).
+Última revisão: 2026-12-24 (Etapa 4, bloco 2: empresas e isolamento).
 
 ## 1. Visão geral e limites de confiança
 
@@ -68,6 +68,20 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 
 **Limitação conhecida:** os contadores de tentativas ficam na memória de um processo. Zeram quando a API reinicia e não são compartilhados entre réplicas. Vale para uma instância; com mais de uma, os contadores precisam ir para o banco ou para um Redis.
 
+### Empresas e permissões (Etapa 4, bloco 2)
+| Controle | Onde | Verificação |
+|---|---|---|
+| RLS com `ENABLE` e `FORCE` em `tenants`, `tenant_memberships` e `audit_logs`; tabela nova com `tenant_id` e sem caso de isolamento reprova o teste | migration `tenants` | `tenant_isolation.rs`, `identity_schema.rs` |
+| Cada transação age em nome de uma empresa ou de uma pessoa, nunca das duas: abrir um contexto apaga o outro (ADR-0018) | `modules/tenants/context.rs` | `tenant_context.rs` |
+| Só se entra numa empresa com um vínculo já conferido: `TenantContext` tem campos privados, e montá-lo fora do módulo não compila | `modules/tenants/context.rs` | exemplo `compile_fail` |
+| A permissão exigida faz parte do tipo da rota (`Authorized<A>`) e é lida do banco a cada requisição; mudança de função ou perda do vínculo vale na seguinte | `modules/tenants/access.rs` | `access.rs` (toda rota × 4 funções), `tenants.rs` |
+| Empresa inexistente e empresa alheia têm a mesma resposta (404); 403 só para quem participa | `modules/tenants/access.rs` | `access.rs`, `tenants.rs`, `tenants.e2e.ts` |
+| Recusa por falta de permissão auditada, no máximo uma vez por minuto por pessoa, empresa e permissão; quem não participa não escreve na trilha | `modules/tenants/access.rs` | `tenants.rs` |
+| Token da sessão trocado ao criar uma empresa; o anterior para de valer | `modules/auth/session.rs` | `tenant_create.rs`, `tests/logs.rs` |
+| Até 5 empresas por Dono, contadas com a linha da pessoa presa | `modules/tenants/service.rs`, `repo.rs` | `tenant_create.rs` |
+| `app_user` só altera o nome da empresa e ainda não altera nem apaga vínculos (privilégios do banco) | migration `tenants` | `tenant_isolation.rs` |
+| Endereço malformado (`/t/..%2Fme`) vira 404 no site, sem chamar a API | `src/params.ts` | `params.spec.ts` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|
@@ -100,8 +114,7 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 
 | Etapa | Controle |
 |---|---|
-| 4, blocos 2 e 3 — Autorização | RBAC por empresa; permissões resolvidas por requisição; regras anti-escalonamento |
-| 4, bloco 2 — Multi-tenancy | Tabelas de tenant com `ENABLE` + `FORCE ROW LEVEL SECURITY`; `TenantTx` obrigatório nos repositórios; teste que falha se alguma tabela com `tenant_id` estiver sem RLS; 404 uniforme (ADR-0008) |
+| 4, bloco 3 — Membros | Regras contra escalonamento (ninguém muda a própria função nem concede o que não tem; a empresa nunca fica sem Dono); convites de uso único ligados ao e-mail |
 | 5 — Propostas públicas | Token de 256 bits com hash no banco, expiração, revogação, rate limit, `noindex`, resposta idêntica para inválido/expirado/revogado |
 | 5 — PDF | Autorização antes de gerar; Typst sem acesso a rede ou arquivos; semáforo e timeout (ADR-0007) |
 | 6 — Auditoria | Tela de consulta e política de retenção |

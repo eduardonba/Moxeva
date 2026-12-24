@@ -2,8 +2,9 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 4 em andamento: bloco 1 (contas e sessões) concluído localmente; próximo: bloco 2 (empresas e isolamento).
+> **Status:** em construção. Etapa 4 em andamento: blocos 1 (contas e sessões) e 2 (empresas e isolamento) concluídos localmente; próximo: bloco 3 (membros e convites).
 >
+> - Etapa 4, bloco 2: criar empresas, alternar entre elas e renomeá-las; isolamento por Row Level Security no PostgreSQL, testado direto no banco; funções e permissões conferidas a cada requisição, com o acesso exigido no tipo de cada rota da API; testes que percorrem todas as rotas com cada função.
 > - Etapa 4, bloco 1: cadastro com confirmação de e-mail, login, recuperação e troca de senha, dispositivos conectados; Argon2id, sessões opacas no PostgreSQL, limites de tentativas e auditoria só com inserção; telas que funcionam sem JavaScript; testes de ponta a ponta com navegador, API e banco reais.
 > - Etapa 3: tokens de cor, tipografia, espaço e movimento com contraste testado (WCAG AA) nos temas claro e escuro; tema escolhido por cookie, sem piscar; componentes no padrão shadcn-svelte sobre bits-ui; estrutura da área logada responsiva; gráfico carregado sob demanda; catálogo `/dev/ui`; testes de acessibilidade (axe), CSP e largura de tela.
 > - Etapa 2: API Rust/Axum com health checks, erros padronizados e headers de segurança; PostgreSQL com roles separadas e primeira migration; SvelteKit 3 consumindo a API por um BFF com cliente tipado gerado do OpenAPI; CI, workflows de segurança e Dependabot; Dockerfiles e Compose; documentos de segurança.
@@ -23,6 +24,7 @@ Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas
 - [Relatório de planejamento (Etapa 1)](docs/planning/etapa-1-relatorio-de-planejamento.md)
 - [Decisões arquiteturais (ADRs)](docs/decisions/README.md)
 - [Configurar o ambiente de desenvolvimento](docs/setup/ambiente-de-desenvolvimento.md)
+- [Modelo de dados e isolamento entre empresas](docs/architecture/modelo-de-dados.md)
 - [Segurança: arquitetura, ameaças, checklist e resultados](docs/security/security-architecture.md)
 - [Contrato da API (OpenAPI)](docs/api/openapi.json)
 

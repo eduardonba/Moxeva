@@ -2,6 +2,60 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-24 — Etapa 4, bloco 2 (empresas e isolamento), ambiente local Windows
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Banco — isolamento | Direto no banco, como `app_user`: no contexto de uma empresa não se lê, altera, apaga nem insere nada de outra; sem contexto, nada aparece. Tabela nova com `tenant_id` e sem caso de teste reprova | `tenant_isolation.rs`, `identity_schema.rs` | Passou |
+| Banco — privilégios | A aplicação só altera o nome da empresa, e não altera nem apaga vínculos | `tenant_isolation.rs` | Passou |
+| API — contexto | Contexto de pessoa e de empresa nunca ficam abertos juntos, nem sobram para a requisição seguinte na mesma conexão | `tenant_context.rs`, `migrations.rs` | Passou |
+| API — autorização | Toda rota chamada sem sessão (401), por quem não participa (404) e com cada uma das 4 funções; mudança de função e perda do vínculo valem na requisição seguinte | `access.rs`, `tenants.rs` | Passou |
+| API — enumeração | Empresa alheia, inexistente e endereço malformado têm a mesma resposta | `tenants.rs` | Passou |
+| API — corpo | `tenant_id` e função enviados pelo cliente são recusados | `tenant_create.rs`, `tenants.rs` | Passou |
+| API — concorrência | Pedidos simultâneos não passam de 5 empresas por Dono | `tenant_create.rs` | Passou |
+| API — auditoria | Criação, renomeação e recusa por permissão ficam na trilha da empresa certa; quem não participa não escreve nela | `tenant_create.rs`, `tenants.rs` | Passou |
+| Web — endereço | `/t/..%2Fme` e outros formatos inválidos viram 404 no site, sem chamar a API | `params.spec.ts` | Passou |
+| Web — permissão | Sem permissão, abrir as configurações pelo endereço ou enviar o formulário dá 403 | `page.server.spec.ts`, `tenants.rs` | Passou |
+| Empresas de ponta a ponta | 8 cenários novos, com navegador, site compilado, API e banco reais: primeira empresa, duas abas em empresas diferentes, criar numa aba sem desconectar a outra, empresa alheia, troca pelo teclado, uso sem JavaScript, links que não abrem outra empresa ao passar o mouse, e acessibilidade nos dois temas com nome de 80 letras | Playwright, `tests/accounts` | Passou |
+| Testes dos testes | 30 proteções quebradas de propósito, uma por vez: 17 no código da API, 10 no banco e 3 no site. 28 foram percebidas de primeira. As duas que escaparam (banco aceitando mudar vínculos; menu de empresas carregando ao passar o mouse) ganharam um teste ou uma correção no teste, e agora são percebidas | Scripts temporários | Passou após as correções |
+| Suítes | 171 testes da API, 407 do Vitest (277 de servidor, 130 de componentes), 24 cenários de contas e empresas e 17 E2E sem a API; Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+
+**Consultas por visita.** Abrir uma empresa (`GET /v1/t/{slug}`) faz 2 consultas até conferir a permissão, sem contar a abertura da transação: uma para a sessão e outra para a empresa, a função e as permissões. Depois disso, uma terceira guarda a última empresa aberta, e só grava se ela mudou.
+
+**Índices.** Com 3.000 empresas e 300 pessoas, cada uma em 20 empresas, a consulta do vínculo usa o índice por pessoa (`tenant_memberships_user_idx`) e leva 0,4 ms; a lista de empresas da pessoa leva 0,5 ms. São tempos do banco, com os dados já em memória.
+
+**JavaScript inicial (gzip)**
+
+| Rota | Arquivos JS | JS inicial (gzip) | Bloco 1 |
+|---|---:|---:|---:|
+| `/` | 22 | 64,3 KB | 63,5 KB |
+| `/entrar` | 32 | 97,1 KB | 96,1 KB |
+| `/cadastro` | 32 | 93,4 KB | 92,4 KB |
+| `/recuperar-senha` | 32 | 93,4 KB | 92,5 KB |
+| `/conta` | 39 | 129,0 KB | 125,9 KB |
+| `/conta/seguranca` | 43 | 141,0 KB | 137,9 KB |
+| `/empresas` | 35 | 107,6 KB | — |
+| `/empresas/nova` | 39 | 128,5 KB | — |
+| `/t/[slug]` | 40 | 128,7 KB | — |
+| `/t/[slug]/configuracoes` | 44 | 151,1 KB | — |
+
+As páginas públicas continuam abaixo de 100 KB, mas `/entrar` está a 3 KB do limite. As páginas atrás do login passam dele, e o limite não vale para elas.
+
+### Achados
+
+O primeiro apareceu na conferência antes da revisão, o segundo, nas quebras de propósito, e os outros, na revisão independente, que não encontrou problema crítico nem forma de alcançar dados de outra empresa. Todos foram corrigidos.
+
+1. **Passar o mouse sobre outra empresa a registrava como a última aberta.** O site carrega a página ao passar o mouse, e abrir uma empresa grava a última usada. Os links de empresa agora só carregam no clique.
+2. **Nenhum teste percebia o banco aceitando mudar vínculos.** Ganhou um, `vinculo_nao_muda_nem_some`.
+3. **Uma aba aberta não ficava sabendo de empresas criadas ou renomeadas em outra**, nem de outra pessoa ter entrado no mesmo navegador. Os dados da pessoa agora são relidos a cada página.
+4. **A última empresa aberta dependia de uma barreira só.** Com a regra do banco afrouxada de propósito, `/v1/me` mostrava o endereço de uma empresa que a pessoa já tinha deixado. Agora a consulta também confere o vínculo.
+5. **Salvar depois de perder o acesso dizia "tente de novo".** Agora diz que não há mais acesso.
+6. **Nomes com acento ficariam fora de ordem na imagem do Docker.** A ordem do português passou para a consulta.
+
+### Ainda não executado
+
+Igual ao bloco 1: as ferramentas do CI (`cargo audit`, `cargo-deny`, Gitleaks, Semgrep, CodeQL e Trivy) nunca rodaram, porque ainda não há repositório no GitHub, e o Docker não foi testado.
+
 ## 2026-12-23 — Etapa 4, bloco 1 (contas e sessões), ambiente local Windows
 
 | Área | Teste | Ferramenta | Resultado |

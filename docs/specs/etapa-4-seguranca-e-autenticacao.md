@@ -342,10 +342,10 @@ Tabelas de identidade e auditoria, senhas, sessões, limites, e-mails, telas pú
 Tabelas de empresa, RLS, funções e permissões, criação e troca de empresa, área logada real.
 
 **Pronto quando**
-- [ ] Um teste percorre o banco e falha se uma tabela com `tenant_id` não tiver RLS `ENABLE` e `FORCE`, ou se uma tabela acessível à aplicação sem RLS não estiver numa lista explícita
-- [ ] Testes **direto no banco**, como `app_user`, provam que o contexto da empresa A não lê, altera nem insere dados da B, e que sem contexto nada aparece
-- [ ] Um teste percorre todas as rotas da API e falha se alguma não declarar o acesso; as declaradas são chamadas sem sessão (401), por quem não é da empresa (404) e sem permissão (403)
-- [ ] Duas abas em empresas diferentes gravam cada uma na sua
+- [x] Um teste percorre o banco e falha se uma tabela com `tenant_id` não tiver RLS `ENABLE` e `FORCE`, ou se uma tabela acessível à aplicação sem RLS não estiver numa lista explícita (`identity_schema.rs`, `tenant_isolation.rs`)
+- [x] Testes **direto no banco**, como `app_user`, provam que o contexto da empresa A não lê, altera nem insere dados da B, e que sem contexto nada aparece (`tenant_isolation.rs`)
+- [x] Um teste percorre todas as rotas da API e falha se alguma não declarar o acesso; as declaradas são chamadas sem sessão (401), por quem não é da empresa (404) e sem permissão (403) (`access.rs`)
+- [x] Duas abas em empresas diferentes gravam cada uma na sua (`tenants.rs`, `tests/accounts/tenants.e2e.ts`)
 
 ### Bloco 3 — Membros e convites
 Convites, mudança de função, remoção, saída, e uma conta de demonstração.

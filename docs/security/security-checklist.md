@@ -62,14 +62,23 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Auditoria só com inserção e IP como HMAC — `identity_schema.rs`, `signup.rs`
 - [x] Senha recusada não volta para o navegador — `form.spec.ts`, `accounts.e2e.ts`
 - [x] Redirecionamento após o login só para dentro do site — `redirect.spec.ts`, `accounts.e2e.ts`
-- [ ] Token novo ao criar empresa ou aceitar convite; perda de acesso de quem é removido — blocos 2 e 3
+- [x] Token novo ao criar empresa — `tenant_create.rs`
+- [ ] Token novo ao aceitar convite; perda de acesso de quem é removido — bloco 3
 
 ### Multi-tenancy e permissões (Etapa 4, blocos 2 e 3)
 - [x] Tabela sem RLS reprova o teste, salvo exceção registrada com motivo — `identity_schema.rs`
-- [ ] RLS com ENABLE e FORCE em toda tabela com `tenant_id`
-- [ ] `TenantTx` obrigatório nos repositórios de tenant
-- [ ] Anti-escalonamento: sem autoalteração de role, sem conceder o que não tem, último owner protegido
-- [ ] Permissão por empresa no inventário de rotas (BFLA)
+- [x] RLS com ENABLE e FORCE em toda tabela com `tenant_id` — `identity_schema.rs`, `tenant_isolation.rs`
+- [x] Direto no banco, como `app_user`: uma empresa não lê, altera, apaga nem insere em outra, e sem contexto nada aparece — `tenant_isolation.rs`
+- [x] `TenantTx` obrigatório nas consultas de empresa, e só se abre com um vínculo conferido — `context.rs` (`compile_fail`), `tenant_context.rs`
+- [x] Permissão por empresa no inventário de rotas (BFLA): toda rota × 4 funções — `access.rs`
+- [x] Empresa alheia responde igual à inexistente (404) — `tenants.rs`, `tenants.e2e.ts`
+- [x] Mudança de função e perda do vínculo valem na requisição seguinte — `tenants.rs`
+- [x] `tenant_id` e `role` recusados no corpo; identificador interno fora das respostas — `tenant_create.rs`, `tenants.rs`
+- [x] Criação, renomeação e recusa por permissão auditadas na empresa certa — `tenant_create.rs`, `tenants.rs`
+- [x] Limite de empresas por Dono, também com pedidos simultâneos — `tenant_create.rs`
+- [x] Lista de empresas limitada a 100 — revisão
+- [ ] Anti-escalonamento: sem autoalteração de role, sem conceder o que não tem, último owner protegido — bloco 3
+- [ ] Convites de uso único, ligados ao e-mail — bloco 3
 
 ### Módulos comerciais (Etapa 5)
 - [ ] Clientes, catálogo, orçamentos, propostas: checklist geral completo
