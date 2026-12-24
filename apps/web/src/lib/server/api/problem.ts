@@ -19,6 +19,30 @@ function waitMessage(retryAfter: string | null): string {
 	return `Tentativas demais. Tente de novo em ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`;
 }
 
+/** O que a pessoa lê em cada recusa. Uma resposta que não está aqui é defeito, e não uma recusa. */
+const KNOWN = new Map([
+	['invalid-credentials', { status: 401, message: 'E-mail ou senha incorretos.' }],
+	['forbidden', { status: 403, message: FORBIDDEN_MESSAGE }],
+	['not-found', { status: 404, message: NOT_FOUND_MESSAGE }],
+	[
+		'tenant-limit',
+		{ status: 409, message: 'Você já é Dono de 5 empresas, o máximo por enquanto.' }
+	],
+	// Só acontece com quem sai: para mudar ou remover um Dono é preciso ser outro.
+	[
+		'last-owner',
+		{ status: 409, message: 'Você é o único Dono. Torne outra pessoa Dono antes de sair.' }
+	],
+	[
+		'invitation-limit',
+		{
+			status: 409,
+			message: 'Já há 50 convites em aberto. Cancele algum antes de enviar outro.'
+		}
+	],
+	['invitation-other-email', { status: 409, message: 'Este convite é para outro e-mail.' }]
+]);
+
 /**
  * Traduz um erro da API para o que o formulário mostra. Sessão encerrada não volta: manda a
  * pessoa entrar e depois a devolve para a mesma página.
@@ -40,22 +64,8 @@ export function readProblem(
 	if (response.status === 429) {
 		return { status: 429, fields: {}, message: waitMessage(response.headers.get('retry-after')) };
 	}
-	if (response.status === 401 && problem?.type === 'invalid-credentials') {
-		return { status: 401, fields: {}, message: 'E-mail ou senha incorretos.' };
-	}
-	if (response.status === 403 && problem?.type === 'forbidden') {
-		return { status: 403, fields: {}, message: FORBIDDEN_MESSAGE };
-	}
-	if (response.status === 404 && problem?.type === 'not-found') {
-		return { status: 404, fields: {}, message: NOT_FOUND_MESSAGE };
-	}
-	if (response.status === 409 && problem?.type === 'tenant-limit') {
-		return {
-			status: 409,
-			fields: {},
-			message: 'Você já é Dono de 5 empresas, o máximo por enquanto.'
-		};
-	}
+	const known = KNOWN.get(problem?.type ?? '');
+	if (known && known.status === response.status) return { fields: {}, ...known };
 	return { status: 503, fields: {}, message: UNAVAILABLE_MESSAGE };
 }
 

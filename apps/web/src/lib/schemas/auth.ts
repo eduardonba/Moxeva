@@ -3,20 +3,13 @@
  * valida tudo de novo e ainda recusa senhas comuns. Os nomes dos campos são os da API, para o
  * erro dela cair no campo certo.
  */
-import { chars, nameField } from './text.js';
+import { chars, emailField, nameField } from './text.js';
 import { z } from './zod.js';
 
 const MIN_PASSWORD_CHARS = 12;
 const MAX_PASSWORD_CHARS = 128;
 
-const email = z
-	.string()
-	.check(
-		z.trim(),
-		z.minLength(1, 'Informe seu e-mail.'),
-		z.maxLength(254, 'Informe um e-mail válido.'),
-		z.regex(/^[^\s@]+@[^\s@]+$/, 'Informe um e-mail válido.')
-	);
+const email = emailField('Informe seu e-mail.');
 
 const name = nameField('Informe seu nome.');
 

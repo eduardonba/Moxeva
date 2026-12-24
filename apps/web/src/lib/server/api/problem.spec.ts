@@ -46,7 +46,10 @@ describe('readProblem', () => {
 	it.each([
 		[403, 'forbidden', 'Sua função nesta empresa não permite fazer isso.'],
 		[404, 'not-found', 'Isto não existe mais ou você não tem mais acesso.'],
-		[409, 'tenant-limit', 'Você já é Dono de 5 empresas, o máximo por enquanto.']
+		[409, 'tenant-limit', 'Você já é Dono de 5 empresas, o máximo por enquanto.'],
+		[409, 'last-owner', 'Você é o único Dono. Torne outra pessoa Dono antes de sair.'],
+		[409, 'invitation-limit', 'Já há 50 convites em aberto. Cancele algum antes de enviar outro.'],
+		[409, 'invitation-other-email', 'Este convite é para outro e-mail.']
 	])('%i %s explica o motivo', (status, type, message) => {
 		expect(read(status, { type })).toEqual({ status, fields: {}, message });
 	});
@@ -59,6 +62,12 @@ describe('readProblem', () => {
 			if (!isRedirect(cause)) throw cause;
 			expect([cause.status, cause.location]).toEqual([303, '/entrar?voltar=%2Fconta%2Fseguranca']);
 		}
+	});
+
+	// O tipo vem da API, mas só vale com o status dele.
+	it('um tipo conhecido com outro status vira mensagem geral', () => {
+		expect(read(500, { type: 'last-owner' }).message).toBe(UNAVAILABLE_MESSAGE);
+		expect(read(409, { type: 'constructor' }).message).toBe(UNAVAILABLE_MESSAGE);
 	});
 
 	it.each([500, 502, 503, 504, 400])('%i vira mensagem geral, sem detalhes', (status) => {

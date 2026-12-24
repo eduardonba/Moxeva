@@ -10,3 +10,13 @@ export const nameField = (whenEmpty: string) =>
 		z.minLength(1, whenEmpty),
 		z.refine((value) => chars(value) <= 80, 'Use no máximo 80 caracteres.')
 	);
+
+export const emailField = (whenEmpty: string) =>
+	z
+		.string()
+		.check(
+			z.trim(),
+			z.minLength(1, whenEmpty),
+			z.maxLength(254, 'Informe um e-mail válido.'),
+			z.regex(/^[^\s@]+@[^\s@]+$/, 'Informe um e-mail válido.')
+		);

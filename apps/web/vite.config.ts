@@ -47,6 +47,9 @@ export default defineConfig({
 				extends: './vite.config.ts',
 				test: {
 					name: 'client',
+					// As abas dividem um só navegador, e os cliques de uma esperam pelos das outras: com os
+					// arquivos juntos, um clique levava até 28 s; um por vez, quase sempre menos de 0,5 s.
+					fileParallelism: false,
 					browser: {
 						enabled: true,
 						// Em máquina carregada o Chromium passou de 60s (padrão) e até de 120s para conectar.

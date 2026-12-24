@@ -10,7 +10,9 @@ describe('PasswordInput', () => {
 		const { container } = await render(PasswordInput, { 'aria-label': 'Senha' });
 		const input = container.querySelector('input')!;
 		expect(input.type).toBe('password');
-		await userEvent.fill(input, 'uma frase longa');
+		// O botão chega depois do campo, e o nome dele também tem "senha".
+		await expect.element(page.getByRole('button', { name: 'Mostrar senha' })).toBeVisible();
+		await userEvent.fill(field(), 'uma frase longa');
 
 		await page.getByRole('button', { name: 'Mostrar senha' }).click();
 		await expect.element(field()).toHaveValue('uma frase longa');
@@ -25,6 +27,8 @@ describe('PasswordInput', () => {
 
 	it('funciona pelo teclado e o foco continua no botão', async () => {
 		const { container } = await render(PasswordInput, { 'aria-label': 'Senha' });
+		// O botão chega depois do campo.
+		await expect.element(page.getByRole('button', { name: 'Mostrar senha' })).toBeVisible();
 		container.querySelector('input')!.focus();
 		await userEvent.keyboard('{Tab}{Enter}');
 		await expect.element(page.getByRole('button', { name: 'Ocultar senha' })).toHaveFocus();

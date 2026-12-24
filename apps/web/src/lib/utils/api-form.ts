@@ -5,10 +5,12 @@ import { zodClient, type ZodValidationSchema } from 'sveltekit-superforms/adapte
 import { UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
 import { toastSuccess } from './toast.js';
 
+/** Resposta que é só um texto: o que deu certo ou o motivo da recusa. */
+export type Notice = { kind: 'error'; text: string } | { kind: 'success'; text: string };
+
 /** O que uma action devolve além dos erros de cada campo. */
 export type FormMessage =
-	| { kind: 'error'; text: string }
-	| { kind: 'success'; text: string }
+	| Notice
 	/** O pedido foi aceito e um link vai para este endereço, se for o caso. */
 	| { kind: 'link-sent'; email: string }
 	| { kind: 'invalid-link' };
@@ -20,11 +22,14 @@ export type FormMessage =
  */
 export function apiForm<T extends Record<string, unknown>>(
 	validated: SuperValidated<T, FormMessage>,
-	schema: ZodValidationSchema
+	schema: ZodValidationSchema,
+	/** Mantém o que foi digitado quando os dados da página são carregados de novo. */
+	{ keepOnReload = false } = {}
 ) {
 	const form = superForm<T, FormMessage>(validated, {
 		validators: zodClient(schema as never) as never,
 		resetForm: false,
+		applyAction: keepOnReload ? 'never' : true,
 		taintedMessage: null,
 		// Com `novalidate` no formulário, que evita os balões do navegador, o Superforms também
 		// deixa de validar no envio. Por isso a validação é pedida aqui.

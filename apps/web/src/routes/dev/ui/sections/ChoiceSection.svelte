@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
@@ -15,6 +16,7 @@
 
 	let plan = $state('mensal');
 	let status = $state('');
+	let nativeStatus = $state<string>(STATUS_ITEMS[0].value);
 </script>
 
 <CatalogSection id="escolha" title="Escolha" description="Caixas, opções, chaves e listas.">
@@ -65,5 +67,13 @@
 				{/each}
 			</Select.Content>
 		</Select.Root>
+	</Group>
+	<Group title="Lista do navegador">
+		<NativeSelect
+			aria-label="Status da proposta, na lista do navegador"
+			options={STATUS_ITEMS}
+			bind:value={nativeStatus}
+			class="w-56"
+		/>
 	</Group>
 </CatalogSection>

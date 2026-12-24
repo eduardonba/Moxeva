@@ -1,5 +1,6 @@
 import GearSix from 'phosphor-svelte/lib/GearSix';
 import House from 'phosphor-svelte/lib/House';
+import UsersThree from 'phosphor-svelte/lib/UsersThree';
 import { resolve } from '$app/paths';
 import type { components } from '#lib/api/schema.js';
 import type { NavItem, NavSection } from '#lib/components/layout/nav.js';
@@ -11,6 +12,13 @@ export function tenantNav({ slug, permissions }: Tenant): NavSection[] {
 	const items: NavItem[] = [
 		{ label: 'Início', href: resolve('/(app)/t/[slug=slug]', { slug }), icon: House }
 	];
+	if (permissions.includes('members.read')) {
+		items.push({
+			label: 'Membros',
+			href: resolve('/(app)/t/[slug=slug]/membros', { slug }),
+			icon: UsersThree
+		});
+	}
 	if (permissions.includes('tenant.update')) {
 		items.push({
 			label: 'Configurações',

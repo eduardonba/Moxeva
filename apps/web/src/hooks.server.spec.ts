@@ -88,11 +88,14 @@ describe('headers', () => {
 		expect(response?.headers.has('cache-control')).toBe(false);
 	});
 
-	it('páginas com token no endereço só revelam o domínio', async () => {
+	// Entrar também conta: `?voltar=` pode trazer o endereço de um convite, com o token dele.
+	it('páginas que podem ter um token no endereço só revelam o domínio', async () => {
 		for (const [routeId, policy] of [
 			['/(auth)/cadastro/confirmar', 'strict-origin'],
 			['/(auth)/recuperar-senha/nova', 'strict-origin'],
-			['/(auth)/entrar', 'strict-origin-when-cross-origin']
+			['/(auth)/convite', 'strict-origin'],
+			['/(auth)/entrar', 'strict-origin'],
+			['/dev/ui', 'strict-origin-when-cross-origin']
 		] as const) {
 			const { response } = await run(routeId);
 			expect(response?.headers.get('referrer-policy')).toBe(policy);

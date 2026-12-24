@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { Pagination } from './index.js';
 import PaginationHarness from './PaginationHarness.test.svelte';
 
 describe('Pagination', () => {
@@ -41,5 +42,44 @@ describe('Pagination', () => {
 		await expect.element(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
 		await page.getByRole('button', { name: 'Anterior' }).click();
 		await expect.element(page.getByTestId('page')).toHaveTextContent('2');
+	});
+});
+
+describe('Pagination com href', () => {
+	const props = { page: 1, total: 3, href: (target: number) => `/lista?pagina=${target}` };
+
+	it('as páginas são links, e a atual está marcada', async () => {
+		await render(Pagination, { ...props, page: 2 });
+		const current = page.getByRole('link', { name: 'Página 2' });
+		await expect.element(current).toHaveAttribute('aria-current', 'page');
+		await expect.element(current).toHaveAttribute('href', '/lista?pagina=2');
+		await expect
+			.element(page.getByRole('link', { name: 'Página 3' }))
+			.not.toHaveAttribute('aria-current');
+		await expect
+			.element(page.getByRole('link', { name: 'Anterior' }))
+			.toHaveAttribute('href', '/lista?pagina=1');
+		await expect
+			.element(page.getByRole('link', { name: 'Próxima' }))
+			.toHaveAttribute('href', '/lista?pagina=3');
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('com 7 itens cabe na largura útil de um celular de 375 px', async () => {
+		const { container } = await render(Pagination, { ...props, page: 5, total: 10 });
+		container.style.width = '343px';
+		const nav = page.getByRole('navigation').element();
+		expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+		await expect.element(page.getByRole('link', { name: 'Anterior' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Próxima' })).toBeVisible();
+	});
+
+	it('Anterior na primeira e Próxima na última não são links', async () => {
+		const { rerender } = await render(Pagination, props);
+		await expect.element(page.getByText('Anterior')).toBeVisible();
+		expect(page.getByRole('link', { name: 'Anterior' }).query()).toBeNull();
+		await rerender({ ...props, page: 3 });
+		await expect.element(page.getByRole('link', { name: 'Anterior' })).toBeVisible();
+		expect(page.getByRole('link', { name: 'Próxima' }).query()).toBeNull();
 	});
 });

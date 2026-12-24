@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { ConfirmForm } from '#lib/components/ui/confirm-form/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
@@ -63,6 +64,14 @@
 				<Popover.Trigger class={trigger}>Período</Popover.Trigger>
 				<Popover.Content>Últimos 30 dias</Popover.Content>
 			</Popover.Root>
+
+			<ConfirmForm
+				action="?/exemplo"
+				label="Ação que pergunta antes"
+				title="Continuar?"
+				description="Neste catálogo, confirmar não faz nada."
+				confirmLabel="Continuar"
+			/>
 		</Group>
 	</Tooltip.Provider>
 </CatalogSection>
