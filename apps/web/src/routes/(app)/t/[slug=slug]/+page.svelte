@@ -11,7 +11,7 @@
 
 	let { data }: PageProps = $props();
 
-	const canUpdate = $derived(data.tenant.permissions.includes('tenant.update'));
+	const canInvite = $derived(data.tenant.permissions.includes('members.manage'));
 </script>
 
 <svelte:head>
@@ -23,9 +23,9 @@
 	description="{data.tenant.name} · {ROLE_LABEL[data.tenant.role]}"
 />
 
-{#snippet settings()}
-	<Button href={resolve('/(app)/t/[slug=slug]/configuracoes', { slug: data.tenant.slug })}>
-		Ver configurações
+{#snippet invite()}
+	<Button href={resolve('/(app)/t/[slug=slug]/membros', { slug: data.tenant.slug })}>
+		Convidar pessoas
 	</Button>
 {/snippet}
 
@@ -34,5 +34,5 @@
 	level={2}
 	title="Sua empresa está pronta"
 	description="Clientes, orçamentos e propostas vão aparecer aqui conforme ficarem prontos."
-	action={canUpdate ? settings : undefined}
+	action={canInvite ? invite : undefined}
 />

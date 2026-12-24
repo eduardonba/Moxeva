@@ -14,8 +14,8 @@ const me = {
 	last_tenant: null
 };
 
-const renderPage = (tenants = TENANTS) =>
-	render(Page, { data: { me: { ...me, tenants } }, params: {} });
+const renderPage = (tenants = TENANTS, form: unknown = null) =>
+	render(Page, { data: { me: { ...me, tenants } }, params: {}, form: form as never });
 
 describe('/empresas', () => {
 	it('cada empresa leva para dentro dela e mostra a função da pessoa', async () => {
@@ -50,5 +50,33 @@ describe('/empresas', () => {
 			.element(page.getByRole('link', { name: 'Criar empresa' }))
 			.toHaveAttribute('href', '/empresas/nova');
 		expect(page.getByRole('link', { name: 'Criar empresa' }).elements()).toHaveLength(1);
+	});
+
+	it('sair pergunta antes e diz como voltar', async () => {
+		const { container } = await renderPage();
+		await page.getByRole('button', { name: 'Sair da empresa Ateliê Lume' }).click();
+		await expect
+			.element(page.getByRole('dialog', { name: 'Sair de Ateliê Lume?' }))
+			.toHaveAccessibleDescription(/^Você perde o acesso agora, e só volta com um novo convite\./);
+		const form = container.querySelector<HTMLFormElement>('form[action="?/sair"]')!;
+		expect(Object.fromEntries(new FormData(form))).toEqual({ slug: 'atelie-lume' });
+	});
+
+	it('uma recusa aparece na página', async () => {
+		const text = 'Você é o único Dono. Torne outra pessoa Dono antes de sair.';
+		await renderPage(TENANTS, { place: 'empresas', notice: { kind: 'error', text } });
+		await expect.element(page.getByRole('alert')).toHaveTextContent(text);
+	});
+
+	it('um nome de 80 letras cabe em 375 px, com o botão de sair', async () => {
+		await page.viewport(375, 800);
+		await renderPage([{ ...TENANTS[0], name: 'L'.repeat(80) }]);
+		// "Sair" sozinho é o que o menu da conta usa para encerrar a sessão.
+		const leave = page.getByRole('button', { name: /^Sair da empresa/ });
+		await expect.element(leave).toBeVisible();
+		await expect.element(leave).toMatchTextContent(/^\s*Sair da empresa\s*$/);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
+		const name = page.getByText('L'.repeat(80)).element();
+		expect(name.getBoundingClientRect().width).toBeGreaterThan(100);
 	});
 });

@@ -19,13 +19,13 @@ const renderPage = () =>
 				slug: 'atelie-lume',
 				name: 'Ateliê Lume',
 				role: 'owner',
-				permissions: ['tenant.update']
+				permissions: ['members.manage']
 			}
 		},
 		params: { slug: 'atelie-lume' }
 	});
 
-const settings = () => page.getByRole('link', { name: 'Ver configurações' });
+const invite = () => page.getByRole('link', { name: 'Convidar pessoas' });
 
 describe('início da empresa', () => {
 	it('saúda a pessoa e diz em que empresa ela está e com qual função', async () => {
@@ -43,9 +43,9 @@ describe('início da empresa', () => {
 		expect(container.querySelector(figures)).toBeNull();
 	});
 
-	it('leva às configurações só quem pode alterá-las', async () => {
+	it('oferece convidar pessoas só a quem pode', async () => {
 		const { rerender } = await renderPage();
-		await expect.element(settings()).toHaveAttribute('href', '/t/atelie-lume/configuracoes');
+		await expect.element(invite()).toHaveAttribute('href', '/t/atelie-lume/membros');
 		await rerender({
 			data: {
 				me,
@@ -53,10 +53,10 @@ describe('início da empresa', () => {
 					slug: 'atelie-lume',
 					name: 'Ateliê Lume',
 					role: 'viewer',
-					permissions: []
+					permissions: ['members.read']
 				}
 			}
 		});
-		await expect.element(settings()).not.toBeInTheDocument();
+		await expect.element(invite()).not.toBeInTheDocument();
 	});
 });
