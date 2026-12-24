@@ -15,10 +15,15 @@ const me = {
 	last_tenant: null
 };
 
-function renderPage(name = '', message?: FormMessage) {
+const TENANTS = [
+	{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const },
+	{ slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const }
+];
+
+function renderPage(name = '', message?: FormMessage, tenants: typeof TENANTS = []) {
 	const form = defaults<{ name: string }, FormMessage>({ name }, zod4(tenantSchema));
 	form.message = message;
-	return render(Page, { data: { me, form }, params: {}, form: null });
+	return render(Page, { data: { me: { ...me, tenants }, form }, params: {}, form: null });
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -59,5 +64,23 @@ describe('/empresas/nova', () => {
 		await submit().click();
 		await expect.element(submit()).toHaveAttribute('aria-busy', 'true');
 		await expect.element(submit()).toBeDisabled();
+	});
+
+	// A conexão pode cair depois de a empresa nascer: quem volta para cá precisa vê-la.
+	it('mostra as empresas que a pessoa já tem, com link para cada uma', async () => {
+		await renderPage('', undefined, TENANTS);
+		const list = page.getByRole('list', { name: 'Você já participa de' });
+		await expect
+			.element(list.getByRole('link', { name: 'Ateliê Lume' }))
+			.toHaveAttribute('href', '/t/atelie-lume');
+		await expect
+			.element(list.getByRole('link', { name: 'Oficina Beta' }))
+			.toHaveAttribute('href', '/t/oficina-beta');
+	});
+
+	it('quem não tem nenhuma vê só o formulário', async () => {
+		await renderPage();
+		await expect.element(field()).toBeVisible();
+		expect(page.getByText('Você já participa de').query()).toBeNull();
 	});
 });

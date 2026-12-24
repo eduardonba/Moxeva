@@ -22,11 +22,13 @@ const ROUTES: Record<string, string[]> = {
 	'/entrar': [ROOT, AUTH, 'src/routes/(auth)/entrar/+page.svelte'],
 	'/cadastro': [ROOT, AUTH, 'src/routes/(auth)/cadastro/+page.svelte'],
 	'/recuperar-senha': [ROOT, AUTH, 'src/routes/(auth)/recuperar-senha/+page.svelte'],
+	'/convite': [ROOT, AUTH, 'src/routes/(auth)/convite/+page.svelte'],
 	'/conta': [ROOT, ACCOUNT, 'src/routes/(app)/conta/+page.svelte'],
 	'/conta/seguranca': [ROOT, ACCOUNT, 'src/routes/(app)/conta/seguranca/+page.svelte'],
 	'/empresas': [ROOT, TENANTS, 'src/routes/(app)/empresas/+page.svelte'],
 	'/empresas/nova': [ROOT, TENANTS, 'src/routes/(app)/empresas/nova/+page.svelte'],
 	'/t/[slug]': [ROOT, TENANT, 'src/routes/(app)/t/[slug=slug]/+page.svelte'],
+	'/t/[slug]/membros': [ROOT, TENANT, 'src/routes/(app)/t/[slug=slug]/membros/+page.svelte'],
 	'/t/[slug]/configuracoes': [
 		ROOT,
 		TENANT,

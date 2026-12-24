@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Field } from '#lib/components/ui/field/index.js';
@@ -40,3 +41,27 @@
 		Criar empresa
 	</Button>
 </form>
+
+<!-- Se a conexão caiu ao criar, a empresa nova aparece aqui, e a pessoa não cria outra igual. -->
+{#if data.me.tenants.length}
+	<section class="flex max-w-sm flex-col gap-2">
+		<h2 id="participa" class="text-sm font-medium">Você já participa de</h2>
+		<!-- Sem carregar ao passar o mouse: a API guardaria a empresa como a última aberta. -->
+		<ul
+			aria-labelledby="participa"
+			data-sveltekit-preload-data="false"
+			class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface"
+		>
+			{#each data.me.tenants as tenant (tenant.slug)}
+				<li>
+					<a
+						href={resolve('/(app)/t/[slug=slug]', { slug: tenant.slug })}
+						class="block truncate px-4 py-2 text-sm -outline-offset-2 hover:bg-selected"
+					>
+						{tenant.name}
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}

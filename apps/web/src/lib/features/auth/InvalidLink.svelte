@@ -3,12 +3,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AuthCard from './AuthCard.svelte';
 
-	let { href, action }: { href: string; action: string } = $props();
+	let {
+		href,
+		action,
+		description = 'Ele pode ter vencido ou já ter sido usado.'
+	}: { href: string; action: string; description?: string } = $props();
 </script>
 
-<AuthCard
-	title="Este link não funciona mais"
-	description="Ele pode ter vencido ou já ter sido usado."
->
+<AuthCard title="Este link não funciona mais" {description}>
 	<Button {href} variant="primary">{action}</Button>
 </AuthCard>
