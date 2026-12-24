@@ -7,7 +7,7 @@ const renderMenu = () => render(UserMenu, { name: 'Ana', email: 'ana@exemplo.com
 const open = () => page.getByRole('button', { name: 'Menu da conta de Ana' }).click();
 
 describe('UserMenu', () => {
-	it('leva à conta e à segurança', async () => {
+	it('leva à conta, à segurança e às empresas', async () => {
 		await renderMenu();
 		await open();
 		await expect.element(page.getByText('ana@exemplo.com')).toBeVisible();
@@ -17,6 +17,9 @@ describe('UserMenu', () => {
 		await expect
 			.element(page.getByRole('menuitem', { name: 'Segurança' }))
 			.toHaveAttribute('href', '/conta/seguranca');
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Suas empresas' }))
+			.toHaveAttribute('href', '/empresas');
 	});
 
 	it('sair envia um POST, e não um link', async () => {

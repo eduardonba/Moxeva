@@ -29,6 +29,11 @@
 			<DropdownMenu.Label class="truncate">{email}</DropdownMenu.Label>
 			<DropdownMenu.Item>
 				{#snippet child({ props })}
+					<a {...props} href={resolve('/(app)/empresas')}>Suas empresas</a>
+				{/snippet}
+			</DropdownMenu.Item>
+			<DropdownMenu.Item>
+				{#snippet child({ props })}
 					<a {...props} href={resolve('/(app)/conta')}>Minha conta</a>
 				{/snippet}
 			</DropdownMenu.Item>
