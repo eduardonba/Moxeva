@@ -359,6 +359,48 @@ async fn limites_por_hora() {
     assert_eq!(blocked.problem(), (429, "rate-limited"));
 }
 
+/// Criar outra empresa não pode zerar a conta de quem convida.
+#[tokio::test]
+async fn quem_convida_tem_um_limite_somando_as_empresas() {
+    let app = TestApp::new().await;
+    let (first, owner) = app.founded().await;
+    let second = app.db.tenant(owner.user).await;
+    let third = app.db.tenant(owner.user).await;
+    for tenant in [&first, &second] {
+        for _ in 0..20 {
+            id_of(&invite(&app, &owner, tenant, &unique_email("soma"), "viewer").await);
+        }
+    }
+    let blocked = invite(&app, &owner, &third, &unique_email("soma"), "viewer").await;
+    assert_eq!(blocked.problem(), (429, "rate-limited"));
+    assert_eq!(app.db.open_invitations(&third).await.len(), 0);
+
+    let (other, neighbor) = app.founded().await;
+    id_of(&invite(&app, &neighbor, &other, &unique_email("soma"), "viewer").await);
+}
+
+/// Nem várias pessoas juntas, cada uma com a sua empresa, enchem a caixa de alguém.
+#[tokio::test]
+async fn um_email_tem_um_limite_somando_as_empresas() {
+    let app = TestApp::new().await;
+    let email = unique_email("alvo");
+    for _ in 0..6 {
+        let (tenant, owner) = app.founded().await;
+        for _ in 0..3 {
+            id_of(&invite(&app, &owner, &tenant, &email, "viewer").await);
+        }
+    }
+    let (tenant, owner) = app.founded().await;
+    for _ in 0..2 {
+        id_of(&invite(&app, &owner, &tenant, &email, "viewer").await);
+    }
+    let blocked = invite(&app, &owner, &tenant, &email.to_uppercase(), "viewer").await;
+    assert_eq!(blocked.problem(), (429, "rate-limited"));
+    assert_eq!(app.mails(&email).await.len(), 20);
+
+    id_of(&invite(&app, &owner, &tenant, &unique_email("outro"), "viewer").await);
+}
+
 #[tokio::test]
 async fn removido_enquanto_convida() {
     let app = TestApp::new().await;

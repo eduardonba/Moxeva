@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::common::{
     TestTenant,
     app::{Person, Reply, TestApp},
-    unique_email,
+    unaudited_pool, unique_email,
 };
 
 fn path(tenant: &TestTenant, member: Uuid) -> String {
@@ -314,6 +314,38 @@ async fn cada_mudanca_e_auditada_uma_vez() {
         app.audit_actions(bia.user).await,
         ["member.role_changed", "member.removed"]
     );
+}
+
+/// Se o registro falha, a mudança é desfeita, e nenhum e-mail sai.
+#[tokio::test]
+async fn sem_auditoria_nada_muda() {
+    let app = TestApp::with(|state| state.db = unaudited_pool()).await;
+    app.db.break_audit().await;
+    let (tenant, owner) = app.founded().await;
+    let target = app.joins(&tenant, "admin").await;
+    let kept = unique_email("aberto");
+    let (open, _) = app.db.invite(&tenant, owner.user, &kept, "viewer").await;
+    let email = unique_email("novo");
+    let invitations = format!("/v1/t/{}/invitations", tenant.slug);
+    let cancel = format!("{invitations}/{open}");
+    let body = json!({ "email": email, "role": "viewer" });
+
+    for reply in [
+        change(&app, &owner, &tenant, target.member, "viewer").await,
+        remove(&app, &owner, &tenant, target.member).await,
+        leave(&app, &target, &tenant).await,
+        app.post(&invitations, body).session(&owner.session).await,
+        app.call(Method::DELETE, &cancel, None)
+            .session(&owner.session)
+            .await,
+    ] {
+        let status = StatusCode::INTERNAL_SERVER_ERROR;
+        assert_eq!(reply.status, status, "{:?}", reply.body);
+    }
+    let role = role_of(&app, &tenant, &target).await;
+    assert_eq!(role.as_deref(), Some("admin"));
+    assert_eq!(app.db.open_invitations(&tenant).await, [open]);
+    assert!(app.mails(&email).await.is_empty());
 }
 
 #[tokio::test]

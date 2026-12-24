@@ -55,6 +55,10 @@ pub static TOKEN_IP: Limit = Limit::new("token_ip", 30, 15 * MINUTE);
 pub static INVITATION_TENANT: Limit = Limit::new("invitation_tenant", 20, HOUR);
 /// Da mesma empresa para o mesmo e-mail: reenviar não pode encher a caixa de alguém.
 pub static INVITATION_EMAIL: Limit = Limit::new("invitation_email", 3, HOUR);
+/// Os dois somam todas as empresas: sem eles, cada empresa nova começaria a contar do zero.
+pub static INVITATION_SENDER: Limit = Limit::new("invitation_sender", 40, HOUR);
+/// Maior que os 15 de uma conta com 5 empresas: sozinha, ela não impede os convites dos outros.
+pub static INVITATION_RECIPIENT: Limit = Limit::new("invitation_recipient", 20, HOUR);
 pub static USER: Limit = Limit::new("user", 300, MINUTE);
 pub static PUBLIC_IP: Limit = Limit::new("public_ip", 120, MINUTE);
 /// Recusas gravadas na auditoria por pessoa, empresa e permissão. As demais só recebem o 403.

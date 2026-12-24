@@ -22,7 +22,9 @@ use crate::{
         background::deliver,
         error::{AppError, FieldError},
         mail::templates,
-        rate_limit::{INVITATION_EMAIL, INVITATION_TENANT},
+        rate_limit::{
+            INVITATION_EMAIL, INVITATION_RECIPIENT, INVITATION_SENDER, INVITATION_TENANT,
+        },
         request::RequestContext,
         token::Token,
     },
@@ -118,9 +120,12 @@ async fn send(
         None => "invitation.created",
     };
     let tenant = tx.tenant_id().to_string();
+    let sender = access.session.user.id.to_string();
     state.limiter.hit_all(&[
         (&INVITATION_TENANT, &tenant, ""),
         (&INVITATION_EMAIL, &tenant, &email),
+        (&INVITATION_SENDER, &sender, ""),
+        (&INVITATION_RECIPIENT, &email, ""),
     ])?;
 
     let token = Token::generate()?;

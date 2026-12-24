@@ -124,6 +124,18 @@ impl TestDb {
         tx.commit().await.unwrap();
     }
 
+    /// A tabela que `unaudited_pool` acha no lugar da auditoria. As outras conexões não a veem.
+    pub async fn break_audit(&self) {
+        self.owner
+            .execute(
+                "CREATE SCHEMA IF NOT EXISTS sem_auditoria;
+                 CREATE TABLE IF NOT EXISTS sem_auditoria.audit_logs ();
+                 GRANT USAGE ON SCHEMA sem_auditoria TO app_user",
+            )
+            .await
+            .unwrap();
+    }
+
     /// Convite em aberto, sem passar pela API nem mandar e-mail: o identificador e o link.
     pub async fn invite(
         &self,
@@ -287,10 +299,23 @@ pub struct TestTenant {
 
 /// Conexões como as da API: sempre na role `app_user`.
 pub fn app_pool(max_connections: u32) -> PgPool {
+    prepared_pool(max_connections, "SET ROLE app_user")
+}
+
+/// Como as da API, mas toda escrita na auditoria falha: o banco acha antes uma tabela com o mesmo
+/// nome, em que nada cabe. Quem usa cria a tabela com `break_audit`.
+pub fn unaudited_pool() -> PgPool {
+    prepared_pool(
+        3,
+        "SET ROLE app_user; SET search_path = sem_auditoria, public",
+    )
+}
+
+fn prepared_pool(max_connections: u32, prepare: &'static str) -> PgPool {
     PgPoolOptions::new()
         .max_connections(max_connections)
-        .after_connect(|conn, _| {
-            Box::pin(async move { conn.execute("SET ROLE app_user").await.map(drop) })
+        .after_connect(move |conn, _| {
+            Box::pin(async move { conn.execute(prepare).await.map(drop) })
         })
         .connect_lazy_with(options())
 }
