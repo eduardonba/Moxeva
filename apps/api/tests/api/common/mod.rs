@@ -10,6 +10,7 @@ pub mod app;
 
 use std::path::Path;
 
+use serde_json::Value;
 use sqlx::{
     Executor, PgPool, Postgres, Transaction,
     migrate::{MigrateDatabase, Migrator},
@@ -24,6 +25,26 @@ const MIGRATIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../database/mi
 
 static READY: OnceCell<()> = OnceCell::const_new();
 
+/// Funções e permissões da seção 5 da especificação, por extenso para não copiar um erro do
+/// código. O Dono vem primeiro e tem todas.
+pub const MATRIX: [(&str, &[&str]); 4] = [
+    (
+        "owner",
+        &[
+            "tenant.update",
+            "members.read",
+            "members.manage",
+            "owners.manage",
+        ],
+    ),
+    (
+        "admin",
+        &["tenant.update", "members.read", "members.manage"],
+    ),
+    ("sales", &[]),
+    ("viewer", &[]),
+];
+
 pub struct TestDb {
     /// Role de runtime da API: é ela que prova que o RLS e os privilégios funcionam.
     pub app: PgPool,
@@ -34,16 +55,13 @@ pub struct TestDb {
 impl TestDb {
     pub async fn new() -> Self {
         READY.get_or_init(prepare_database).await;
-        let app = PgPoolOptions::new()
-            .max_connections(3)
-            .after_connect(|conn, _| {
-                Box::pin(async move { conn.execute("SET ROLE app_user").await.map(drop) })
-            })
-            .connect_lazy_with(options());
         let owner = PgPoolOptions::new()
             .max_connections(2)
             .connect_lazy_with(options());
-        Self { app, owner }
+        Self {
+            app: app_pool(3),
+            owner,
+        }
     }
 
     /// Pessoa nova, para os testes que não passam pelo login.
@@ -62,15 +80,20 @@ impl TestDb {
 
     /// Empresa nova, com a pessoa como Dono.
     pub async fn tenant(&self, owner: Uuid) -> TestTenant {
+        self.tenant_named(owner, "Empresa de teste").await
+    }
+
+    pub async fn tenant_named(&self, owner: Uuid, name: &str) -> TestTenant {
         let id = Uuid::now_v7();
         let tenant = TestTenant {
             id,
             slug: format!("teste-{}", id.simple()),
         };
         let mut tx = self.context(Some(id), None).await;
-        sqlx::query("INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'Empresa de teste')")
+        sqlx::query("INSERT INTO tenants (id, slug, name) VALUES ($1, $2, $3)")
             .bind(id)
             .bind(&tenant.slug)
+            .bind(name)
             .execute(&mut *tx)
             .await
             .unwrap();
@@ -96,6 +119,25 @@ impl TestDb {
         tx.commit().await.unwrap();
     }
 
+    /// O que foi auditado na empresa, em ordem: ação, quem fez e o que mudou.
+    pub async fn events(&self, tenant: Uuid) -> Vec<(String, Option<Uuid>, Value)> {
+        let events: Vec<(String, Option<Uuid>, Option<String>)> = sqlx::query_as(
+            "SELECT action, actor_user_id, changes::text
+             FROM audit_logs WHERE tenant_id = $1 ORDER BY id",
+        )
+        .bind(tenant)
+        .fetch_all(&self.owner)
+        .await
+        .unwrap();
+        events
+            .into_iter()
+            .map(|(action, actor, changes)| {
+                let changes = changes.map_or(Value::Null, |text| text.parse().unwrap());
+                (action, actor, changes)
+            })
+            .collect()
+    }
+
     /// Transação da API (`app_user`) com estes contextos de RLS.
     pub async fn context(
         &self,
@@ -114,6 +156,16 @@ impl TestDb {
 pub struct TestTenant {
     pub id: Uuid,
     pub slug: String,
+}
+
+/// Conexões como as da API: sempre na role `app_user`.
+pub fn app_pool(max_connections: u32) -> PgPool {
+    PgPoolOptions::new()
+        .max_connections(max_connections)
+        .after_connect(|conn, _| {
+            Box::pin(async move { conn.execute("SET ROLE app_user").await.map(drop) })
+        })
+        .connect_lazy_with(options())
 }
 
 /// E-mail que nenhum outro teste usa.

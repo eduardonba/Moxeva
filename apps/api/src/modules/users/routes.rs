@@ -191,6 +191,7 @@ async fn record_revocation(
                 Some(id) => ("session", id),
                 None => ("user", session.user.id),
             }),
+            changes: None,
         },
     )
     .await

@@ -3,6 +3,7 @@
 use std::net::IpAddr;
 
 use hmac::{Hmac, KeyInit, Mac};
+use serde_json::Value;
 use sha2::Sha256;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -10,16 +11,19 @@ use uuid::Uuid;
 use super::{error::AppError, request::RequestContext, secret::Secret};
 use crate::app::Settings;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct AuditEvent {
     pub action: &'static str,
     /// Quem fez. Nulo quando não dá para saber, como numa senha errada.
     pub actor: Option<Uuid>,
     /// Sobre o quê: tipo e identificador.
     pub entity: Option<(&'static str, Uuid)>,
+    /// O que mudou, sem segredos: `{"campo": {"from": …, "to": …}}`.
+    pub changes: Option<Value>,
 }
 
-/// Grava o evento na mesma transação da mudança que ele descreve.
+/// Grava o evento na mesma transação da mudança que ele descreve. A empresa vem do contexto
+/// aberto nela, e não de um parâmetro que alguém possa trocar.
 pub async fn record(
     conn: &mut PgConnection,
     settings: &Settings,
@@ -29,13 +33,15 @@ pub async fn record(
     let ip_hash = hash_ip(&settings.audit_ip_key, context.ip)?;
     sqlx::query!(
         "INSERT INTO audit_logs
-           (id, actor_user_id, action, entity_type, entity_id, ip_hash, user_agent, request_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+           (id, tenant_id, actor_user_id, action, entity_type, entity_id, changes, ip_hash,
+            user_agent, request_id)
+         VALUES ($1, app_current_tenant(), $2, $3, $4, $5, $6::text::jsonb, $7, $8, $9)",
         Uuid::now_v7(),
         event.actor,
         event.action,
         event.entity.map(|(kind, _)| kind),
         event.entity.map(|(_, id)| id),
+        event.changes.map(|changes| changes.to_string()),
         ip_hash.as_slice(),
         context.user_agent.as_deref(),
         context.request_id,

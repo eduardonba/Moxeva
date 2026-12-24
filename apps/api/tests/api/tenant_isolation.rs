@@ -211,6 +211,26 @@ async fn endereco_da_empresa_nao_muda() {
     assert_eq!(sqlstate(&error).as_deref(), DENIED);
 }
 
+/// Mudar função e remover pessoas chega com o código do bloco 3. Até lá, nem dentro da própria
+/// empresa o banco aceita.
+#[tokio::test]
+async fn vinculo_nao_muda_nem_some() {
+    let db = TestDb::new().await;
+    let tenant = db.tenant(db.user().await).await;
+    for sql in [
+        "UPDATE tenant_memberships SET role_key = 'viewer' WHERE tenant_id = $1",
+        "DELETE FROM tenant_memberships WHERE tenant_id = $1",
+    ] {
+        let mut tx = db.context(Some(tenant.id), None).await;
+        let error = sqlx::query(sql)
+            .bind(tenant.id)
+            .execute(&mut *tx)
+            .await
+            .unwrap_err();
+        assert_eq!(sqlstate(&error).as_deref(), DENIED, "{sql}");
+    }
+}
+
 #[tokio::test]
 async fn endereco_segue_o_formato() {
     let db = TestDb::new().await;

@@ -107,6 +107,7 @@ pub async fn complete_signup(
             action: "auth.signup",
             actor: Some(id),
             entity: Some(("user", id)),
+            changes: None,
         },
     )
     .await?;
@@ -157,6 +158,7 @@ pub async fn login(
             action: "auth.login",
             actor: Some(account.id),
             entity: Some(("user", account.id)),
+            changes: None,
         },
     )
     .await?;
@@ -185,6 +187,7 @@ async fn record_failed_login(
             action: "auth.login_failed",
             actor: None,
             entity: account.map(|id| ("user", id)),
+            changes: None,
         },
     )
     .await
@@ -226,6 +229,7 @@ async fn end_session(
             action: "auth.logout",
             actor: Some(user_id),
             entity: Some(("session", session_id)),
+            changes: None,
         },
     )
     .await?;
@@ -312,6 +316,7 @@ pub async fn complete_password_reset(
             action: "auth.password_reset",
             actor: Some(account.id),
             entity: Some(("user", account.id)),
+            changes: None,
         },
     )
     .await?;
@@ -363,6 +368,7 @@ pub async fn change_password(
             action: "auth.password_changed",
             actor: Some(id),
             entity: Some(("user", id)),
+            changes: None,
         },
     )
     .await?;
