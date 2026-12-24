@@ -1,6 +1,6 @@
 //! O banco separa as empresas mesmo que o código erre. Tudo aqui fala direto com ele, como
 //! `app_user`, sem passar pela API.
-use crate::common::{TestDb, sqlstate};
+use crate::common::{TestDb, sqlstate, unique_email};
 use sqlx::AssertSqlSafe;
 use uuid::Uuid;
 
@@ -17,7 +17,7 @@ struct Case {
 }
 
 /// Toda tabela nova com dados de empresa entra aqui, na ordem em que as linhas podem ser criadas.
-const CASES: [Case; 3] = [
+const CASES: [Case; 4] = [
     Case {
         table: "tenants",
         tenant: "id",
@@ -32,6 +32,15 @@ const CASES: [Case; 3] = [
         insert: "INSERT INTO tenant_memberships (id, tenant_id, user_id, role_key)
                  VALUES (gen_random_uuid(), $1, $2, 'viewer')",
         update: "UPDATE tenant_memberships SET role_key = 'owner' WHERE tenant_id = $1",
+    },
+    Case {
+        table: "tenant_invitations",
+        tenant: "tenant_id",
+        insert: "INSERT INTO tenant_invitations
+                   (id, tenant_id, email, role_key, token_hash, invited_by, expires_at)
+                 VALUES (gen_random_uuid(), $1, $2::text || '@teste.example', 'viewer',
+                         sha256(gen_random_uuid()::text::bytea), $2, now() + interval '7 days')",
+        update: "UPDATE tenant_invitations SET revoked_at = now() WHERE tenant_id = $1",
     },
     Case {
         table: "audit_logs",
@@ -211,24 +220,170 @@ async fn endereco_da_empresa_nao_muda() {
     assert_eq!(sqlstate(&error).as_deref(), DENIED);
 }
 
-/// Mudar função e remover pessoas chega com o código do bloco 3. Até lá, nem dentro da própria
-/// empresa o banco aceita.
 #[tokio::test]
-async fn vinculo_nao_muda_nem_some() {
+async fn vinculo_so_muda_de_funcao() {
     let db = TestDb::new().await;
-    let tenant = db.tenant(db.user().await).await;
+    let (ana, bia) = (db.user().await, db.user().await);
+    let (own, other) = (db.tenant(ana).await, db.tenant(bia).await);
+    let mut tx = db.context(Some(own.id), None).await;
     for sql in [
         "UPDATE tenant_memberships SET role_key = 'viewer' WHERE tenant_id = $1",
         "DELETE FROM tenant_memberships WHERE tenant_id = $1",
     ] {
-        let mut tx = db.context(Some(tenant.id), None).await;
+        for (tenant, changed) in [(other.id, 0), (own.id, 1)] {
+            let done = sqlx::query(sql)
+                .bind(tenant)
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            assert_eq!(done.rows_affected(), changed, "{sql}");
+        }
+    }
+    drop(tx);
+
+    // Trocar a pessoa ou a empresa do vínculo seria entrar no lugar de alguém.
+    for sql in [
+        "UPDATE tenant_memberships SET user_id = $1",
+        "UPDATE tenant_memberships SET tenant_id = $1",
+    ] {
+        let mut tx = db.context(Some(own.id), None).await;
         let error = sqlx::query(sql)
-            .bind(tenant.id)
+            .bind(bia)
             .execute(&mut *tx)
             .await
             .unwrap_err();
         assert_eq!(sqlstate(&error).as_deref(), DENIED, "{sql}");
     }
+}
+
+#[tokio::test]
+async fn link_mostra_so_o_proprio_convite() {
+    let db = TestDb::new().await;
+    let ana = db.user().await;
+    let (a, b) = (db.tenant(ana).await, db.tenant(ana).await);
+    let email = unique_email("convidada");
+    let (id, token) = db.invite(&a, ana, &email, "viewer").await;
+    db.invite(&a, ana, &unique_email("outra"), "viewer").await;
+    db.invite(&b, ana, &email, "viewer").await;
+
+    let mut tx = db.token_context(&token).await;
+    let visible: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM tenant_invitations")
+        .fetch_all(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(visible, [id]);
+    for table in ["tenants", "tenant_memberships", "audit_logs"] {
+        let rows: i64 = sqlx::query_scalar(AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(rows, 0, "{table}");
+    }
+}
+
+#[tokio::test]
+async fn contexto_de_link_nao_escreve() {
+    let db = TestDb::new().await;
+    let (ana, bia) = (db.user().await, db.user().await);
+    let tenant = db.tenant(ana).await;
+    let (id, token) = db
+        .invite(&tenant, ana, &unique_email("bia"), "viewer")
+        .await;
+
+    let mut tx = db.token_context(&token).await;
+    let done = sqlx::query("UPDATE tenant_invitations SET accepted_at = now() WHERE id = $1")
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(done.rows_affected(), 0);
+    drop(tx);
+
+    for case in &CASES {
+        let mut tx = db.token_context(&token).await;
+        let error = sqlx::query(case.insert)
+            .bind(tenant.id)
+            .bind(bia)
+            .execute(&mut *tx)
+            .await
+            .unwrap_err();
+        assert_eq!(sqlstate(&error).as_deref(), DENIED, "{}", case.table);
+    }
+}
+
+/// Depois de enviado, o convite só pode ser aceito ou cancelado.
+#[tokio::test]
+async fn convite_nao_muda_de_dono_nem_some() {
+    let db = TestDb::new().await;
+    let ana = db.user().await;
+    let tenant = db.tenant(ana).await;
+    db.invite(&tenant, ana, &unique_email("bia"), "viewer")
+        .await;
+    for sql in [
+        "UPDATE tenant_invitations SET email = 'x@teste.example'",
+        "UPDATE tenant_invitations SET role_key = 'owner'",
+        "UPDATE tenant_invitations SET token_hash = sha256('x')",
+        "UPDATE tenant_invitations SET expires_at = now() + interval '1 year'",
+        "UPDATE tenant_invitations SET invited_by = invited_by",
+        "DELETE FROM tenant_invitations",
+    ] {
+        let mut tx = db.context(Some(tenant.id), None).await;
+        let error = sqlx::query(sql).execute(&mut *tx).await.unwrap_err();
+        assert_eq!(sqlstate(&error).as_deref(), DENIED, "{sql}");
+    }
+}
+
+#[tokio::test]
+async fn um_convite_em_aberto_por_email() {
+    let db = TestDb::new().await;
+    let ana = db.user().await;
+    let tenant = db.tenant(ana).await;
+    let email = unique_email("bia");
+    let (first, _) = db.invite(&tenant, ana, &email, "viewer").await;
+
+    let again = "INSERT INTO tenant_invitations
+                   (id, tenant_id, email, role_key, token_hash, invited_by, expires_at)
+                 VALUES (gen_random_uuid(), $1, $2::text::citext, 'viewer',
+                         sha256(gen_random_uuid()::text::bytea), $3, now() + interval '7 days')";
+    let mut tx = db.context(Some(tenant.id), None).await;
+    let error = sqlx::query(again)
+        .bind(tenant.id)
+        .bind(email.to_uppercase())
+        .bind(ana)
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(sqlstate(&error).as_deref(), Some("23505"));
+    drop(tx);
+
+    let mut tx = db.context(Some(tenant.id), None).await;
+    sqlx::query("UPDATE tenant_invitations SET revoked_at = now() WHERE id = $1")
+        .bind(first)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    db.invite(&tenant, ana, &email.to_uppercase(), "viewer")
+        .await;
+}
+
+#[tokio::test]
+async fn convite_aceito_nao_pode_ser_cancelado() {
+    let db = TestDb::new().await;
+    let ana = db.user().await;
+    let tenant = db.tenant(ana).await;
+    db.invite(&tenant, ana, &unique_email("bia"), "viewer")
+        .await;
+    let mut tx = db.context(Some(tenant.id), None).await;
+    sqlx::query("UPDATE tenant_invitations SET accepted_at = now()")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let error = sqlx::query("UPDATE tenant_invitations SET revoked_at = now()")
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(sqlstate(&error).as_deref(), Some("23514"));
 }
 
 #[tokio::test]

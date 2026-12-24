@@ -35,6 +35,14 @@ pub const PASSWORD: &str = "uma frase bem longa";
 pub const COOKIE: &str = "__Host-sid";
 pub const AUDIT_IP_KEY: &str = "chave de auditoria dos testes";
 
+/// Alguém de uma empresa: a conta, o vínculo e uma sessão aberta.
+pub struct Person {
+    pub user: Uuid,
+    pub email: String,
+    pub member: Uuid,
+    pub session: String,
+}
+
 pub struct TestApp {
     pub db: TestDb,
     pub state: AppState,
@@ -147,6 +155,31 @@ impl TestApp {
             tenant
         };
         (self.session_for(person).await, tenant)
+    }
+
+    /// Pessoa nova nesta empresa, com esta função. O nome dela é a função.
+    pub async fn joins(&self, tenant: &TestTenant, role: &str) -> Person {
+        let (user, email) = self.db.person(role).await;
+        self.db.join(tenant, user, role).await;
+        self.person_in(tenant, user, email).await
+    }
+
+    /// Empresa nova e quem a criou.
+    pub async fn founded(&self) -> (TestTenant, Person) {
+        let (user, email) = self.db.person("owner").await;
+        let tenant = self.db.tenant(user).await;
+        let person = self.person_in(&tenant, user, email).await;
+        (tenant, person)
+    }
+
+    async fn person_in(&self, tenant: &TestTenant, user: Uuid, email: String) -> Person {
+        let (member, _) = self.db.membership(tenant, user).await.unwrap();
+        Person {
+            user,
+            email,
+            member,
+            session: self.session_for(user).await,
+        }
     }
 
     /// E-mails enviados para o endereço, depois de esperar as tarefas de fundo.

@@ -8,11 +8,12 @@
 
 pub mod app;
 
-use std::path::Path;
+use std::{path::Path, time::Duration};
 
+use api::shared::token::Token;
 use serde_json::Value;
 use sqlx::{
-    Executor, PgPool, Postgres, Transaction,
+    Executor, PgConnection, PgPool, Postgres, Transaction,
     migrate::{MigrateDatabase, Migrator},
     postgres::{PgConnectOptions, PgPoolOptions},
 };
@@ -66,16 +67,20 @@ impl TestDb {
 
     /// Pessoa nova, para os testes que não passam pelo login.
     pub async fn user(&self) -> Uuid {
-        let id = Uuid::now_v7();
-        sqlx::query(
-            "INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, 'Ana', 'x')",
-        )
-        .bind(id)
-        .bind(unique_email("pessoa"))
-        .execute(&self.app)
-        .await
-        .unwrap();
-        id
+        self.person("Ana").await.0
+    }
+
+    /// Pessoa nova com este nome: o identificador e o e-mail.
+    pub async fn person(&self, name: &str) -> (Uuid, String) {
+        let (id, email) = (Uuid::now_v7(), unique_email("pessoa"));
+        sqlx::query("INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, 'x')")
+            .bind(id)
+            .bind(&email)
+            .bind(name)
+            .execute(&self.app)
+            .await
+            .unwrap();
+        (id, email)
     }
 
     /// Empresa nova, com a pessoa como Dono.
@@ -119,6 +124,123 @@ impl TestDb {
         tx.commit().await.unwrap();
     }
 
+    /// Convite em aberto, sem passar pela API nem mandar e-mail: o identificador e o link.
+    pub async fn invite(
+        &self,
+        tenant: &TestTenant,
+        by: Uuid,
+        email: &str,
+        role: &str,
+    ) -> (Uuid, Token) {
+        let (id, token) = (Uuid::now_v7(), Token::generate().unwrap());
+        let mut tx = self.context(Some(tenant.id), None).await;
+        sqlx::query(
+            "INSERT INTO tenant_invitations
+               (id, tenant_id, email, role_key, token_hash, invited_by, expires_at)
+             VALUES ($1, $2, $3::text::citext, $4, $5, $6, now() + interval '7 days')",
+        )
+        .bind(id)
+        .bind(tenant.id)
+        .bind(email)
+        .bind(role)
+        .bind(token.hash().as_slice())
+        .bind(by)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+        (id, token)
+    }
+
+    /// Vínculo da pessoa com a empresa e a função dela. Vazio se ela não participa.
+    pub async fn membership(&self, tenant: &TestTenant, user: Uuid) -> Option<(Uuid, String)> {
+        let mut tx = self.context(Some(tenant.id), None).await;
+        sqlx::query_as("SELECT id, role_key FROM tenant_memberships WHERE user_id = $1")
+            .bind(user)
+            .fetch_optional(&mut *tx)
+            .await
+            .unwrap()
+    }
+
+    /// Quantas pessoas têm esta função na empresa.
+    pub async fn count_role(&self, tenant: &TestTenant, role: &str) -> i64 {
+        let mut tx = self.context(Some(tenant.id), None).await;
+        sqlx::query_scalar("SELECT count(*) FROM tenant_memberships WHERE role_key = $1")
+            .bind(role)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap()
+    }
+
+    /// Convites da empresa que ninguém aceitou nem cancelou, do mais antigo para o mais novo.
+    pub async fn open_invitations(&self, tenant: &TestTenant) -> Vec<Uuid> {
+        let mut tx = self.context(Some(tenant.id), None).await;
+        sqlx::query_scalar(
+            "SELECT id FROM tenant_invitations
+             WHERE accepted_at IS NULL AND revoked_at IS NULL ORDER BY id",
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .unwrap()
+    }
+
+    /// Transação que prende a empresa: toda mudança de membro ou convite dela espera esta acabar.
+    pub async fn lock_tenant(&self, tenant: &TestTenant) -> Transaction<'static, Postgres> {
+        let mut gate = self.as_owner(tenant).await;
+        let locked = sqlx::query("SELECT 1 FROM tenants WHERE id = $1 FOR NO KEY UPDATE")
+            .bind(tenant.id)
+            .execute(&mut *gate)
+            .await
+            .unwrap();
+        assert_eq!(locked.rows_affected(), 1);
+        gate
+    }
+
+    /// Espera `count` conexões pararem numa trava desta transação, ou na de quem já espera por ela.
+    pub async fn wait_blocked(&self, gate: &mut PgConnection, count: i64) {
+        let pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+            .fetch_one(gate)
+            .await
+            .unwrap();
+        let blocked = "WITH RECURSIVE blocked AS (
+                         SELECT $1::int AS pid
+                         UNION
+                         SELECT a.pid FROM pg_stat_activity a
+                         JOIN blocked b ON b.pid = ANY (pg_blocking_pids(a.pid)))
+                       SELECT count(*) - 1 FROM blocked";
+        let waiting = async {
+            while sqlx::query_scalar::<_, i64>(blocked)
+                .bind(pid)
+                .fetch_one(&self.owner)
+                .await
+                .unwrap()
+                < count
+            {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(60), waiting)
+            .await
+            .expect("ninguém parou na trava");
+    }
+
+    /// Dois pedidos ao mesmo tempo na empresa: só seguem depois que os dois pararem na trava dela,
+    /// para que corram de verdade.
+    pub async fn race<A, B>(
+        &self,
+        tenant: &TestTenant,
+        first: impl Future<Output = A>,
+        second: impl Future<Output = B>,
+    ) -> (A, B) {
+        let mut gate = self.lock_tenant(tenant).await;
+        let release = async {
+            self.wait_blocked(&mut gate, 2).await;
+            gate.commit().await.unwrap();
+        };
+        let (first, second, ()) = tokio::join!(first, second, release);
+        (first, second)
+    }
+
     /// O que foi auditado na empresa, em ordem: ação, quem fez e o que mudou.
     pub async fn events(&self, tenant: Uuid) -> Vec<(String, Option<Uuid>, Value)> {
         let events: Vec<(String, Option<Uuid>, Option<String>)> = sqlx::query_as(
@@ -144,12 +266,17 @@ impl TestDb {
         tenant: Option<Uuid>,
         user: Option<Uuid>,
     ) -> Transaction<'static, Postgres> {
-        begin(&self.app, tenant, user).await
+        begin(&self.app, tenant, user, None).await
+    }
+
+    /// Transação da API em nome de quem tem o link de um convite.
+    pub async fn token_context(&self, token: &Token) -> Transaction<'static, Postgres> {
+        begin(&self.app, None, None, Some(token)).await
     }
 
     /// Transação da dona das tabelas dentro da empresa, para o que a API não pode fazer.
     pub async fn as_owner(&self, tenant: &TestTenant) -> Transaction<'static, Postgres> {
-        begin(&self.owner, Some(tenant.id), None).await
+        begin(&self.owner, Some(tenant.id), None, None).await
     }
 }
 
@@ -212,14 +339,17 @@ async fn begin(
     pool: &PgPool,
     tenant: Option<Uuid>,
     user: Option<Uuid>,
+    token: Option<&Token>,
 ) -> Transaction<'static, Postgres> {
     let text = |id: Option<Uuid>| id.map(|id| id.to_string()).unwrap_or_default();
     let mut tx = pool.begin().await.unwrap();
     sqlx::query(
-        "SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)",
+        "SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
+                set_config('app.token_hash', coalesce(encode($3::bytea, 'hex'), ''), true)",
     )
     .bind(text(tenant))
     .bind(text(user))
+    .bind(token.map(|token| token.hash().to_vec()))
     .execute(&mut *tx)
     .await
     .unwrap();

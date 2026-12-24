@@ -1,6 +1,4 @@
 //! Criar uma empresa: endereço, limite por pessoa e a sessão nova que vem junto.
-use std::time::Duration;
-
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -164,27 +162,14 @@ async fn duas_criacoes_simultaneas_respeitam_o_limite() {
         .await
         .unwrap();
     let release = async {
-        let waiting = "SELECT count(*) FROM pg_stat_activity
-                       WHERE wait_event_type = 'Lock' AND query LIKE '%FOR NO KEY UPDATE%'";
-        while sqlx::query_scalar::<_, i64>(waiting)
-            .fetch_one(&app.db.owner)
-            .await
-            .unwrap()
-            < 2
-        {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
+        app.db.wait_blocked(&mut gate, 2).await;
         gate.commit().await.unwrap();
     };
-    let (first, second, ()) = tokio::time::timeout(Duration::from_secs(60), async {
-        tokio::join!(
-            create(&app, &sessions[0], "Quinta"),
-            create(&app, &sessions[1], "Também quinta"),
-            release,
-        )
-    })
-    .await
-    .expect("as duas criações não esperaram uma pela outra");
+    let (first, second, ()) = tokio::join!(
+        create(&app, &sessions[0], "Quinta"),
+        create(&app, &sessions[1], "Também quinta"),
+        release,
+    );
 
     let mut statuses = [first.status, second.status];
     statuses.sort();
