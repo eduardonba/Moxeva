@@ -1,0 +1,22 @@
+import GearSix from 'phosphor-svelte/lib/GearSix';
+import House from 'phosphor-svelte/lib/House';
+import { resolve } from '$app/paths';
+import type { components } from '#lib/api/schema.js';
+import type { NavItem, NavSection } from '#lib/components/layout/nav.js';
+
+type Tenant = Pick<components['schemas']['TenantDetails'], 'slug' | 'permissions'>;
+
+/** Menu da empresa: só o que existe e a pessoa pode abrir. Quem barra o acesso é a API. */
+export function tenantNav({ slug, permissions }: Tenant): NavSection[] {
+	const items: NavItem[] = [
+		{ label: 'Início', href: resolve('/(app)/t/[slug=slug]', { slug }), icon: House }
+	];
+	if (permissions.includes('tenant.update')) {
+		items.push({
+			label: 'Configurações',
+			href: resolve('/(app)/t/[slug=slug]/configuracoes', { slug }),
+			icon: GearSix
+		});
+	}
+	return [{ items }];
+}

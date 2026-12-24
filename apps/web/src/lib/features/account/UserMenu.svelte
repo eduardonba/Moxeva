@@ -1,6 +1,7 @@
 <!-- Menu da pessoa conectada. Sair é um formulário POST: um link poderia ser aberto sem querer. -->
 <script lang="ts">
 	import CaretDown from 'phosphor-svelte/lib/CaretDown';
+	import UserCircle from 'phosphor-svelte/lib/UserCircle';
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -18,8 +19,15 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="ghost" class="max-w-48" aria-label="Menu da conta de {name}">
-				<span class="truncate">{name}</span>
+			<Button
+				{...props}
+				variant="ghost"
+				class="max-w-48 max-sm:px-2"
+				aria-label="Menu da conta de {name}"
+			>
+				<!-- No celular o espaço do cabeçalho fica para o nome da empresa. -->
+				<Icon icon={UserCircle} size="md" class="sm:hidden" />
+				<span class="truncate max-sm:hidden">{name}</span>
 				<Icon icon={CaretDown} size="sm" />
 			</Button>
 		{/snippet}

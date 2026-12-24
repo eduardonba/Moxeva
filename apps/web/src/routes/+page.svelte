@@ -21,11 +21,13 @@
 		</header>
 		<p class="text-fg-muted">
 			Clientes, orçamentos e propostas num lugar só, para autônomos e pequenas empresas. O Moxeva
-			está em desenvolvimento: por enquanto, você pode criar e cuidar da sua conta.
+			está em desenvolvimento: por enquanto, você pode criar a sua conta e a sua empresa.
 		</p>
 		<div class="flex flex-wrap gap-3">
-			{#if data.signedIn}
-				<Button href={resolve('/(app)/conta')} variant="primary">Ir para minha conta</Button>
+			{#if data.home}
+				<Button href={data.home.path} variant="primary">
+					{data.home.isNew ? 'Criar minha empresa' : 'Ir para minha empresa'}
+				</Button>
 			{:else}
 				<Button href={resolve('/(auth)/cadastro')} variant="primary">Criar conta</Button>
 				<Button href={resolve('/(auth)/entrar')}>Entrar</Button>

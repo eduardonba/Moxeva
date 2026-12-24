@@ -15,7 +15,7 @@ const me = {
 };
 
 const renderPage = (tenants = TENANTS) =>
-	render(Page, { data: { me: { ...me, tenants } }, params: {}, form: undefined });
+	render(Page, { data: { me: { ...me, tenants } }, params: {} });
 
 describe('/empresas', () => {
 	it('cada empresa leva para dentro dela e mostra a função da pessoa', async () => {
