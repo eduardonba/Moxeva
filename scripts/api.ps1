@@ -1,7 +1,7 @@
 # Atalhos da API Rust. Carrega o .env e executa o comando pedido.
-# Uso:  .\scripts\api.ps1 serve | migrate | test | check | openapi | prepare
+# Uso:  .\scripts\api.ps1 serve | migrate | seed-demo | test | check | openapi | prepare
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('serve', 'migrate', 'test', 'check', 'openapi', 'prepare')][string]$Command,
+    [Parameter(Mandatory = $true)][ValidateSet('serve', 'migrate', 'seed-demo', 'test', 'check', 'openapi', 'prepare')][string]$Command,
     # Repassado ao cargo test. Ex.: .\scripts\api.ps1 test login::
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
 )
@@ -12,6 +12,8 @@ $manifest = Join-Path $PSScriptRoot '..\apps\api\Cargo.toml'
 switch ($Command) {
     'serve'   { cargo run --manifest-path $manifest -- serve }
     'migrate' { cargo run --manifest-path $manifest -- migrate }
+    # Conta com uma empresa vazia. A senha aparece uma vez, no terminal.
+    'seed-demo' { cargo run --manifest-path $manifest -- seed-demo }
     'openapi' { cargo run --quiet --manifest-path $manifest -- openapi }
     'check'   {
         cargo fmt --manifest-path $manifest --check

@@ -37,6 +37,7 @@ Resumo (detalhes no guia):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\db-init.ps1   # uma vez: roles e banco
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 migrate
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo  # opcional: conta com uma empresa vazia; mostra a senha uma vez
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 serve  # API em :8080
 pnpm install
 pnpm web:dev                                                                # web em :5173

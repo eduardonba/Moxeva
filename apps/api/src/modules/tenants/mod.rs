@@ -16,4 +16,4 @@ pub use dto::TenantSummary;
 pub(crate) use repo::insert_membership;
 pub use role::{Permission, Role};
 pub use routes::router;
-pub use service::of_person;
+pub use service::{found, of_person};

@@ -11,11 +11,12 @@ use super::{
     slug,
 };
 use crate::{
-    app::AppState,
+    app::{AppState, Settings},
     modules::auth::{access::CurrentSession, session},
     shared::{
         audit::{self, AuditEvent},
         error::AppError,
+        request::RequestContext,
         token::Token,
     },
 };
@@ -47,17 +48,7 @@ pub async fn create(
     if repo::count_owned(&mut tx).await? >= MAX_OWNED {
         return Err(AppError::TenantLimit);
     }
-    let context = TenantContext::for_new_tenant(session.user.id);
-    let mut tx = tx.enter(&context).await?;
-    let slug = insert(&mut tx, &name).await?;
-    repo::insert_membership(&mut tx, Role::Owner).await?;
-    let event = AuditEvent {
-        action: "tenant.created",
-        actor: Some(tx.user_id()),
-        entity: Some(("tenant", tx.tenant_id())),
-        changes: None,
-    };
-    audit::record(tx.conn(), &state.settings, &session.context, event).await?;
+    let (mut tx, slug) = found(tx, &state.settings, &session.context, &name).await?;
     let token = session::rotate(tx.conn(), session.session_id).await?;
     tx.commit().await?;
     let tenant = TenantSummary {
@@ -66,6 +57,28 @@ pub async fn create(
         role: Role::Owner,
     };
     Ok((tenant, token))
+}
+
+/// Grava a empresa com a pessoa da transação como Dono. Devolve o endereço dela, e quem chama ainda
+/// precisa confirmar a transação.
+pub async fn found(
+    tx: UserTx,
+    settings: &Settings,
+    request: &RequestContext,
+    name: &str,
+) -> Result<(TenantTx, String), AppError> {
+    let context = TenantContext::for_new_tenant(tx.user_id());
+    let mut tx = tx.enter(&context).await?;
+    let slug = insert(&mut tx, name).await?;
+    repo::insert_membership(&mut tx, Role::Owner).await?;
+    let event = AuditEvent {
+        action: "tenant.created",
+        actor: Some(tx.user_id()),
+        entity: Some(("tenant", tx.tenant_id())),
+        changes: None,
+    };
+    audit::record(tx.conn(), settings, request, event).await?;
+    Ok((tx, slug))
 }
 
 /// Grava a empresa no primeiro endereço livre e o devolve.
