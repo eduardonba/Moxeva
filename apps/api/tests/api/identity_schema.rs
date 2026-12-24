@@ -121,7 +121,14 @@ async fn auditoria_de_conta_e_gravada_mas_nao_lida() {
 /// Uma tabela nova com dados de empresa não pode nascer sem RLS por esquecimento.
 #[tokio::test]
 async fn tabela_sem_rls_precisa_estar_na_lista() {
-    const WITHOUT_RLS: [&str; 3] = ["auth_tokens", "user_sessions", "users"];
+    const WITHOUT_RLS: [&str; 6] = [
+        "auth_tokens",
+        "permissions",
+        "role_permissions",
+        "roles",
+        "user_sessions",
+        "users",
+    ];
     let db = TestDb::new().await;
     let unprotected: Vec<String> = sqlx::query_scalar(
         "SELECT c.relname::text

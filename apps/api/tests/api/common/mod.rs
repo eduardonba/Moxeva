@@ -8,15 +8,19 @@
 
 pub mod app;
 
+use std::path::Path;
+
 use sqlx::{
-    Executor, PgPool,
-    migrate::MigrateDatabase,
+    Executor, PgPool, Postgres, Transaction,
+    migrate::{MigrateDatabase, Migrator},
     postgres::{PgConnectOptions, PgPoolOptions},
 };
 use tokio::sync::OnceCell;
 use uuid::Uuid;
 
 const TEST_DATABASE: &str = "app_test";
+/// Lidas ao rodar, e não na compilação: mudar uma migration não recompila os testes.
+const MIGRATIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../database/migrations");
 
 static READY: OnceCell<()> = OnceCell::const_new();
 
@@ -41,6 +45,75 @@ impl TestDb {
             .connect_lazy_with(options());
         Self { app, owner }
     }
+
+    /// Pessoa nova, para os testes que não passam pelo login.
+    pub async fn user(&self) -> Uuid {
+        let id = Uuid::now_v7();
+        sqlx::query(
+            "INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, 'Ana', 'x')",
+        )
+        .bind(id)
+        .bind(unique_email("pessoa"))
+        .execute(&self.app)
+        .await
+        .unwrap();
+        id
+    }
+
+    /// Empresa nova, com a pessoa como Dono.
+    pub async fn tenant(&self, owner: Uuid) -> TestTenant {
+        let id = Uuid::now_v7();
+        let tenant = TestTenant {
+            id,
+            slug: format!("teste-{}", id.simple()),
+        };
+        let mut tx = self.context(Some(id), None).await;
+        sqlx::query("INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'Empresa de teste')")
+            .bind(id)
+            .bind(&tenant.slug)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        self.join(&tenant, owner, "owner").await;
+        tenant
+    }
+
+    /// Coloca a pessoa na empresa com esta função.
+    pub async fn join(&self, tenant: &TestTenant, user: Uuid, role: &str) {
+        let mut tx = self.context(Some(tenant.id), None).await;
+        sqlx::query(
+            "INSERT INTO tenant_memberships (id, tenant_id, user_id, role_key)
+             VALUES ($1, $2, $3, $4)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(tenant.id)
+        .bind(user)
+        .bind(role)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+    }
+
+    /// Transação da API (`app_user`) com estes contextos de RLS.
+    pub async fn context(
+        &self,
+        tenant: Option<Uuid>,
+        user: Option<Uuid>,
+    ) -> Transaction<'static, Postgres> {
+        begin(&self.app, tenant, user).await
+    }
+
+    /// Transação da dona das tabelas dentro da empresa, para o que a API não pode fazer.
+    pub async fn as_owner(&self, tenant: &TestTenant) -> Transaction<'static, Postgres> {
+        begin(&self.owner, Some(tenant.id), None).await
+    }
+}
+
+pub struct TestTenant {
+    pub id: Uuid,
+    pub slug: String,
 }
 
 /// E-mail que nenhum outro teste usa.
@@ -75,6 +148,24 @@ pub fn options() -> PgConnectOptions {
         .database(TEST_DATABASE)
 }
 
+async fn begin(
+    pool: &PgPool,
+    tenant: Option<Uuid>,
+    user: Option<Uuid>,
+) -> Transaction<'static, Postgres> {
+    let text = |id: Option<Uuid>| id.map(|id| id.to_string()).unwrap_or_default();
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query(
+        "SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)",
+    )
+    .bind(text(tenant))
+    .bind(text(user))
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx
+}
+
 async fn prepare_database() {
     let base = base_url();
     let (server, _) = base.rsplit_once('/').expect("DATABASE_URL sem banco");
@@ -93,7 +184,9 @@ async fn prepare_database() {
         .execute("ALTER DATABASE app_test SET synchronous_commit = off")
         .await
         .unwrap();
-    sqlx::migrate!("../../database/migrations")
+    Migrator::new(Path::new(MIGRATIONS))
+        .await
+        .unwrap()
         .run(&setup)
         .await
         .unwrap();

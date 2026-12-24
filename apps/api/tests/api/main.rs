@@ -12,3 +12,4 @@ mod migrations;
 mod password;
 mod sessions;
 mod signup;
+mod tenant_isolation;
