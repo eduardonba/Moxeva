@@ -15,6 +15,8 @@ const NODES = '.svelte-kit/generated/build/client-optimized/nodes';
 const ROOT = 'src/routes/+layout.svelte';
 const AUTH = 'src/routes/(auth)/+layout.svelte';
 const ACCOUNT = 'src/routes/(app)/conta/+layout.svelte';
+const TENANTS = 'src/routes/(app)/empresas/+layout.svelte';
+const TENANT = 'src/routes/(app)/t/[slug=slug]/+layout.svelte';
 const ROUTES: Record<string, string[]> = {
 	'/': [ROOT, 'src/routes/+page.svelte'],
 	'/entrar': [ROOT, AUTH, 'src/routes/(auth)/entrar/+page.svelte'],
@@ -22,6 +24,14 @@ const ROUTES: Record<string, string[]> = {
 	'/recuperar-senha': [ROOT, AUTH, 'src/routes/(auth)/recuperar-senha/+page.svelte'],
 	'/conta': [ROOT, ACCOUNT, 'src/routes/(app)/conta/+page.svelte'],
 	'/conta/seguranca': [ROOT, ACCOUNT, 'src/routes/(app)/conta/seguranca/+page.svelte'],
+	'/empresas': [ROOT, TENANTS, 'src/routes/(app)/empresas/+page.svelte'],
+	'/empresas/nova': [ROOT, TENANTS, 'src/routes/(app)/empresas/nova/+page.svelte'],
+	'/t/[slug]': [ROOT, TENANT, 'src/routes/(app)/t/[slug=slug]/+page.svelte'],
+	'/t/[slug]/configuracoes': [
+		ROOT,
+		TENANT,
+		'src/routes/(app)/t/[slug=slug]/configuracoes/+page.svelte'
+	],
 	'/dev/ui': [ROOT, 'src/routes/dev/ui/+page.svelte']
 };
 

@@ -45,6 +45,7 @@ describe('readProblem', () => {
 
 	it.each([
 		[403, 'forbidden', 'Sua função nesta empresa não permite fazer isso.'],
+		[404, 'not-found', 'Isto não existe mais ou você não tem mais acesso.'],
 		[409, 'tenant-limit', 'Você já é Dono de 5 empresas, o máximo por enquanto.']
 	])('%i %s explica o motivo', (status, type, message) => {
 		expect(read(status, { type })).toEqual({ status, fields: {}, message });

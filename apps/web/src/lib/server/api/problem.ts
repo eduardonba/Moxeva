@@ -1,6 +1,6 @@
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema.js';
-import { FORBIDDEN_MESSAGE, UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
+import { FORBIDDEN_MESSAGE, NOT_FOUND_MESSAGE, UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
 
 export type Problem = components['schemas']['Problem'];
 
@@ -45,6 +45,9 @@ export function readProblem(
 	}
 	if (response.status === 403 && problem?.type === 'forbidden') {
 		return { status: 403, fields: {}, message: FORBIDDEN_MESSAGE };
+	}
+	if (response.status === 404 && problem?.type === 'not-found') {
+		return { status: 404, fields: {}, message: NOT_FOUND_MESSAGE };
 	}
 	if (response.status === 409 && problem?.type === 'tenant-limit') {
 		return {

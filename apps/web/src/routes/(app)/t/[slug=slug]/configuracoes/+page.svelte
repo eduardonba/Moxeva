@@ -18,7 +18,7 @@
 </script>
 
 <svelte:head>
-	<title>{pageTitle('Configurações')}</title>
+	<title>{pageTitle(`${data.tenant.name}: configurações`)}</title>
 </svelte:head>
 
 <PageHeader title="Configurações" />

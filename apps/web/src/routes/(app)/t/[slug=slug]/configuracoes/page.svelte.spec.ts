@@ -40,6 +40,8 @@ describe('/t/[slug]/configuracoes', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Configurações');
+		// Com duas empresas abertas, o título diz de qual é cada aba.
+		expect(document.title).toBe('Ateliê Lume: configurações — Moxeva');
 		await expect.element(name()).toHaveValue('Ateliê Lume');
 		await expect.element(address()).toHaveValue('/t/atelie-lume');
 		await expect.element(address()).toHaveAttribute('readonly');

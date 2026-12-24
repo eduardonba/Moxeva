@@ -56,7 +56,10 @@ test('duas abas em empresas diferentes não se misturam', async ({ page, context
 	}
 });
 
-test('criar empresa numa aba não desconecta a outra', async ({ page, context }) => {
+test('criar empresa numa aba não desconecta a outra, que passa a mostrá-la', async ({
+	page,
+	context
+}) => {
 	await signUp(page);
 	const first = await createTenant(page, 'Empresa A');
 	const other = await context.newPage();
@@ -68,6 +71,8 @@ test('criar empresa numa aba não desconecta a outra', async ({ page, context })
 	await settings(other).click();
 	await expect(other).toHaveURL(`${first}/configuracoes`);
 	await expect(other.getByLabel('Nome da empresa')).toHaveValue('Empresa A');
+	await switcher(other).click();
+	await expect(other.getByRole('menuitem', { name: 'Empresa B' })).toBeVisible();
 });
 
 test('passar o mouse em outra empresa não a abre', async ({ page }) => {
