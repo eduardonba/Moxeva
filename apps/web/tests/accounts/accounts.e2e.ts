@@ -14,13 +14,14 @@ import {
 test('ciclo completo: cadastro, saída, entrada, recuperação e senha nova', async ({ page }) => {
 	test.slow(); // O percurso mais longo: passa por todas as telas de conta.
 	const email = await signUp(page);
+	await page.goto('/conta');
 	await expect(page.getByLabel('Nome')).toHaveValue('Ana Lima');
 	await expect(page.getByLabel('E-mail')).toHaveValue(email);
 
 	await signOut(page);
 	await page.getByRole('link', { name: 'Entrar' }).click();
 	await signIn(page, email, PASSWORD);
-	await expect(page).toHaveURL('/conta');
+	await expect(page).toHaveURL('/empresas/nova');
 	await signOut(page);
 
 	await page.goto('/recuperar-senha');
@@ -36,7 +37,7 @@ test('ciclo completo: cadastro, saída, entrada, recuperação e senha nova', as
 	await signIn(page, email, PASSWORD);
 	await expect(page.getByRole('alert')).toHaveText('E-mail ou senha incorretos.');
 	await signIn(page, email, NEW_PASSWORD);
-	await expect(page).toHaveURL('/conta');
+	await expect(page).toHaveURL('/empresas/nova');
 
 	await page.goto(link);
 	await expect(page.getByRole('heading', { name: 'Este link não funciona mais' })).toBeVisible();
@@ -57,11 +58,12 @@ test('senha recusada mantém o que foi digitado e não gasta o link', async ({ p
 	await expect(page.getByLabel('Seu nome')).toHaveValue('Ana Lima');
 	await password.fill(PASSWORD);
 	await page.getByRole('button', { name: 'Criar conta' }).click();
-	await expect(page).toHaveURL('/conta');
+	await expect(page).toHaveURL('/empresas/nova');
 });
 
 test('nome atualizado aparece no menu', async ({ page }) => {
 	await signUp(page);
+	await page.goto('/conta');
 	await page.getByLabel('Nome').fill('Ana Souza');
 	await page.getByRole('button', { name: 'Salvar' }).click();
 	await expect(page.getByText('Nome atualizado')).toBeVisible();
@@ -72,7 +74,7 @@ test('desconectar outro dispositivo o leva para a entrada', async ({ page, brows
 	const email = await signUp(page);
 	const other = await browser.newContext({ extraHTTPHeaders: { 'x-e2e-client-ip': clientIp() } });
 	const otherPage = await other.newPage();
-	await otherPage.goto('/entrar');
+	await otherPage.goto('/entrar?voltar=%2Fconta');
 	await signIn(otherPage, email, PASSWORD);
 	await expect(otherPage).toHaveURL('/conta');
 
@@ -91,7 +93,7 @@ test('desconectar os outros pede confirmação', async ({ page, browser }) => {
 	const email = await signUp(page);
 	const other = await browser.newContext({ extraHTTPHeaders: { 'x-e2e-client-ip': clientIp() } });
 	const otherPage = await other.newPage();
-	await otherPage.goto('/entrar');
+	await otherPage.goto('/entrar?voltar=%2Fconta');
 	await signIn(otherPage, email, PASSWORD);
 	await expect(otherPage).toHaveURL('/conta');
 
@@ -115,7 +117,7 @@ test('confirmações aparecem mesmo se o JavaScript não carregar', async ({ pag
 	const email = await signUp(page);
 	const other = await browser.newContext({ extraHTTPHeaders: { 'x-e2e-client-ip': clientIp() } });
 	const otherPage = await other.newPage();
-	await otherPage.goto('/entrar');
+	await otherPage.goto('/entrar?voltar=%2Fconta');
 	await signIn(otherPage, email, PASSWORD);
 	await expect(otherPage).toHaveURL('/conta');
 	await other.close();
@@ -137,7 +139,7 @@ test('trocar a senha mantém este dispositivo e desconecta os outros', async ({ 
 	const email = await signUp(page);
 	const other = await browser.newContext({ extraHTTPHeaders: { 'x-e2e-client-ip': clientIp() } });
 	const otherPage = await other.newPage();
-	await otherPage.goto('/entrar');
+	await otherPage.goto('/entrar?voltar=%2Fconta');
 	await signIn(otherPage, email, PASSWORD);
 	await expect(otherPage).toHaveURL('/conta');
 
@@ -177,7 +179,7 @@ test('endereço externo em voltar é ignorado', async ({ page }) => {
 	for (const target of ['//evil.example', 'https://evil.example', '/\\evil.example']) {
 		await page.goto(`/entrar?voltar=${encodeURIComponent(target)}`);
 		await signIn(page, email, PASSWORD);
-		await expect(page).toHaveURL('/conta');
+		await expect(page).toHaveURL('/empresas/nova');
 		await signOut(page);
 	}
 });
@@ -216,7 +218,7 @@ test('abrir /sair por um link não desconecta', async ({ page }) => {
 	await signUp(page);
 	await page.goto('/sair');
 	await expect(page).toHaveURL('/');
-	await expect(page.getByRole('link', { name: 'Ir para minha conta' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Criar minha empresa' })).toBeVisible();
 });
 
 test.describe('sem JavaScript', () => {
@@ -240,8 +242,9 @@ test.describe('sem JavaScript', () => {
 		expect(await page.content()).not.toContain('1q2w3e4r5t6y');
 		await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
 		await page.getByRole('button', { name: 'Criar conta' }).click();
-		await expect(page).toHaveURL('/conta');
+		await expect(page).toHaveURL('/empresas/nova');
 
+		await page.goto('/conta');
 		await page.getByLabel('Nome').fill('Ana Souza');
 		await page.getByRole('button', { name: 'Salvar' }).click();
 		await expect(page.getByRole('status')).toHaveText('Nome atualizado');
@@ -250,6 +253,6 @@ test.describe('sem JavaScript', () => {
 
 		await page.goto('/entrar');
 		await signIn(page, email, PASSWORD);
-		await expect(page).toHaveURL('/conta');
+		await expect(page).toHaveURL('/empresas/nova');
 	});
 });

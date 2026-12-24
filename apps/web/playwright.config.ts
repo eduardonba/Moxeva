@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { CATALOG_URL, PROD_URL } from './tests/e2e/helpers/servers.js';
+import { CATALOG_URL, NO_API_URL, PROD_URL } from './tests/e2e/helpers/servers.js';
 
 // O build é feito antes (script test:e2e). Os dois servidores rodam o mesmo build com o
 // servidor de produção do adapter-node: um com o catálogo /dev/ui ligado
@@ -8,7 +8,13 @@ const server = (url: string, extraEnv: Record<string, string> = {}) => ({
 	command: 'node build',
 	url,
 	reuseExistingServer: false,
-	env: { PORT: new URL(url).port, HOST: '127.0.0.1', ORIGIN: url, ...extraEnv }
+	env: {
+		PORT: new URL(url).port,
+		HOST: '127.0.0.1',
+		ORIGIN: url,
+		API_INTERNAL_URL: NO_API_URL,
+		...extraEnv
+	}
 });
 
 export default defineConfig({

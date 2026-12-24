@@ -33,16 +33,17 @@ test('página inicial responde com headers de segurança', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moxeva');
 });
 
-test('com a API fora do ar, a área da conta mostra o erro em vez de pedir login', async ({
-	page
-}) => {
-	const response = await page.request.get('/conta', {
-		headers: { cookie: `__Host-sid=${'a'.repeat(64)}` },
-		maxRedirects: 0
+for (const path of ['/conta', '/empresas', '/t/atelie-lume']) {
+	test(`com a API fora do ar, ${path} mostra o erro em vez de pedir login`, async ({ page }) => {
+		const response = await page.request.get(path, {
+			headers: { cookie: `__Host-sid=${'a'.repeat(64)}` },
+			maxRedirects: 0
+		});
+		expect(response.status()).toBe(503);
+		const body = await response.text();
+		expect(body).toContain('Moxeva');
+		expect(body).toContain('Serviço indisponível no momento');
+		// O cookie continua valendo: a queda é nossa, e não da sessão.
+		expect(response.headers()['set-cookie'] ?? '').not.toContain('__Host-sid');
 	});
-	expect(response.status()).toBe(503);
-	const body = await response.text();
-	expect(body).toContain('Moxeva');
-	// O cookie continua valendo: a queda é nossa, e não da sessão.
-	expect(response.headers()['set-cookie'] ?? '').not.toContain('__Host-sid');
-});
+}

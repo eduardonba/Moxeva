@@ -59,8 +59,17 @@ export async function signUp(page: Page, email = newEmail()): Promise<string> {
 	await page.getByLabel('Seu nome').fill('Ana Lima');
 	await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Criar conta' }).click();
-	await expect(page).toHaveURL('/conta');
+	await expect(page).toHaveURL('/empresas/nova');
 	return email;
+}
+
+/** Cria uma empresa pela tela e devolve o endereço dela, como `/t/atelie-lume`. */
+export async function createTenant(page: Page, name: string): Promise<string> {
+	await page.goto('/empresas/nova');
+	await page.getByLabel('Nome da empresa').fill(name);
+	await page.getByRole('button', { name: 'Criar empresa' }).click();
+	await expect(page).toHaveURL(/\/t\/[a-z0-9-]+$/);
+	return new URL(page.url()).pathname;
 }
 
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
