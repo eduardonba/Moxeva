@@ -54,6 +54,7 @@ argon2 = "0.6.0"
 getrandom = "0.4.4"
 sha2 = "0.11.3"
 hmac = "0.13.0"
+unicode-normalization = "0.1.26"
 validator = { version = "0.21.0", features = ["derive"] }
 time = { version = "0.3.55", features = ["serde", "formatting", "macros"] }
 tokio-util = { version = "0.7.20", features = ["rt"] }

@@ -48,6 +48,25 @@ pub async fn renew(db: &PgPool, session_id: Uuid) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Troca o token, e o cookie antigo para de valer. A sessão continua a mesma, com os mesmos
+/// vencimentos.
+pub async fn rotate(conn: &mut PgConnection, session_id: Uuid) -> Result<Token, AppError> {
+    let token = Token::generate()?;
+    let token_hash = token.hash();
+    let rotated = sqlx::query!(
+        "UPDATE user_sessions SET token_hash = $2 WHERE id = $1",
+        session_id,
+        token_hash.as_slice(),
+    )
+    .execute(conn)
+    .await?;
+    // Encerrada em outro dispositivo durante esta requisição.
+    if rotated.rows_affected() == 0 {
+        return Err(AppError::Unauthenticated);
+    }
+    Ok(token)
+}
+
 /// Encerra a sessão do token e devolve de quem ela era.
 pub async fn revoke_token(
     conn: &mut PgConnection,

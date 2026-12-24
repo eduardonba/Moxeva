@@ -1,14 +1,20 @@
-use axum::{Json, extract::State};
+use axum::{
+    Json,
+    extract::State,
+    http::{StatusCode, header},
+    response::IntoResponse,
+};
 use serde_json::json;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     access::{Authorized, Member, TenantUpdate},
-    dto::{TenantDetails, TenantNameRequest},
-    repo,
+    dto::{TenantDetails, TenantNameRequest, TenantSummary},
+    repo, service,
 };
 use crate::{
     app::AppState,
+    modules::auth::{access::CurrentSession, session},
     shared::{
         audit::{self, AuditEvent},
         error::{AppError, Problem},
@@ -17,7 +23,37 @@ use crate::{
 };
 
 pub fn router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().routes(routes!(open_tenant, rename_tenant))
+    OpenApiRouter::new()
+        .routes(routes!(create_tenant))
+        .routes(routes!(open_tenant, rename_tenant))
+}
+
+/// Cria uma empresa, com a pessoa como Dono. A sessão recebe um cookie novo.
+#[utoipa::path(
+    post,
+    path = "/v1/tenants",
+    tag = "tenants",
+    extensions(("x-access" = json!("session"))),
+    request_body = TenantNameRequest,
+    responses(
+        (status = 201, description = "Empresa criada", body = TenantSummary, headers(("Set-Cookie" = String, description = "Cookie da sessão, com o token trocado"))),
+        (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "Já é Dono de 5 empresas", body = Problem, content_type = "application/problem+json"),
+        (status = 422, description = "Nome recusado", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn create_tenant(
+    State(state): State<AppState>,
+    current: CurrentSession,
+    ValidatedJson(input): ValidatedJson<TenantNameRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let (tenant, token) = service::create(&state, &current, input.name).await?;
+    let cookie = session::cookie(&token)?;
+    Ok((
+        StatusCode::CREATED,
+        [(header::SET_COOKIE, cookie)],
+        Json(tenant),
+    ))
 }
 
 /// Abre a empresa, que passa a ser a última usada pela pessoa.

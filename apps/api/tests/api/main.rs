@@ -11,5 +11,6 @@ mod migrations;
 mod password;
 mod sessions;
 mod tenant_context;
+mod tenant_create;
 mod tenant_isolation;
 mod tenants;

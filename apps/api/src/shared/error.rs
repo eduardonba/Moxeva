@@ -37,6 +37,8 @@ pub enum AppError {
     /// Participa da empresa, mas a função não permite. Quem não participa recebe `NotFound`.
     #[error("a função não permite")]
     Forbidden,
+    #[error("limite de empresas atingido")]
+    TenantLimit,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -147,6 +149,11 @@ impl AppError {
                 StatusCode::FORBIDDEN,
                 "forbidden",
                 "Sua função não permite fazer isso",
+            ),
+            Self::TenantLimit => (
+                StatusCode::CONFLICT,
+                "tenant-limit",
+                "Você já é Dono de 5 empresas, o máximo por pessoa",
             ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,

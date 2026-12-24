@@ -1,0 +1,71 @@
+//! Criação de empresa.
+
+use super::{
+    context::{TenantContext, TenantTx, UserTx},
+    dto::TenantSummary,
+    repo,
+    role::Role,
+    slug,
+};
+use crate::{
+    app::AppState,
+    modules::auth::{access::CurrentSession, session},
+    shared::{
+        audit::{self, AuditEvent},
+        error::AppError,
+        token::Token,
+    },
+};
+
+/// Empresas de que a mesma pessoa pode ser Dono, para conter abuso. Os planos (Etapa 6) trocam
+/// este número pelo limite de cada um.
+const MAX_OWNED: i64 = 5;
+
+/// Cria a empresa com a pessoa como Dono e troca o token da sessão, que ganhou poder. Ou tudo
+/// acontece, ou nada.
+pub async fn create(
+    state: &AppState,
+    session: &CurrentSession,
+    name: String,
+) -> Result<(TenantSummary, Token), AppError> {
+    let mut tx = UserTx::begin(&state.db, session.user.id).await?;
+    if repo::count_owned(&mut tx).await? >= MAX_OWNED {
+        return Err(AppError::TenantLimit);
+    }
+    let context = TenantContext::for_new_tenant(session.user.id);
+    let mut tx = tx.enter(&context).await?;
+    let slug = insert(&mut tx, &name).await?;
+    repo::insert_membership(&mut tx, Role::Owner).await?;
+    let event = AuditEvent {
+        action: "tenant.created",
+        actor: Some(tx.user_id()),
+        entity: Some(("tenant", tx.tenant_id())),
+        changes: None,
+    };
+    audit::record(tx.conn(), &state.settings, &session.context, event).await?;
+    let token = session::rotate(tx.conn(), session.session_id).await?;
+    tx.commit().await?;
+    let tenant = TenantSummary {
+        slug,
+        name,
+        role: Role::Owner,
+    };
+    Ok((tenant, token))
+}
+
+/// Grava a empresa no primeiro endereço livre e o devolve.
+async fn insert(tx: &mut TenantTx, name: &str) -> Result<String, AppError> {
+    let base = slug::base(name);
+    let mut slug = if slug::is_available(&base) {
+        base.clone()
+    } else {
+        slug::with_suffix(&base)?
+    };
+    for _ in 0..5 {
+        if repo::insert(tx, &slug, name).await? {
+            return Ok(slug);
+        }
+        slug = slug::with_suffix(&base)?;
+    }
+    Err(AppError::Internal("nenhum endereço livre para a empresa"))
+}

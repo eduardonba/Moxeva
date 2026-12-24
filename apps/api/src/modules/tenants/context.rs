@@ -26,6 +26,17 @@ pub struct TenantContext {
     user_id: Uuid,
 }
 
+impl TenantContext {
+    /// Para uma empresa que ainda vai ser gravada. O identificador nasce aqui, então isto não
+    /// serve para entrar numa que já existe.
+    pub(super) fn for_new_tenant(user_id: Uuid) -> Self {
+        Self {
+            tenant_id: Uuid::now_v7(),
+            user_id,
+        }
+    }
+}
+
 /// O que a pessoa é e pode fazer numa empresa.
 #[derive(Clone, Debug)]
 pub struct Membership {
@@ -86,6 +97,10 @@ impl UserTx {
                 user_id: self.user_id,
             },
         }))
+    }
+
+    pub fn user_id(&self) -> Uuid {
+        self.user_id
     }
 
     /// Passa para dentro da empresa, na mesma transação.

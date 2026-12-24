@@ -8,6 +8,14 @@ use super::{
 };
 use crate::shared::validation;
 
+/// Empresa e a função da pessoa nela.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TenantSummary {
+    pub slug: String,
+    pub name: String,
+    pub role: Role,
+}
+
 /// Empresa aberta, com o que a pessoa pode fazer nela.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TenantDetails {

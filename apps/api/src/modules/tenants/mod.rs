@@ -6,6 +6,7 @@ mod dto;
 mod repo;
 mod role;
 mod routes;
+mod service;
 mod slug;
 
 pub use context::{Membership, TenantContext, TenantTx, UserTx};
