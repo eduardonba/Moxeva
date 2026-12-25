@@ -32,4 +32,9 @@ Prova feita em 2026-12-22 no PostgreSQL 18.7, num banco temporário já apagado,
 - A função `SECURITY DEFINER` com `FORCE` não devolveu nenhuma linha.
 - O gatilho da auditoria barrou `DELETE` e `TRUNCATE` até para a role dona da tabela.
 
-A prova não substitui os testes automatizados do bloco 2.
+A prova não substitui os testes automatizados, que hoje existem para os três contextos: `tenant_isolation.rs` confere o que cada um lê e grava direto no banco, e `tenant_context.rs`, que abrir um limpa os outros.
+
+## Implementação
+- `TenantTx` e `UserTx` chegaram no bloco 2 da Etapa 4, e `TokenTx`, no bloco 3, junto com `tenant_invitations`.
+- As três variáveis são sempre definidas no mesmo comando: não existe um jeito de abrir um contexto sem limpar os outros.
+- Só `TokenTx` leva de um link para dentro da empresa dele, e só depois de achar o convite em aberto e dentro do prazo. A empresa vem da linha do convite, nunca de quem fez o pedido.

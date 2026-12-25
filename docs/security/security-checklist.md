@@ -63,7 +63,7 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Senha recusada não volta para o navegador — `form.spec.ts`, `accounts.e2e.ts`
 - [x] Redirecionamento após o login só para dentro do site — `redirect.spec.ts`, `accounts.e2e.ts`
 - [x] Token novo ao criar empresa — `tenant_create.rs`
-- [ ] Token novo ao aceitar convite; perda de acesso de quem é removido — bloco 3
+- [x] Token novo ao aceitar convite; perda de acesso de quem é removido — `invitation_accept.rs`, `member_changes.rs`
 
 ### Multi-tenancy e permissões (Etapa 4, blocos 2 e 3)
 - [x] Tabela sem RLS reprova o teste, salvo exceção registrada com motivo — `identity_schema.rs`
@@ -77,8 +77,14 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Criação, renomeação e recusa por permissão auditadas na empresa certa — `tenant_create.rs`, `tenants.rs`
 - [x] Limite de empresas por Dono, também com pedidos simultâneos — `tenant_create.rs`
 - [x] Lista de empresas limitada a 100 — revisão
-- [ ] Anti-escalonamento: sem autoalteração de role, sem conceder o que não tem, último owner protegido — bloco 3
-- [ ] Convites de uso único, ligados ao e-mail — bloco 3
+- [x] Anti-escalonamento: sem autoalteração de role, sem conceder o que não tem, último owner protegido — `member_changes.rs`
+- [x] Ação iniciada por quem perde o poder no meio do caminho é recusada — `member_changes.rs`, `invitations.rs`
+- [x] Convites de uso único, ligados ao e-mail, com a mesma resposta para inventado, usado, vencido e cancelado — `invitation_accept.rs`
+- [x] Link do convite ausente de respostas, logs e auditoria — `invitations.rs`, `tests/logs.rs`
+- [x] Convidar responde igual com ou sem conta — `invitations.rs`
+- [x] Limites de convites por hora e em aberto — `invitations.rs`
+- [x] Quem tem o link lê só o próprio convite, direto no banco, e não grava nada — `tenant_isolation.rs`
+- [x] Mudança de função, remoção, saída e convites auditados sem e-mail nem link — `member_changes.rs`, `invitations.rs`
 
 ### Módulos comerciais (Etapa 5)
 - [ ] Clientes, catálogo, orçamentos, propostas: checklist geral completo

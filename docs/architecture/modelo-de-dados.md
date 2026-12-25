@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Tabelas que existem hoje, depois do bloco 2 da Etapa 4. As dos módulos comerciais entram aqui quando forem criadas. A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
+Tabelas que existem hoje, depois da Etapa 4. As dos módulos comerciais entram aqui quando forem criadas. A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
 
 ```mermaid
 erDiagram
@@ -8,7 +8,10 @@ erDiagram
     users ||--o{ auth_tokens : "recupera a senha com"
     users ||--o{ tenant_memberships : "participa por"
     tenants ||--o{ tenant_memberships : "tem"
+    tenants ||--o{ tenant_invitations : "convida por"
+    users ||--o{ tenant_invitations : "envia"
     roles ||--o{ tenant_memberships : "define a função em"
+    roles ||--o{ tenant_invitations : "é oferecida em"
     roles ||--o{ role_permissions : "permite"
     permissions ||--o{ role_permissions : "é dada por"
     tenants |o--o{ users : "foi a última aberta por"
@@ -51,6 +54,17 @@ erDiagram
         uuid user_id FK
         text role_key FK
     }
+    tenant_invitations {
+        uuid id PK
+        uuid tenant_id FK "um em aberto por email"
+        citext email
+        text role_key FK
+        bytea token_hash UK "nunca o link"
+        uuid invited_by FK
+        timestamptz expires_at
+        timestamptz accepted_at
+        timestamptz revoked_at
+    }
     roles {
         text key PK
         text name
@@ -81,13 +95,14 @@ O diagrama omite `created_at` e `updated_at` onde só registram a data da linha.
 
 ## Isolamento entre empresas
 
-A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de duas variáveis, nunca nas duas ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
+A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de três variáveis, nunca em duas ao mesmo tempo ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
 
-| Contexto da transação | `tenants` | `tenant_memberships` | `audit_logs` |
-|---|---|---|---|
-| Empresa (`app.tenant_id`) | só a própria | só os dela | lê e grava só os dela |
-| Pessoa (`app.user_id`) | lê as de que participa | lê os próprios vínculos | grava eventos sem empresa |
-| Nenhum | nada | nada | grava eventos sem empresa |
+| Contexto da transação | `tenants` | `tenant_memberships` | `tenant_invitations` | `audit_logs` |
+|---|---|---|---|---|
+| Empresa (`app.tenant_id`) | só a própria | só os dela | só os dela | lê e grava só os dela |
+| Pessoa (`app.user_id`) | lê as de que participa | lê os próprios vínculos | nada | grava eventos sem empresa |
+| Link (`app.token_hash`) | nada | nada | lê só o convite daquele link | grava eventos sem empresa |
+| Nenhum | nada | nada | nada | grava eventos sem empresa |
 
 Tabelas sem RLS, e por quê:
 
@@ -97,6 +112,7 @@ Tabelas sem RLS, e por quê:
 ## Decisões
 
 - **UUID v7 gerado na API.** Os identificadores ficam em ordem de criação, o que mantém os índices compactos, e não revelam quantas linhas existem.
-- **O banco também recusa o que o código não faz.** `app_user` só pode alterar o nome da empresa, e ainda não pode mudar nem apagar vínculos. A permissão chega junto com o código que precisar dela.
+- **O banco também recusa o que o código não faz.** `app_user` só pode alterar o nome da empresa, a função de um vínculo e as datas em que um convite foi aceito ou cancelado. Trocar a pessoa de um vínculo, ou o e-mail, a função ou o link de um convite já enviado, é recusado.
+- **Um convite não é apagado.** Aceito ou cancelado, ele continua na tabela com a data, e um índice único parcial garante um só em aberto por e-mail em cada empresa. Quanto tempo guardar os antigos é decisão da Etapa 6.
 - **`audit_logs` não tem chaves estrangeiras**, para o registro sobreviver à exclusão da pessoa ou da empresa, e um trigger recusa alterar ou apagar linhas.
 - **Uma função por pessoa em cada empresa.** `membership_roles`, prevista na Etapa 1, saiu por não ter uso; os motivos estão na seção 6.1 da [especificação da Etapa 4](../specs/etapa-4-seguranca-e-autenticacao.md).

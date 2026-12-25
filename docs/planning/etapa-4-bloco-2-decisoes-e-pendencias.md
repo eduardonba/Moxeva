@@ -43,6 +43,8 @@ Nenhum problema crítico, e nenhuma forma encontrada de ler ou gravar dados de o
 
 ## Pendências menores
 
+O bloco 3 resolveu a 1 (a tela de criar empresa mostra as que a pessoa já tem), a 3 (caracteres invisíveis são recusados) e a 5 (as migrations dos blocos 2 e 3 foram desfeitas e refeitas no banco de testes). A 6 folgou um pouco: a página de entrar tem 95,8 KB.
+
 1. **Resposta perdida ao criar uma empresa.** Se a conexão cair depois de a API gravar, a pessoa volta para a tela de entrar e, ao entrar de novo, vê o formulário vazio, sem saber que a empresa existe. O mesmo pode acontecer com um clique duplo sem JavaScript. Resolver junto com a troca de token do bloco 3: mostrar as empresas existentes nessa tela ou marcar cada envio com um código único.
 2. **Mais de 100 empresas por pessoa:** a lista mostra só as 100 primeiras.
 3. **Caracteres invisíveis em nomes** de pessoa e de empresa são aceitos. Rever antes de os nomes irem em e-mails de convite (bloco 3).

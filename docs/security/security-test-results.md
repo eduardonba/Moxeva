@@ -2,6 +2,62 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-24 — Etapa 4, bloco 3 (membros e convites), ambiente local Windows
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| API — poder | Ninguém muda a própria função, concede mais do que tem nem mexe em quem tem mais; Administrador não toca em Dono | `member_changes.rs`, `invitations.rs` | Passou |
+| API — último Dono | Não sai, não é removido nem rebaixado, também com dois Donos agindo ao mesmo tempo | `member_changes.rs` | Passou |
+| API — perda de acesso | Quem é removido ou rebaixado perde o poder no pedido seguinte, e no que já esperava na fila; os convites que a pessoa mandou são cancelados | `member_changes.rs` | Passou |
+| API — convites | Usado, vencido, cancelado e inventado têm a mesma resposta; só a conta do e-mail convidado aceita; dois aceites ao mesmo tempo criam um vínculo só | `invitation_accept.rs` | Passou |
+| API — segredos | O link não aparece em resposta, auditoria nem log | `invitations.rs`, `tests/logs.rs` | Passou |
+| API — abuso | Limites por empresa, por e-mail, por quem convida e por e-mail somando as empresas; até 50 em aberto | `invitations.rs` | Passou após correção (achado 1) |
+| API — auditoria | Se o registro falha, a mudança é desfeita e nenhum e-mail sai | `member_changes.rs` | Passou |
+| Banco — convites | Quem tem o link lê só o próprio convite e não grava nada; uma empresa não alcança convites de outra | `tenant_isolation.rs` | Passou |
+| Web — link | A página do convite manda só a origem no `Referer`; o caminho e o link não saem | `hooks.server.spec.ts` | Passou |
+| Membros e convites de ponta a ponta | 13 cenários novos, com navegador, site compilado, API e banco reais: convidar quem tem e quem não tem conta, link reenviado, cancelado e usado, perder o acesso com a página aberta, último Dono, uso pelo teclado, uso sem JavaScript e acessibilidade nos dois temas | Playwright, `tests/accounts` | Passou após correção (achados 5 a 7) |
+| Testes dos testes | 21 proteções quebradas de propósito, uma por vez: 19 no código da API, uma no banco e uma no site. Todas foram percebidas, e a rodada de controle, sem quebra, passou inteira | Scripts temporários | Passou |
+| Suítes | 231 testes da API, 544 do Vitest (356 de servidor, 188 de componentes), 37 cenários de contas, empresas e membros e 17 E2E sem a API; Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+
+**Consultas por visita.** Listar os membros ou os convites faz 2 consultas até conferir a permissão, sem contar a abertura da transação: a da sessão e a do vínculo. É o mesmo que abrir a empresa. Depois disso, a lista de membros faz mais três, e a de convites, duas.
+
+**Índices.** Com 30.000 convites em 1.000 empresas, abrir um pelo link usa o índice do hash e leva 0,05 ms, e a lista dos convites em aberto de uma empresa leva 0,2 ms. Ler as 300 pessoas de uma empresa leva 0,8 ms, e ordenar 300 nomes pelo português, 0,6 ms (13 ms na primeira vez em cada conexão). São tempos do banco, com os dados já em memória.
+
+**JavaScript inicial (gzip)**
+
+| Rota | Arquivos JS | JS inicial (gzip) | Bloco 2 |
+|---|---:|---:|---:|
+| `/` | 23 | 64,9 KB | 64,3 KB |
+| `/entrar` | 35 | 95,8 KB | 97,1 KB |
+| `/cadastro` | 35 | 95,2 KB | 93,4 KB |
+| `/recuperar-senha` | 35 | 95,3 KB | 93,4 KB |
+| `/convite` | 38 | 97,9 KB | — |
+| `/conta` | 42 | 130,9 KB | 129,0 KB |
+| `/conta/seguranca` | 47 | 140,8 KB | 141,0 KB |
+| `/empresas` | 44 | 120,7 KB | 107,6 KB |
+| `/empresas/nova` | 42 | 130,8 KB | 128,5 KB |
+| `/t/[slug]` | 42 | 130,9 KB | 128,7 KB |
+| `/t/[slug]/membros` | 53 | 162,7 KB | — |
+| `/t/[slug]/configuracoes` | 47 | 154,3 KB | 151,1 KB |
+
+As páginas públicas continuam abaixo de 100 KB; a do convite é a mais próxima do limite, com 97,9 KB. As páginas atrás do login passam dele, e o limite não vale para elas.
+
+### Achados
+
+Todos foram corrigidos. Os quatro primeiros vieram da revisão independente, que não encontrou problema crítico nem forma de alcançar dados de outra empresa. Os outros apareceram na primeira rodada de ponta a ponta.
+
+1. **Os limites de convite contavam por empresa.** Com várias empresas, uma pessoa conseguia encher a caixa de outra. Agora dois limites somam todas.
+2. **Uma ação na segunda página da lista voltava para a primeira.**
+3. **Um nome comprido saía da janela de confirmação no celular.**
+4. **A recusa aparecia fora da tela** em listas longas, e parecia que tinha dado certo.
+5. **Membros às vezes abria com erro.** A página faz dois pedidos ao mesmo tempo, e só uma conexão com o banco ficava pronta; abrir a outra passava do limite de 3 segundos. Agora são quatro.
+6. **Quem clicava em "Entrar para aceitar" antes de o JavaScript carregar perdia o convite.** O caminho de volta saía relativo do servidor, e o login o recusava por segurança.
+7. **A confirmação aparecia duas vezes** quando o envio era feito antes de o JavaScript carregar.
+
+### Ainda não executado
+
+Igual ao bloco 1: as ferramentas do CI (`cargo audit`, `cargo-deny`, Gitleaks, Semgrep, CodeQL e Trivy) nunca rodaram, porque ainda não há repositório no GitHub, e o Docker e o envio real de e-mail não foram testados.
+
 ## 2026-12-24 — Etapa 4, bloco 2 (empresas e isolamento), ambiente local Windows
 
 | Área | Teste | Ferramenta | Resultado |

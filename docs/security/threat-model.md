@@ -59,7 +59,7 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | I | Ler dados de outra empresa (BOLA/IDOR) | Vínculo conferido a cada requisição + filtro na consulta + RLS + 404 igual ao de empresa inexistente | **Impl.** (`tenant_isolation.rs`, `access.rs`, `tenants.e2e.ts`) |
 | T | Gravar em outra empresa trocando `tenant_id` no corpo | O corpo não aceita `tenant_id`; RLS `WITH CHECK` | **Impl.** (`tenant_create.rs`, `tenant_isolation.rs`) |
 | I | Vazamento de contexto entre requisições na mesma conexão | `set_config(..., true)` (SET LOCAL) | **Impl.** (`tests/api/migrations.rs`, `tenant_context.rs`) |
-| I | Contexto de pessoa e de empresa abertos juntos somam as regras do banco e mostram vínculos de outras empresas | As duas variáveis mudam na mesma consulta: definir uma apaga a outra | **Impl.** (`tenant_context.rs`) |
+| I | Contextos de pessoa, de empresa e de link abertos juntos somam as regras do banco e mostram dados de outras empresas | As três variáveis mudam na mesma consulta: definir uma apaga as outras | **Impl.** (`tenant_context.rs`) |
 | E | Código novo entra numa empresa sem conferir o vínculo | `TenantContext` não pode ser montado fora do módulo | **Impl.** (exemplo `compile_fail`) |
 | T | Usar o endereço para alcançar outra rota da API (`/t/..%2Fme`) | O site só aceita o formato que a API gera | **Impl.** (`params.spec.ts`) |
 | E | Tabela nova esquecida sem RLS | Teste que falha se uma tabela não tiver RLS e FORCE nem estiver na lista de exceções | **Impl.** (`identity_schema.rs`) |
@@ -67,19 +67,20 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 ### 3.3 Permissões
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
-| E | Usuário altera a própria role | O banco ainda recusa qualquer mudança de vínculo; a regra chega com o código | Parcial (`tenant_isolation.rs`); bloco 3 |
-| E | Atribuir permissão que não possui | Só atribui roles cujas permissões já tem | Plan. (4, bloco 3) |
+| E | Usuário altera a própria role | Recusado para qualquer função, até a de Dono; do vínculo, o banco só deixa mudar a função | **Impl.** (`member_changes.rs`, `tenant_isolation.rs`) |
+| E | Atribuir permissão que não possui | Só dá funções cujas permissões tem por inteiro, e só mexe em quem tem uma delas. Vale também para convidar, reenviar e cancelar | **Impl.** (`member_changes.rs`, `invitations.rs`) |
+| E | Quem perdeu o poder termina uma ação que já tinha começado | A função é lida de novo depois da trava na linha da empresa; os convites em aberto da pessoa são cancelados | **Impl.** (`member_changes.rs`, `invitations.rs`) |
 | E | Rota sem verificação de permissão (BFLA) | Acesso declarado em cada rota e exigido pelo tipo dela; um teste chama todas sem sessão, por quem não participa e com cada função | **Impl.** (`access.rs`) |
 | E | Função rebaixada ou vínculo perdido continua valendo na sessão aberta | Nada disso fica na sessão: função e permissões vêm do banco a cada requisição | **Impl.** (`tenants.rs`) |
 | D | Encher a auditoria de uma empresa com recusas | No máximo um registro por minuto por pessoa, empresa e permissão; quem não participa não escreve nela | **Impl.** (`tenants.rs`) |
-| D | Criar empresas sem fim, ou furar o limite com pedidos simultâneos | Até 5 por Dono, contadas com a linha da pessoa presa | **Impl.** (`tenant_create.rs`) |
-| D | Remover o último owner | Regra de negócio + teste | Plan. (4, bloco 3) |
+| D | Criar empresas sem fim, ou furar o limite com pedidos simultâneos | Até 5 por Dono, contadas com a linha da pessoa presa. Risco aceito: quem passa a empresa a outra pessoa e sai abre uma vaga; os limites de convite por pessoa e por e-mail contêm o abuso | **Impl.** (`tenant_create.rs`) |
+| D | Deixar a empresa sem Dono, também com dois saindo ao mesmo tempo | Donos contados com a linha da empresa presa | **Impl.** (`member_changes.rs`) |
 
 ### 3.4 Propostas públicas por link
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
 | S/I | Adivinhar link | Token de 256 bits (CSPRNG), só o hash no banco, rate limit | Plan. (5) |
-| I | Usar link expirado ou revogado | Verificação no banco via função `SECURITY DEFINER` mínima; resposta idêntica para inválido/expirado/revogado | Plan. (5) |
+| I | Usar link expirado ou revogado | Contexto de link no RLS, como o do convite (ADR-0018); resposta idêntica para inválido/expirado/revogado | Plan. (5) |
 | R | Cliente nega ter aprovado | Evento imutável com data, nome informado, hash do IP, UA e snapshot da versão aprovada | Plan. (5) |
 | I | Indexação por buscadores | `noindex`, `Referrer-Policy` | Plan. (5) |
 
@@ -100,8 +101,12 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 ### 3.7 Gestão de usuários
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
-| T | Convite reutilizado ou usado por outra pessoa | Token de uso único, expiração, vinculado ao e-mail convidado | Plan. (4, bloco 3) |
-| I | Membro removido continua com acesso | O vínculo é conferido a cada requisição, então sem ele a seguinte já recebe 404 | Parcial (`tenants.rs`); a remoção chega no bloco 3 |
+| T | Convite reutilizado ou usado por outra pessoa | Link de 256 bits, só o hash no banco, 7 dias, uso único mesmo com pedidos simultâneos, e aceito só pelo e-mail convidado | **Impl.** (`invitation_accept.rs`) |
+| S | Criar conta com o e-mail de outra pessoa a partir do convite | O link só chega à caixa daquele e-mail, e quem já tem conta precisa entrar nela | **Impl.** (`invitation_accept.rs`) |
+| I | Descobrir quem tem conta convidando | Resposta e mensagem iguais com ou sem conta. Só quem tem o link vê se o e-mail convidado já tem uma | **Impl.** (`invitations.rs`) |
+| I | Link do convite em resposta, log, auditoria ou cabeçalho `Referer` | O link só existe no e-mail; a página manda só a origem para outros sites | **Impl.** (`invitations.rs`, `tests/logs.rs`, `hooks.server.spec.ts`) |
+| D | Usar convites para encher a caixa de alguém, também com várias empresas | Por hora: 20 por empresa, 3 por e-mail em cada empresa e, somando as empresas, 40 por quem convida e 20 por e-mail; 50 em aberto; assunto fixo | **Impl.** (`invitations.rs`) |
+| I | Membro removido continua com acesso | O vínculo é conferido a cada requisição, então sem ele a seguinte já recebe 404 | **Impl.** (`member_changes.rs`, `members.e2e.ts`) |
 
 ### 3.8 BFF e infraestrutura (já presentes)
 | STRIDE | Ameaça | Mitigação | Status |
@@ -120,5 +125,6 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | Risco | Justificativa | Revisão |
 |---|---|---|
 | `openapi-typescript` declara `typescript ^5` e o projeto usa TS 6 | Ferramenta só de desenvolvimento; tipos verificados pelo `svelte-check` (ADR-0003) | Ao atualizar o gerador ou o TypeScript |
+| Quem administra uma empresa descobre se um e-mail participa **dela** ao convidá-lo | Essa pessoa já vê a lista de membros | Se surgir uma função que convida sem ver a lista |
 | Quem cria uma empresa com o nome de outra percebe, pelo sufixo do endereço, que o endereço simples já existe | Endereços únicos sempre revelam isso; não mostra de quem é, e cada pessoa só pode criar 5 | Se os endereços virarem públicos |
 | Senhas das roles do banco em variáveis de ambiente no ambiente local | Apenas desenvolvimento; produção usará Docker secrets | Etapa 7 |

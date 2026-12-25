@@ -110,7 +110,13 @@ pnpm web:dev
 
 Abra `http://localhost:5173`: a página mostra "API: disponível" quando a API e o banco estão no ar. A documentação da API fica em `http://127.0.0.1:8080/docs` (só em desenvolvimento).
 
-Para criar uma conta, abra `/cadastro`, informe um e-mail qualquer e siga o link gravado em `.mail`.
+Para criar uma conta, abra `/cadastro`, informe um e-mail qualquer e siga o link gravado em `.mail`. Os convites também chegam lá.
+
+Se preferir uma conta pronta, este comando cria `demo@moxeva.example` com a "Empresa de demonstração" e mostra a senha uma única vez. Só funciona em desenvolvimento:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo
+```
 
 ## 6. Verificações (as mesmas do CI)
 
@@ -125,7 +131,7 @@ Para criar uma conta, abra `/cadastro`, informe um e-mail qualquer e siga o link
 | Web: tipos | `pnpm web:check` |
 | Web: lint e formatação | `pnpm web:lint` |
 | Web: testes unitários | `pnpm --filter web exec vitest --run --project server` |
-| Web: testes de componente, um arquivo por vez (máquina com pouca memória) | `pnpm --filter web exec vitest --run --project client --no-file-parallelism` |
+| Web: testes de componente, um arquivo por vez. Rode sem outra tarefa pesada junto | `pnpm --filter web exec vitest --run --project client` |
 | Web: testes de componente e E2E | `pnpm --filter web test` (baixa o Chromium do Playwright na primeira vez: cerca de 456 MB, entre o Chrome for Testing e o headless shell) |
 | Contas de ponta a ponta (navegador, web, API e banco) | `pnpm --filter web test:accounts` |
 | Web: tamanho do JavaScript inicial | `pnpm --filter web run build` e depois `pnpm --filter web run bundle:report` |

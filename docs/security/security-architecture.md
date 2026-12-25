@@ -72,15 +72,27 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | Controle | Onde | Verificação |
 |---|---|---|
 | RLS com `ENABLE` e `FORCE` em `tenants`, `tenant_memberships` e `audit_logs`; tabela nova com `tenant_id` e sem caso de isolamento reprova o teste | migration `tenants` | `tenant_isolation.rs`, `identity_schema.rs` |
-| Cada transação age em nome de uma empresa ou de uma pessoa, nunca das duas: abrir um contexto apaga o outro (ADR-0018) | `modules/tenants/context.rs` | `tenant_context.rs` |
+| Cada transação age em nome de uma empresa, de uma pessoa ou de um link, nunca de dois: abrir um contexto apaga os outros (ADR-0018) | `modules/tenants/context.rs` | `tenant_context.rs` |
 | Só se entra numa empresa com um vínculo já conferido: `TenantContext` tem campos privados, e montá-lo fora do módulo não compila | `modules/tenants/context.rs` | exemplo `compile_fail` |
 | A permissão exigida faz parte do tipo da rota (`Authorized<A>`) e é lida do banco a cada requisição; mudança de função ou perda do vínculo vale na seguinte | `modules/tenants/access.rs` | `access.rs` (toda rota × 4 funções), `tenants.rs` |
 | Empresa inexistente e empresa alheia têm a mesma resposta (404); 403 só para quem participa | `modules/tenants/access.rs` | `access.rs`, `tenants.rs`, `tenants.e2e.ts` |
 | Recusa por falta de permissão auditada, no máximo uma vez por minuto por pessoa, empresa e permissão; quem não participa não escreve na trilha | `modules/tenants/access.rs` | `tenants.rs` |
 | Token da sessão trocado ao criar uma empresa; o anterior para de valer | `modules/auth/session.rs` | `tenant_create.rs`, `tests/logs.rs` |
 | Até 5 empresas por Dono, contadas com a linha da pessoa presa | `modules/tenants/service.rs`, `repo.rs` | `tenant_create.rs` |
-| `app_user` só altera o nome da empresa e ainda não altera nem apaga vínculos (privilégios do banco) | migration `tenants` | `tenant_isolation.rs` |
+| `app_user` só altera o nome da empresa, a função de um vínculo e as datas de aceite e cancelamento de um convite (privilégios do banco) | migrations `tenants` e `invitations` | `tenant_isolation.rs` |
 | Endereço malformado (`/t/..%2Fme`) vira 404 no site, sem chamar a API | `src/params.ts` | `params.spec.ts` |
+
+### Membros e convites (Etapa 4, bloco 3)
+| Controle | Onde | Verificação |
+|---|---|---|
+| Ninguém muda a própria função, dá uma que não cobre nem mexe em quem tem uma maior; a regra compara permissões, e não nomes de função | `modules/members/authority.rs` | `member_changes.rs`, `invitations.rs` |
+| Mudanças de membro e convite fazem fila na linha da empresa, e a função de quem pede é relida com a trava | `modules/members/service.rs`, `modules/invitations/service.rs` | `member_changes.rs`, `invitations.rs` |
+| A empresa nunca fica sem Dono, nem com dois saindo juntos | `modules/members/service.rs` | `member_changes.rs` |
+| Link de convite com 256 bits, guardado só como hash, por 7 dias e um uso; quem o tem lê só aquele convite | `modules/invitations/acceptance.rs`, `modules/tenants/context.rs` | `invitation_accept.rs`, `tenant_isolation.rs` |
+| Convite aceito só pela conta do e-mail convidado, e token de sessão novo ao aceitar | `modules/invitations/acceptance.rs` | `invitation_accept.rs`, `members.e2e.ts` |
+| Mudança para função menor, remoção e saída cancelam os convites em aberto da pessoa | `modules/members/service.rs` | `member_changes.rs` |
+| Limites de convites por hora: 20 por empresa, 3 por e-mail em cada empresa e, somando as empresas, 40 por quem convida e 20 por e-mail; 50 em aberto | `shared/rate_limit.rs`, `modules/invitations/service.rs` | `invitations.rs` |
+| Caracteres invisíveis recusados em nomes, que aparecem nos e-mails de convite | `shared/validation.rs` | testes unitários |
 
 ### Banco
 | Controle | Onde | Verificação |
@@ -114,7 +126,6 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 
 | Etapa | Controle |
 |---|---|
-| 4, bloco 3 — Membros | Regras contra escalonamento (ninguém muda a própria função nem concede o que não tem; a empresa nunca fica sem Dono); convites de uso único ligados ao e-mail |
 | 5 — Propostas públicas | Token de 256 bits com hash no banco, expiração, revogação, rate limit, `noindex`, resposta idêntica para inválido/expirado/revogado |
 | 5 — PDF | Autorização antes de gerar; Typst sem acesso a rede ou arquivos; semáforo e timeout (ADR-0007) |
 | 6 — Auditoria | Tela de consulta e política de retenção |

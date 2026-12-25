@@ -121,7 +121,7 @@ Chaves internas: `owner`, `admin`, `sales`, `viewer`. As permissões comerciais 
 1. Ninguém altera a própria função.
 2. Só dá para conceder uma função cujas permissões você já tem todas.
 3. Só dá para alterar ou remover alguém cuja função **atual** também cabe nas suas permissões. Um Administrador não mexe num Dono.
-4. A empresa nunca fica sem Dono. Toda mudança de membros trava a linha da empresa (`SELECT … FOR UPDATE`), então dois Donos saindo ao mesmo tempo não deixam a empresa órfã.
+4. A empresa nunca fica sem Dono. Toda mudança de membros trava a linha da empresa (`SELECT … FOR NO KEY UPDATE`, que não faz esperar quem só abre a empresa), então dois Donos saindo ao mesmo tempo não deixam a empresa órfã.
 5. Toda mudança é auditada na mesma transação: se a auditoria falhar, a mudança não acontece.
 
 ## 6. Dados
@@ -219,10 +219,14 @@ Resposta 429 com `Retry-After`. IPv6 conta por bloco /64.
 | Cadastro e recuperação, por IP | 20 em 1 h |
 | Uso de tokens (abrir ou enviar), por IP | 30 em 15 min |
 | Convites, por empresa | 20 em 1 h e 50 pendentes |
+| Convites, por e-mail convidado em cada empresa | 3 em 1 h |
+| Convites, por quem convida, somando as empresas | 40 em 1 h |
+| Convites, por e-mail convidado, somando as empresas | 20 em 1 h |
 | Demais rotas, por pessoa | 300 em 1 min |
 | Rotas públicas, por IP | 120 em 1 min |
 
 - O limite por conta sozinho é alto de propósito, no login e na recuperação: um limite baixo deixaria qualquer um bloquear um cliente, ou impedir que ele recupere a senha. Redefinir a senha zera os contadores da conta.
+- Os dois limites de convite que somam as empresas existem porque cada empresa nova começaria a contar do zero. O do e-mail convidado é maior que os 15 que uma conta com 5 empresas consegue mandar: sozinha, ela não impede que outros convidem a mesma pessoa.
 - Cada limite guarda até 10.000 contadores, com limpeza periódica, para não virarem eles mesmos um caminho de esgotamento de memória. Sem espaço, sai o contador com menos tentativas: encher a tabela não desliga o limite nem apaga quem já errou muito.
 - Sair da conta nunca é recusado por limite: só quem não tinha sessão gasta o das rotas públicas.
 
@@ -351,11 +355,11 @@ Tabelas de empresa, RLS, funções e permissões, criação e troca de empresa, 
 Convites, mudança de função, remoção, saída, e uma conta de demonstração.
 
 **Pronto quando**
-- [ ] As cinco regras da seção 5 têm teste, inclusive dois Donos saindo ao mesmo tempo
-- [ ] Convite usado, vencido, cancelado ou aberto com outro e-mail não dá acesso
-- [ ] Nenhuma resposta da API contém o link ou o token de um convite
-- [ ] Quem é removido perde o acesso na requisição seguinte
-- [ ] `api seed-demo` cria uma conta e uma "Empresa de demonstração", só em desenvolvimento, com senha sorteada e mostrada uma vez no terminal
+- [x] As cinco regras da seção 5 têm teste, inclusive dois Donos saindo ao mesmo tempo (`member_changes.rs`, `invitations.rs`)
+- [x] Convite usado, vencido, cancelado ou aberto com outro e-mail não dá acesso (`invitation_accept.rs`, `tests/accounts/members.e2e.ts`)
+- [x] Nenhuma resposta da API contém o link ou o token de um convite (`invitations.rs`)
+- [x] Quem é removido perde o acesso na requisição seguinte (`member_changes.rs`, `tests/accounts/members.e2e.ts`)
+- [x] `api seed-demo` cria uma conta e uma "Empresa de demonstração", só em desenvolvimento, com senha sorteada e mostrada uma vez no terminal (`seed_demo.rs`)
 
 ## 11. Testes
 
