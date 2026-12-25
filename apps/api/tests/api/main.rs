@@ -5,6 +5,9 @@
 mod access;
 mod account;
 mod common;
+mod customer_changes;
+mod customer_contacts;
+mod customers;
 mod db_pool;
 mod http;
 mod identity_schema;

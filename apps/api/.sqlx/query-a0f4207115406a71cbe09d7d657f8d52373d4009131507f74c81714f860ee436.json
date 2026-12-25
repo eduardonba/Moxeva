@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM customers\n           WHERE tenant_id = $1 AND (archived_at IS NOT NULL) = $2\n             AND ($3::text IS NULL OR kind = $3)\n             AND ($4::text IS NULL OR strpos(search_text, $4) > 0\n                  OR strpos(search_text, $5::text) > 0)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a0f4207115406a71cbe09d7d657f8d52373d4009131507f74c81714f860ee436"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM customer_contacts WHERE tenant_id = $1 AND customer_id = $2 AND id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "73a4263ec5c56023e8a8c4d761b8df2a81e9eb76bede1503945d48af43471bed"
+}

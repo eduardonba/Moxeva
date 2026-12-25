@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use axum::{
     Router,
-    http::{HeaderName, HeaderValue, StatusCode, header},
+    body::Body,
+    http::{HeaderName, HeaderValue, Request, StatusCode, header},
 };
 use tower::limit::GlobalConcurrencyLimitLayer;
 use tower_http::{
@@ -23,6 +24,11 @@ pub const MAX_BODY_BYTES: usize = 1024 * 1024;
 pub const MAX_CONCURRENT_REQUESTS: usize = 512;
 
 pub const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
+
+/// Método e caminho, sem o que vem depois do `?`: uma busca pode ter o documento de alguém.
+fn request_span(request: &Request<Body>) -> tracing::Span {
+    tracing::debug_span!("request", method = %request.method(), path = request.uri().path())
+}
 
 pub struct SecurityOptions {
     pub request_timeout: Duration,
@@ -68,7 +74,7 @@ pub fn apply(router: Router, options: &SecurityOptions) -> Router {
         .layer(CatchPanicLayer::new())
         .layer(GlobalConcurrencyLimitLayer::new(MAX_CONCURRENT_REQUESTS))
         .layer(PropagateRequestIdLayer::new(REQUEST_ID))
-        .layer(TraceLayer::new_for_http())
+        .layer(TraceLayer::new_for_http().make_span_with(request_span))
         .layer(SetSensitiveRequestHeadersLayer::new([
             header::AUTHORIZATION,
             header::COOKIE,

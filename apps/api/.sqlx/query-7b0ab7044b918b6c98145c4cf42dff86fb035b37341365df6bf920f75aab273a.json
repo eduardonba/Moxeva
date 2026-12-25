@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE customers\n         SET kind = $3, name = $4, document = $5, email = $6::text::citext, phone = $7,\n             address = $8::text::jsonb, notes = $9, search_text = $10, revision = revision + 1\n         WHERE tenant_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b0ab7044b918b6c98145c4cf42dff86fb035b37341365df6bf920f75aab273a"
+}

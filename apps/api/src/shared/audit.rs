@@ -22,6 +22,16 @@ pub struct AuditEvent {
     pub changes: Option<Value>,
 }
 
+/// Nomes dos campos que mudaram, sem os valores: a auditoria não guarda dados de clientes.
+pub fn changed_fields(
+    compared: impl IntoIterator<Item = (&'static str, bool)>,
+) -> Vec<&'static str> {
+    compared
+        .into_iter()
+        .filter_map(|(field, changed)| changed.then_some(field))
+        .collect()
+}
+
 /// Grava o evento na mesma transação da mudança que ele descreve. A empresa vem do contexto
 /// aberto nela, e não de um parâmetro que alguém possa trocar.
 pub async fn record(

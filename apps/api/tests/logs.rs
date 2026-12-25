@@ -102,6 +102,20 @@ async fn logs_nao_contem_segredos() {
         .session(&session)
         .await;
     assert_eq!(accepted.status, StatusCode::OK, "{:?}", accepted.body);
+    // Um cliente de verdade e uma busca pelo documento dele, que viaja no endereço.
+    let body = json!({
+        "kind": "person", "name": "Cliente Sigiloso", "document": "529.982.247-25",
+        "email": "cliente.sigiloso@teste.example", "phone": "(11) 98765-4321",
+        "address": null, "notes": "Anotação sigilosa",
+    });
+    let customers = format!("{path}/customers");
+    let added = app.post(&customers, body).session(&fourth).await;
+    let found = app
+        .get(&format!("{customers}?q=52998224725"))
+        .session(&fourth)
+        .await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    assert_eq!(found.body["total"], 1, "{:?}", found.body);
     let hashes: Vec<String> = invited
         .iter()
         .map(|link| {
@@ -113,6 +127,10 @@ async fn logs_nao_contem_segredos() {
 
     let logs = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
     assert!(logs.contains("e-mail enviado"), "a captura não funcionou");
+    assert!(
+        logs.contains(&customers),
+        "o caminho deixou de ir para o log"
+    );
     for secret in [
         PASSWORD,
         "senha errada",
@@ -138,6 +156,12 @@ async fn logs_nao_contem_segredos() {
         "Ana Sigilosa",
         "Ateliê Sigiloso",
         "Oficina Sigilosa",
+        "Cliente Sigiloso",
+        "cliente.sigiloso",
+        "529.982.247-25",
+        "52998224725",
+        "98765",
+        "Anotação sigilosa",
     ] {
         let line = logs.lines().find(|line| line.contains(secret));
         assert_eq!(line, None, "vazou: {secret}");

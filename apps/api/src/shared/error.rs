@@ -10,6 +10,7 @@ use axum::{
 };
 use serde::Serialize;
 use utoipa::ToSchema;
+use uuid::Uuid;
 
 use super::rate_limit::RateLimited;
 
@@ -47,6 +48,21 @@ pub enum AppError {
     InvitationOtherEmail,
     #[error("o e-mail convidado já tem conta")]
     AccountExists,
+    /// Outro cadastro da empresa já usa este valor.
+    #[error("cadastro repetido")]
+    Duplicate {
+        field: FieldError,
+        /// Vazio se o outro foi excluído logo depois da recusa.
+        existing: Option<Existing>,
+    },
+    #[error("o cadastro mudou desde que foi lido")]
+    Stale,
+    #[error("limite de clientes atingido")]
+    CustomerLimit,
+    #[error("limite de itens do catálogo atingido")]
+    CatalogLimit,
+    #[error("limite de contatos atingido")]
+    ContactLimit,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -68,6 +84,13 @@ impl From<sqlx::Error> for AppError {
         }
         Self::Database(error)
     }
+}
+
+/// Cadastro que já usa o valor enviado.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, ToSchema)]
+pub struct Existing {
+    pub id: Uuid,
+    pub archived: bool,
 }
 
 /// Problema num campo do formulário.
@@ -107,9 +130,18 @@ pub struct Problem {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[schema(required = false)]
     pub errors: Vec<FieldError>,
+    /// O outro cadastro, quando o erro é de valor repetido.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(required = false, nullable = false)]
+    pub existing: Option<Existing>,
 }
 
 impl AppError {
+    /// O banco recusou a gravação por causa deste índice único.
+    pub fn violates(&self, index: &str) -> bool {
+        matches!(self, Self::Database(sqlx::Error::Database(error)) if error.constraint() == Some(index))
+    }
+
     fn parts(&self) -> (StatusCode, &'static str, &'static str) {
         match self {
             Self::NotFound => (StatusCode::NOT_FOUND, "not-found", "Recurso não encontrado"),
@@ -183,6 +215,31 @@ impl AppError {
                 "account-exists",
                 "Já existe uma conta com o e-mail convidado",
             ),
+            Self::Duplicate { .. } => (
+                StatusCode::CONFLICT,
+                "duplicate",
+                "Outro cadastro da empresa já usa este valor",
+            ),
+            Self::Stale => (
+                StatusCode::CONFLICT,
+                "stale",
+                "O cadastro mudou depois que você o abriu",
+            ),
+            Self::CustomerLimit => (
+                StatusCode::CONFLICT,
+                "customer-limit",
+                "A empresa já tem 10.000 clientes",
+            ),
+            Self::CatalogLimit => (
+                StatusCode::CONFLICT,
+                "catalog-limit",
+                "O catálogo já tem 5.000 itens",
+            ),
+            Self::ContactLimit => (
+                StatusCode::CONFLICT,
+                "contact-limit",
+                "O cliente já tem 10 contatos",
+            ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,
                 "rate-limited",
@@ -220,14 +277,17 @@ impl IntoResponse for AppError {
             Self::Busy => Some(1),
             _ => None,
         };
+        let (errors, existing) = match self {
+            Self::Validation(errors) => (errors, None),
+            Self::Duplicate { field, existing } => (vec![field], existing),
+            _ => (Vec::new(), None),
+        };
         let body = Problem {
             kind,
             title,
             status: status.as_u16(),
-            errors: match self {
-                Self::Validation(errors) => errors,
-                _ => Vec::new(),
-            },
+            errors,
+            existing,
         };
         let mut response = (status, axum::Json(body)).into_response();
         let headers = response.headers_mut();

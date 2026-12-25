@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO customers\n           (id, tenant_id, kind, name, document, email, phone, address, notes, search_text)\n         VALUES ($1, $2, $3, $4, $5, $6::text::citext, $7, $8::text::jsonb, $9, $10)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8c043fea67a443ff66c61b25fde7cf50af8c101cdf23458c53bc38a1b9a7c4a6"
+}

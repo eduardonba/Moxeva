@@ -1,13 +1,16 @@
-//! Páginas numeradas, no mesmo formato em toda lista da API.
+//! Páginas numeradas e filtros, no mesmo formato em toda lista da API.
 
 use axum::{
     extract::{FromRequestParts, Query},
     http::request::Parts,
 };
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use utoipa::{IntoParams, ToSchema};
 
-use super::error::{AppError, FieldError};
+use super::{
+    error::{AppError, FieldError},
+    search::Needle,
+};
 
 pub const PAGE_SIZE: i64 = 25;
 
@@ -45,6 +48,67 @@ impl<S: Send + Sync> FromRequestParts<S> for PageQuery {
                     "Informe um número de página a partir de 1.",
                 )])
             })
+    }
+}
+
+const MAX_QUERY_CHARS: usize = 120;
+
+/// Busca, tipo, situação e página de uma lista de cadastros. `K` são os tipos dela.
+#[derive(Clone, Debug)]
+pub struct ListQuery<K> {
+    needle: Option<Needle>,
+    pub kind: Option<K>,
+    /// Só os arquivados. Sem isto, só os ativos.
+    pub archived: bool,
+    pub page: PageQuery,
+}
+
+#[derive(Deserialize)]
+struct Filters<K> {
+    q: Option<String>,
+    kind: Option<K>,
+    #[serde(default)]
+    archived: bool,
+}
+
+impl<K> ListQuery<K> {
+    /// O que procurar no texto de busca. Vazio traz todos.
+    pub fn text(&self) -> Option<&str> {
+        self.needle.as_ref().map(|needle| needle.text.as_str())
+    }
+
+    /// O mesmo sem pontuação, quando parece documento ou telefone.
+    pub fn compact(&self) -> Option<&str> {
+        self.needle.as_ref()?.compact.as_deref()
+    }
+}
+
+impl<S, K> FromRequestParts<S> for ListQuery<K>
+where
+    S: Send + Sync,
+    K: DeserializeOwned + Send,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let page = PageQuery::from_request_parts(parts, state).await?;
+        let Query(filters) = Query::<Filters<K>>::from_request_parts(parts, state)
+            .await
+            .map_err(|_| AppError::Validation(Vec::new()))?;
+        let typed = filters.q.unwrap_or_default();
+        if typed.chars().count() > MAX_QUERY_CHARS {
+            return Err(AppError::Validation(vec![FieldError::new(
+                "q",
+                "too_long",
+                "Use no máximo 120 caracteres.",
+            )]));
+        }
+        Ok(Self {
+            needle: Needle::parse(&typed),
+            kind: filters.kind,
+            archived: filters.archived,
+            page,
+        })
     }
 }
 
