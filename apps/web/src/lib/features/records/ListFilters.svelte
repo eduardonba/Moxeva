@@ -51,7 +51,7 @@
 	method="GET"
 	action={address}
 	role="search"
-	data-sveltekit-keepfocus
+	data-sveltekit-reset="false"
 	class="flex flex-wrap items-end gap-3"
 >
 	<div class="min-w-0 grow basis-full sm:basis-64">

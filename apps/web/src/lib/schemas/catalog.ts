@@ -1,5 +1,11 @@
 import type { components } from '#lib/api/schema.js';
-import { longText, moneyField, optionalText, requiredText, revisionField } from './text.js';
+import {
+	longText,
+	moneyField,
+	optionalText,
+	requiredText,
+	revisionField
+} from './record-fields.js';
 import { z } from './zod.js';
 
 type Schemas = components['schemas'];

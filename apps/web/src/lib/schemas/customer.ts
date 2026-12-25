@@ -10,7 +10,7 @@ import {
 	requiredText,
 	revisionField,
 	stateField
-} from './text.js';
+} from './record-fields.js';
 import { z } from './zod.js';
 
 type Schemas = components['schemas'];
