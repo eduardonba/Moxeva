@@ -15,6 +15,7 @@ mod member_changes;
 mod members;
 mod migrations;
 mod password;
+mod records_schema;
 mod seed_demo;
 mod sessions;
 mod signup;

@@ -17,7 +17,7 @@ struct Case {
 }
 
 /// Toda tabela nova com dados de empresa entra aqui, na ordem em que as linhas podem ser criadas.
-const CASES: [Case; 4] = [
+const CASES: [Case; 7] = [
     Case {
         table: "tenants",
         tenant: "id",
@@ -41,6 +41,32 @@ const CASES: [Case; 4] = [
                  VALUES (gen_random_uuid(), $1, $2::text || '@teste.example', 'viewer',
                          sha256(gen_random_uuid()::text::bytea), $2, now() + interval '7 days')",
         update: "UPDATE tenant_invitations SET revoked_at = now() WHERE tenant_id = $1",
+    },
+    Case {
+        table: "customers",
+        tenant: "tenant_id",
+        insert: "INSERT INTO customers (id, tenant_id, kind, name, search_text)
+                 SELECT gen_random_uuid(), $1, 'person', 'Cliente', 'cliente'
+                 WHERE $2::uuid IS NOT NULL",
+        update: "UPDATE customers SET name = 'Invadido' WHERE tenant_id = $1",
+    },
+    Case {
+        table: "customer_contacts",
+        tenant: "tenant_id",
+        insert: "INSERT INTO customer_contacts (id, tenant_id, customer_id, name)
+                 SELECT gen_random_uuid(), $1,
+                        (SELECT id FROM customers WHERE tenant_id = $1 LIMIT 1), 'Contato'
+                 WHERE $2::uuid IS NOT NULL",
+        update: "UPDATE customer_contacts SET name = 'Invadido' WHERE tenant_id = $1",
+    },
+    Case {
+        table: "catalog_items",
+        tenant: "tenant_id",
+        insert: "INSERT INTO catalog_items
+                   (id, tenant_id, kind, name, unit, unit_price, search_text)
+                 SELECT gen_random_uuid(), $1, 'service', 'Item', 'un', 10, 'item'
+                 WHERE $2::uuid IS NOT NULL",
+        update: "UPDATE catalog_items SET unit_price = 0 WHERE tenant_id = $1",
     },
     Case {
         table: "audit_logs",
@@ -272,7 +298,7 @@ async fn link_mostra_so_o_proprio_convite() {
         .await
         .unwrap();
     assert_eq!(visible, [id]);
-    for table in ["tenants", "tenant_memberships", "audit_logs"] {
+    for table in ["tenants", "tenant_memberships", "customers", "audit_logs"] {
         let rows: i64 = sqlx::query_scalar(AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
             .fetch_one(&mut *tx)
             .await

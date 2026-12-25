@@ -36,13 +36,21 @@ pub const MATRIX: [(&str, &[&str]); 4] = [
             "members.read",
             "members.manage",
             "owners.manage",
+            "customers.write",
+            "catalog.write",
         ],
     ),
     (
         "admin",
-        &["tenant.update", "members.read", "members.manage"],
+        &[
+            "tenant.update",
+            "members.read",
+            "members.manage",
+            "customers.write",
+            "catalog.write",
+        ],
     ),
-    ("sales", &[]),
+    ("sales", &["customers.write"]),
     ("viewer", &[]),
 ];
 
@@ -194,6 +202,22 @@ impl TestDb {
         .fetch_all(&mut *tx)
         .await
         .unwrap()
+    }
+
+    /// Clientes de mentira, todos de uma vez, para testes de quantidade.
+    pub async fn fill_customers(&self, tenant: &TestTenant, count: i32) {
+        let mut tx = self.context(Some(tenant.id), None).await;
+        sqlx::query(
+            "INSERT INTO customers (id, tenant_id, kind, name, search_text)
+             SELECT gen_random_uuid(), $1, 'person', 'Cliente ' || n, 'cliente ' || n
+             FROM generate_series(1, $2) n",
+        )
+        .bind(tenant.id)
+        .bind(count)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
     }
 
     /// Transação que prende a empresa: toda mudança de membro ou convite dela espera esta acabar.

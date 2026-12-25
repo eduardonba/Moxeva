@@ -56,6 +56,20 @@ impl Access for MembersManage {
     const PERMISSION: Option<Permission> = Some(Permission::MembersManage);
 }
 
+/// Cadastrar e mudar clientes. Ver, qualquer função pode.
+pub struct CustomersWrite;
+
+impl Access for CustomersWrite {
+    const PERMISSION: Option<Permission> = Some(Permission::CustomersWrite);
+}
+
+/// Cadastrar e mudar produtos e serviços. Ver, qualquer função pode.
+pub struct CatalogWrite;
+
+impl Access for CatalogWrite {
+    const PERMISSION: Option<Permission> = Some(Permission::CatalogWrite);
+}
+
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
 pub struct Authorized<A> {
     pub session: CurrentSession,

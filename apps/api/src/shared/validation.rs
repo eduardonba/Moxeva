@@ -6,7 +6,7 @@ use axum::{
     http::StatusCode,
 };
 use serde::{Deserialize, Deserializer, de::DeserializeOwned};
-use validator::{Validate, ValidationError, ValidationErrors};
+use validator::{Validate, ValidationError, ValidationErrors, ValidationErrorsKind};
 
 use super::error::{AppError, FieldError};
 
@@ -43,23 +43,48 @@ fn from_rejection(rejection: JsonRejection) -> AppError {
 }
 
 fn from_validation(errors: &ValidationErrors) -> AppError {
-    let mut fields: Vec<FieldError> = errors
-        .field_errors()
-        .into_iter()
-        .filter_map(|(field, errors)| {
-            let error = errors.first()?;
-            Some(FieldError {
-                field: field.to_string().into(),
-                code: error.code.clone(),
-                message: error
-                    .message
-                    .clone()
-                    .unwrap_or_else(|| "Valor inválido.".into()),
-            })
-        })
-        .collect();
+    let mut fields = Vec::new();
+    collect(errors, &mut fields);
     fields.sort_by(|a, b| a.field.cmp(&b.field));
     AppError::Validation(fields)
+}
+
+/// Um campo de dentro de outro, como o CEP de um endereço, aparece só com o próprio nome.
+fn collect(errors: &ValidationErrors, fields: &mut Vec<FieldError>) {
+    for (name, kind) in errors.errors() {
+        match kind {
+            ValidationErrorsKind::Field(errors) => {
+                let Some(error) = errors.first() else {
+                    continue;
+                };
+                let of_struct = error.params.get(FIELD).and_then(|field| field.as_str());
+                fields.push(FieldError {
+                    field: of_struct.unwrap_or(name).to_owned().into(),
+                    code: error.code.clone(),
+                    message: error
+                        .message
+                        .clone()
+                        .unwrap_or_else(|| "Valor inválido.".into()),
+                });
+            }
+            ValidationErrorsKind::Struct(inner) => collect(inner, fields),
+            ValidationErrorsKind::List(items) => {
+                for inner in items.values() {
+                    collect(inner, fields);
+                }
+            }
+        }
+    }
+}
+
+/// Parâmetro que diz de qual campo é o erro de uma regra que olha para vários.
+const FIELD: &str = "field";
+
+/// Erro de uma regra que olha para vários campos, para aparecer neste.
+pub fn on_field(field: &'static str, code: &'static str, message: &'static str) -> ValidationError {
+    let mut error = issue(code, message);
+    error.add_param(FIELD.into(), &field);
+    error
 }
 
 /// Para `#[serde(deserialize_with)]`: a mesma conta com ou sem espaços e maiúsculas.
@@ -72,8 +97,119 @@ pub fn trimmed<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::
     String::deserialize(deserializer).map(|raw| raw.trim().to_owned())
 }
 
+/// Para `#[serde(deserialize_with)]`: uma linha de texto, com espaços simples.
+pub fn single_line<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    String::deserialize(deserializer).map(|raw| simple_spaces(&raw))
+}
+
+fn simple_spaces(raw: &str) -> String {
+    raw.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// O que foi digitado depois de arrumado, ou nada, se não sobrou texto.
+fn optional_text<'de, D: Deserializer<'de>>(
+    deserializer: D,
+    tidy: impl Fn(&str) -> String,
+) -> Result<Option<String>, D::Error> {
+    let raw = Option::<String>::deserialize(deserializer)?;
+    Ok(raw.map(|raw| tidy(&raw)).filter(|text| !text.is_empty()))
+}
+
+/// Para `#[serde(deserialize_with)]`: como [`single_line`], e vazio é o mesmo que nada. O campo
+/// continua obrigatório: num `PUT`, um esquecido apagaria o que estava gravado.
+pub fn optional<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    optional_text(deserializer, simple_spaces)
+}
+
+/// Para `#[serde(deserialize_with)]`: e-mail que pode faltar.
+pub fn optional_email<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    optional_text(deserializer, |raw| raw.trim().to_lowercase())
+}
+
+/// Para `#[serde(deserialize_with)]`: texto de várias linhas que pode faltar. O navegador manda
+/// cada quebra com dois caracteres, e a pessoa só vê uma.
+pub fn multiline<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    optional_text(deserializer, |raw| {
+        raw.replace("\r\n", "\n")
+            .replace('\r', "\n")
+            .trim()
+            .to_owned()
+    })
+}
+
+/// Nome de um cadastro: obrigatório, em uma linha.
+pub fn label<const MAX: usize>(value: &str) -> Result<(), ValidationError> {
+    let shows = |c: char| !(c.is_whitespace() || is_joiner(c) || is_invisible(c));
+    if !value.chars().any(shows) {
+        return Err(issue("required", "Preencha este campo."));
+    }
+    short_text::<MAX>(value)?;
+    if value.chars().any(is_invisible) {
+        return Err(issue(
+            "invisible_characters",
+            "Tire os caracteres invisíveis do texto.",
+        ));
+    }
+    Ok(())
+}
+
+/// Texto de uma linha que pode faltar.
+pub fn short_text<const MAX: usize>(value: &str) -> Result<(), ValidationError> {
+    plain_text(value, MAX, char::is_control)
+}
+
+/// Texto de várias linhas.
+pub fn long_text<const MAX: usize>(value: &str) -> Result<(), ValidationError> {
+    plain_text(value, MAX, |c| c.is_control() && !matches!(c, '\n' | '\t'))
+}
+
+fn plain_text(
+    value: &str,
+    max: usize,
+    refused: impl Fn(char) -> bool,
+) -> Result<(), ValidationError> {
+    if value.chars().count() > max {
+        let message = format!("Use no máximo {} caracteres.", with_thousands(max));
+        return Err(ValidationError::new("too_long").with_message(message.into()));
+    }
+    if value.chars().any(refused) {
+        return Err(issue(
+            "invalid_characters",
+            "Tire os caracteres que não são texto.",
+        ));
+    }
+    Ok(())
+}
+
+/// Como se escreve em português: 2.000.
+fn with_thousands(number: usize) -> String {
+    if number < 1000 {
+        return number.to_string();
+    }
+    format!("{}.{:03}", number / 1000, number % 1000)
+}
+
+/// Telefone como a pessoa escreve, até com ramal.
+pub fn phone(value: &str) -> Result<(), ValidationError> {
+    let digits = value.chars().filter(char::is_ascii_digit).count();
+    if digits < MIN_PHONE_DIGITS
+        || value.chars().count() > MAX_PHONE_CHARS
+        || value.chars().any(char::is_control)
+    {
+        return Err(issue(
+            "invalid_phone",
+            "Use pelo menos 8 números, e no máximo 30 caracteres.",
+        ));
+    }
+    Ok(())
+}
+
 const MAX_EMAIL_CHARS: usize = 254;
 const MAX_NAME_CHARS: usize = 80;
+const MIN_PHONE_DIGITS: usize = 8;
+const MAX_PHONE_CHARS: usize = 30;
 
 pub fn email(value: &str) -> Result<(), ValidationError> {
     if value.is_empty() {
@@ -109,8 +245,6 @@ fn name(value: &str, required: &'static str) -> Result<(), ValidationError> {
             "Use só o nome, sem endereços de site.",
         ));
     }
-    // Emojis e algumas escritas precisam destes dois no meio do texto, mas sozinhos não são um nome.
-    let is_joiner = |c| matches!(c, '\u{200C}' | '\u{200D}');
     if value.chars().any(is_invisible) || value.chars().all(|c| is_joiner(c) || c.is_whitespace()) {
         return Err(issue(
             "invisible_characters",
@@ -118,6 +252,11 @@ fn name(value: &str, required: &'static str) -> Result<(), ValidationError> {
         ));
     }
     Ok(())
+}
+
+/// Emojis e algumas escritas precisam destes dois no meio do texto, mas sozinhos não são um nome.
+const fn is_joiner(c: char) -> bool {
+    matches!(c, '\u{200C}' | '\u{200D}')
 }
 
 /// Caracteres que não aparecem, ou que invertem a ordem da leitura. Num nome, só servem para
@@ -146,7 +285,7 @@ pub fn required_password(value: &super::secret::Secret) -> Result<(), Validation
     Ok(())
 }
 
-fn issue(code: &'static str, message: &'static str) -> ValidationError {
+pub fn issue(code: &'static str, message: &'static str) -> ValidationError {
     ValidationError::new(code).with_message(message.into())
 }
 
@@ -159,9 +298,13 @@ mod tests {
         http::{Request, header},
     };
     use serde::Deserialize;
+    use serde_json::json;
     use validator::Validate;
 
-    use super::{ValidatedJson, email, normalized_email, person_name, trimmed};
+    use super::{
+        ValidatedJson, email, label, long_text, multiline, normalized_email, optional,
+        optional_email, person_name, phone, short_text, single_line, trimmed,
+    };
     use crate::shared::error::AppError;
 
     #[derive(Debug, Deserialize, Validate)]
@@ -173,6 +316,51 @@ mod tests {
         #[serde(deserialize_with = "trimmed")]
         #[validate(custom(function = "person_name"))]
         name: String,
+    }
+
+    #[derive(Debug, Deserialize, Validate)]
+    struct Inner {
+        #[serde(deserialize_with = "single_line")]
+        #[validate(custom(function = "label::<3>"))]
+        postal_code: String,
+    }
+
+    #[derive(Debug, Deserialize, Validate)]
+    struct Record {
+        #[serde(deserialize_with = "single_line")]
+        #[validate(custom(function = "label::<120>"))]
+        name: String,
+        #[serde(deserialize_with = "optional")]
+        #[validate(custom(function = "short_text::<5>"))]
+        role: Option<String>,
+        #[serde(deserialize_with = "optional_email")]
+        #[validate(custom(function = "super::email"))]
+        email: Option<String>,
+        #[serde(deserialize_with = "multiline")]
+        #[validate(custom(function = "long_text::<2000>"))]
+        notes: Option<String>,
+        #[validate(nested)]
+        address: Option<Inner>,
+    }
+
+    async fn record(body: serde_json::Value) -> Result<Record, AppError> {
+        let request = Request::post("/")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        ValidatedJson::from_request(request, &())
+            .await
+            .map(|ValidatedJson(value)| value)
+    }
+
+    fn codes(error: AppError) -> Vec<(String, String)> {
+        let AppError::Validation(fields) = error else {
+            panic!("{error:?}");
+        };
+        fields
+            .into_iter()
+            .map(|field| (field.field.into_owned(), field.code.into_owned()))
+            .collect()
     }
 
     async fn read(content_type: &str, body: &str) -> Result<Sample, AppError> {
@@ -266,6 +454,88 @@ mod tests {
         }
         for valid in ["👩\u{200D}🚀 Ótica", "José", "می\u{200C}خواهم"] {
             assert!(person_name(valid).is_ok(), "{valid:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn vazio_e_o_mesmo_que_nada() {
+        let found = record(json!({
+            "name": "  Ótica \t Central ", "role": " ", "email": " ANA@X.com ", "notes": "\r\n ",
+            "address": null,
+        }))
+        .await
+        .unwrap();
+        assert_eq!(found.name, "Ótica Central");
+        assert_eq!(found.role, None);
+        assert_eq!(found.email.as_deref(), Some("ana@x.com"));
+        assert_eq!(found.notes, None);
+        assert!(found.address.is_none());
+    }
+
+    #[tokio::test]
+    async fn texto_longo_normaliza_quebras() {
+        let base = json!({ "name": "A", "role": null, "email": null, "address": null });
+        let with_notes = |notes: String| {
+            let mut data = base.clone();
+            data["notes"] = notes.into();
+            data
+        };
+        let found = record(with_notes("a\r\n".repeat(1000))).await.unwrap();
+        assert_eq!(found.notes.unwrap().chars().count(), 1999);
+        let found = record(with_notes("a\rb\tc".to_owned())).await.unwrap();
+        assert_eq!(found.notes.as_deref(), Some("a\nb\tc"));
+        for (notes, code) in [
+            ("a".repeat(2001), "too_long"),
+            ("a\0b".to_owned(), "invalid_characters"),
+        ] {
+            let error = record(with_notes(notes)).await.unwrap_err();
+            assert_eq!(codes(error), [("notes".to_owned(), code.to_owned())]);
+        }
+    }
+
+    #[tokio::test]
+    async fn erro_de_campo_aninhado_aparece() {
+        let error = record(json!({
+            "name": "", "role": "Gerente", "email": null, "notes": null,
+            "address": { "postal_code": "0131" },
+        }))
+        .await
+        .unwrap_err();
+        let expected = [
+            ("name", "required"),
+            ("postal_code", "too_long"),
+            ("role", "too_long"),
+        ];
+        let expected = expected.map(|(field, code)| (field.to_owned(), code.to_owned()));
+        assert_eq!(codes(error), expected);
+    }
+
+    #[test]
+    fn nome_de_cadastro() {
+        for (invalid, code) in [
+            ("", "required"),
+            ("\u{200B}", "required"),
+            ("\u{200D} \u{3164}", "required"),
+            (&"a".repeat(121), "too_long"),
+            ("a\0b", "invalid_characters"),
+            ("Ana \u{202E}aminA", "invisible_characters"),
+        ] {
+            let error = label::<120>(invalid).unwrap_err();
+            assert_eq!(error.code, code, "{invalid:?}");
+        }
+        for valid in ["Loja www.x.com", "👩\u{200D}🚀 Ótica", &"é".repeat(120)] {
+            assert!(label::<120>(valid).is_ok(), "{valid:?}");
+        }
+    }
+
+    #[test]
+    fn telefone_como_foi_digitado() {
+        for valid in ["(11) 98765-4321", "+55 11 3333-4444 ramal 21", "33334444"] {
+            assert!(phone(valid).is_ok(), "{valid}");
+        }
+        for invalid in ["1234-567", "ramal", "3333\u{0}4444", &"9".repeat(31)] {
+            let error = phone(invalid).unwrap_err();
+            assert_eq!(error.code, "invalid_phone", "{invalid:?}");
         }
     }
 }

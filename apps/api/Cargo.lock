@@ -27,6 +27,7 @@ dependencies = [
  "hmac",
  "http-body-util",
  "lettre",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sha2",
