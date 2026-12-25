@@ -3,6 +3,7 @@ import {
 	createTenant,
 	expect,
 	invite,
+	joinWithNewAccount,
 	newEmail,
 	newPerson,
 	PASSWORD,
@@ -18,13 +19,6 @@ const people = (page: Page) => page.getByRole('region', { name: 'Pessoas' });
 const invitations = (page: Page) => page.getByRole('region', { name: 'Convites em aberto' });
 const row = (page: Page, email: string) =>
 	people(page).getByRole('listitem').filter({ hasText: email });
-
-/** Cria a conta pelo convite, na página que já está aberta nele. */
-async function joinWithNewAccount(page: Page, name = 'Bia Souza') {
-	await page.getByLabel('Seu nome').fill(name);
-	await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
-	await page.getByRole('button', { name: 'Criar conta e entrar' }).click();
-}
 
 /** Empresa de uma pessoa e outra pessoa que entrou nela por convite. */
 async function team(page: Page, guest: Page, role: string) {
@@ -69,7 +63,7 @@ test('convidar quem não tem conta', async ({ page, browser }) => {
 	await joinWithNewAccount(guest);
 	await expect(guest).toHaveURL(address);
 	await expect(guest.getByText('Ateliê Lume · Vendas')).toBeVisible();
-	await expect(menu(guest)).toHaveText(['Início']);
+	await expect(menu(guest)).toHaveText(['Início', 'Clientes', 'Catálogo']);
 	await expect(guest.getByRole('link', { name: 'Convidar pessoas' })).toHaveCount(0);
 
 	await page.reload();
@@ -174,12 +168,18 @@ test('removido com a página aberta', async ({ page, browser }) => {
 test('função mudada com a página aberta', async ({ page, browser }) => {
 	const guest = await newPerson(browser);
 	const { address, email } = await team(page, guest, 'Leitura');
-	await expect(menu(guest)).toHaveText(['Início']);
+	await expect(menu(guest)).toHaveText(['Início', 'Clientes', 'Catálogo']);
 	await changeRole(page, email, 'Administrador');
 	await expect(row(page, email)).toContainText('Administrador');
 
 	await guest.getByRole('link', { name: 'Início', exact: true }).click();
-	await expect(menu(guest)).toHaveText(['Início', 'Membros', 'Configurações']);
+	await expect(menu(guest)).toHaveText([
+		'Início',
+		'Clientes',
+		'Catálogo',
+		'Membros',
+		'Configurações'
+	]);
 	await expect(guest.getByText('Ateliê Lume · Administrador')).toBeVisible();
 
 	// Um Administrador não mexe em quem é Dono, nem oferece essa função.

@@ -1,12 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
+	addCustomer,
+	addItem,
 	createTenant,
 	expect,
 	invite,
+	joinWithNewAccount,
 	newEmail,
 	newPerson,
-	PASSWORD,
 	readLink,
 	signUp,
 	test
@@ -139,9 +141,7 @@ test('membros', async ({ page, browser }) => {
 	const address = await createTenant(page, 'Ateliê Lume');
 	const guest = await newPerson(browser);
 	await guest.goto(await invite(page, address, newEmail(), 'Leitura'));
-	await guest.getByLabel('Seu nome').fill('Bia '.repeat(20).trim());
-	await guest.getByLabel('Senha', { exact: true }).fill(PASSWORD);
-	await guest.getByRole('button', { name: 'Criar conta e entrar' }).click();
+	await joinWithNewAccount(guest, 'Bia '.repeat(20).trim());
 	await expect(guest).toHaveURL(address);
 	await guest.context().close();
 	await invite(page, address, newEmail(), 'Administrador');
@@ -159,4 +159,101 @@ test('membros', async ({ page, browser }) => {
 	await check(page, 'convidar com erro');
 	await page.goto('/empresas');
 	await check(page, 'suas empresas com a saída');
+});
+
+test('clientes', async ({ page }) => {
+	test.slow(); // São 44 análises do axe: 11 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const list = `${address}/clientes`;
+	await page.goto(list);
+	await check(page, 'clientes, vazia');
+	await page.goto(`${list}/novo`);
+	await page.getByRole('button', { name: 'Cadastrar' }).click();
+	await expect(page.getByLabel('Nome')).toBeFocused();
+	await check(page, 'novo cliente com erro');
+
+	const customer = await addCustomer(page, address, {
+		Nome: 'W'.repeat(120),
+		CPF: '529.982.247-25',
+		'E-mail': `${'w'.repeat(60)}@exemplo.com`,
+		Telefone: '(11) 98765-4321',
+		Rua: 'Rua das Laranjeiras',
+		Cidade: 'São Paulo',
+		Observações: 'W'.repeat(300)
+	});
+	await check(page, 'cliente');
+	await page.getByText('Adicionar contato').click();
+	await page.getByRole('button', { name: 'Adicionar' }).click();
+	await expect(page.getByLabel('Nome')).toBeFocused();
+	await check(page, 'novo contato com erro');
+	const form = page.locator('form', { has: page.getByRole('button', { name: 'Adicionar' }) });
+	await form.getByLabel('Nome').fill('Z'.repeat(120));
+	await form.getByLabel('E-mail').fill('z@exemplo.com');
+	await form.getByLabel('Telefone').fill('(11) 3333-4444');
+	await form.getByRole('button', { name: 'Adicionar' }).click();
+	await expect(page.getByRole('listitem').filter({ hasText: 'ZZZ' })).toBeVisible();
+	await page.getByText(/^Editar Z/).click();
+	await check(page, 'contato aberto');
+	await page.getByRole('button', { name: 'Excluir' }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await check(page, 'diálogo de excluir');
+	// Enviado direto, como antes de o JavaScript carregar.
+	await page
+		.locator('form[action="?/excluir"]')
+		.first()
+		.evaluate((form: HTMLFormElement) => {
+			form.submit();
+		});
+	await expect(page.getByRole('alert')).toContainText('não dá para desfazer');
+	await check(page, 'pergunta antes de excluir');
+
+	await page.goto(list);
+	await check(page, 'clientes');
+	await page.goto(`${list}?busca=${'x'.repeat(120)}`);
+	await check(page, 'clientes, busca sem resultado');
+
+	const other = await page.context().newPage();
+	await other.goto(`${customer}/editar`);
+	await page.goto(`${customer}/editar`);
+	await other.getByLabel('Rua').fill('W'.repeat(120));
+	await other.getByRole('button', { name: 'Salvar' }).click();
+	await expect(other).toHaveURL(customer);
+	await other.close();
+	await page.getByRole('button', { name: 'Salvar' }).click();
+	await expect(page.getByRole('alert')).toContainText('Alguém salvou');
+	await check(page, 'cliente que outra pessoa salvou');
+	await page.goto(`${list}/novo`);
+	await page.getByLabel('Nome').fill('Ana');
+	await page.getByLabel('CPF').fill('52998224725');
+	await page.getByRole('button', { name: 'Cadastrar' }).click();
+	await expect(page.getByRole('alert')).toContainText('Abrir o cadastro que já existe');
+	await check(page, 'documento repetido');
+});
+
+test('catálogo', async ({ page }) => {
+	test.slow(); // São 20 análises do axe: 5 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const list = `${address}/catalogo`;
+	await page.goto(list);
+	await check(page, 'catálogo, vazio');
+	await page.goto(`${list}/novo`);
+	await page.getByRole('button', { name: 'Cadastrar' }).click();
+	await expect(page.getByLabel('Nome')).toBeFocused();
+	await check(page, 'novo item com erro');
+	await addItem(page, address, {
+		Nome: 'W'.repeat(120),
+		Código: 'W'.repeat(40),
+		Preço: '999.999.999.999,99',
+		Descrição: 'W'.repeat(300)
+	});
+	await check(page, 'catálogo');
+	await page.getByRole('link', { name: /^WWW/ }).click();
+	await expect(page.getByRole('button', { name: 'Arquivar' })).toBeVisible();
+	await check(page, 'item');
+	await page.getByRole('button', { name: 'Arquivar' }).click();
+	await expect(page.getByRole('button', { name: 'Desarquivar' })).toBeVisible();
+	await page.goto(`${list}?arquivados=1`);
+	await check(page, 'catálogo, arquivados');
 });

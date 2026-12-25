@@ -107,6 +107,43 @@ export async function invite(
 	return readLink(email, '/convite');
 }
 
+/** Cria a conta pelo convite, na página que já está aberta nele. */
+export async function joinWithNewAccount(page: Page, name = 'Bia Souza'): Promise<void> {
+	await page.getByLabel('Seu nome').fill(name);
+	await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+	await page.getByRole('button', { name: 'Criar conta e entrar' }).click();
+}
+
+/** Preenche cada campo pelo rótulo, que pode ser o começo dele. */
+export async function fill(page: Page, fields: Record<string, string>): Promise<void> {
+	for (const [label, value] of Object.entries(fields)) await page.getByLabel(label).fill(value);
+}
+
+/** Cadastra um cliente pela tela e devolve o endereço da página dele. */
+export async function addCustomer(
+	page: Page,
+	address: string,
+	fields: Record<string, string>
+): Promise<string> {
+	await page.goto(`${address}/clientes/novo`);
+	await fill(page, fields);
+	await page.getByRole('button', { name: 'Cadastrar' }).click();
+	await expect(page).toHaveURL(/\/clientes\/[0-9a-f-]{36}$/);
+	return new URL(page.url()).pathname;
+}
+
+/** Cadastra um item do catálogo pela tela e termina na lista. */
+export async function addItem(
+	page: Page,
+	address: string,
+	fields: Record<string, string>
+): Promise<void> {
+	await page.goto(`${address}/catalogo/novo`);
+	await fill(page, fields);
+	await page.getByRole('button', { name: 'Cadastrar' }).click();
+	await expect(page).toHaveURL(`${address}/catalogo?cadastrado=1`);
+}
+
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
 	await page.getByLabel('E-mail').fill(email);
 	await page.getByLabel('Senha', { exact: true }).fill(password);
