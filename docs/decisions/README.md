@@ -22,6 +22,7 @@ Formato: contexto → decisão → consequências. Uma ADR aceita não é editad
 | [0016](0016-csp-style-src-attr.md) | CSP: atributos style inline liberados, scripts e blocos <style> não | Aceita |
 | [0017](0017-contas-so-com-email-confirmado.md) | Contas só com e-mail confirmado | Aceita |
 | [0018](0018-contextos-de-rls.md) | Contextos de RLS por empresa, pessoa e token | Aceita |
+| [0019](0019-proposta-congelada-e-link-recopiavel.md) | Proposta congelada num documento, com link recopiável | Aceita |
 
 ## Decisões ainda em aberto
 
