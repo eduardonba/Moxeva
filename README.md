@@ -2,8 +2,9 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 4 (contas, empresas, permissões e convites) concluída localmente; próxima: Etapa 5 (módulos comerciais).
+> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, concluído localmente; próximo: orçamentos.
 >
+> - Etapa 5, bloco 1: clientes com contatos, produtos e serviços; busca que ignora acentos, filtros e páginas; CPF e CNPJ conferidos, inclusive o CNPJ com letras; edição simultânea percebida sem perder o que foi digitado; preços em decimal exato, do banco à tela; tudo funciona sem JavaScript.
 > - Etapa 4, bloco 3: convites por e-mail com link de uso único, mudança de função, remoção e saída; ninguém dá mais poder do que tem, nem com pedidos simultâneos, e a empresa nunca fica sem Dono; um terceiro contexto de Row Level Security deixa quem tem o link ler só o próprio convite.
 > - Etapa 4, bloco 2: criar empresas, alternar entre elas e renomeá-las; isolamento por Row Level Security no PostgreSQL, testado direto no banco; funções e permissões conferidas a cada requisição, com o acesso exigido no tipo de cada rota da API; testes que percorrem todas as rotas com cada função.
 > - Etapa 4, bloco 1: cadastro com confirmação de e-mail, login, recuperação e troca de senha, dispositivos conectados; Argon2id, sessões opacas no PostgreSQL, limites de tentativas e auditoria só com inserção; telas que funcionam sem JavaScript; testes de ponta a ponta com navegador, API e banco reais.

@@ -62,6 +62,8 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | I | Contextos de pessoa, de empresa e de link abertos juntos somam as regras do banco e mostram dados de outras empresas | As três variáveis mudam na mesma consulta: definir uma apaga as outras | **Impl.** (`tenant_context.rs`) |
 | E | Código novo entra numa empresa sem conferir o vínculo | `TenantContext` não pode ser montado fora do módulo | **Impl.** (exemplo `compile_fail`) |
 | T | Usar o endereço para alcançar outra rota da API (`/t/..%2Fme`) | O site só aceita o formato que a API gera | **Impl.** (`params.spec.ts`) |
+| T | Ligar um contato ao cliente de outra empresa, por um erro da API | Chave composta por empresa e cliente: o banco recusa | **Impl.** (`records_schema.rs`) |
+| I | Descobrir clientes de outra empresa pelo aviso de documento repetido | A unicidade vale só dentro da empresa, e a consulta do repetido também | **Impl.** (`customers.rs`) |
 | E | Tabela nova esquecida sem RLS | Teste que falha se uma tabela não tiver RLS e FORCE nem estiver na lista de exceções | **Impl.** (`identity_schema.rs`) |
 
 ### 3.3 Permissões

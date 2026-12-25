@@ -94,6 +94,16 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | Limites de convites por hora: 20 por empresa, 3 por e-mail em cada empresa e, somando as empresas, 40 por quem convida e 20 por e-mail; 50 em aberto | `shared/rate_limit.rs`, `modules/invitations/service.rs` | `invitations.rs` |
 | Caracteres invisíveis recusados em nomes, que aparecem nos e-mails de convite | `shared/validation.rs` | testes unitários |
 
+### Clientes e catálogo (Etapa 5, bloco 1)
+| Controle | Onde | Verificação |
+|---|---|---|
+| Toda a equipe lê; clientes mudam com `customers.write` (Dono, Administrador e Vendas), e o catálogo, com `catalog.write` (Dono e Administrador) | `modules/customers/routes.rs`, `modules/catalog/routes.rs` | `access.rs`, `customers.e2e.ts` |
+| Duas barreiras entre empresas: filtro na consulta e RLS; chave composta entre contato e cliente | `modules/customers`, `modules/catalog`, migration | `tenant_isolation.rs`, `records_schema.rs` |
+| Dados pessoais fora dos registros: a auditoria guarda só os nomes dos campos, e a busca não vai para o log em nenhum nível | `modules/customers/service.rs`, `shared/pagination.rs` | `customer_changes.rs`, `tests/logs.rs` |
+| Texto livre sem caracteres de controle; os invisíveis são recusados no nome e retirados dos campos opcionais; tudo é escrito na tela como texto, nunca como HTML | `shared/validation.rs` | testes unitários, `csp` nos cenários de ponta a ponta |
+| Quem salva uma versão antiga é recusado, com a linha presa durante a comparação | `modules/customers/service.rs`, `modules/catalog/service.rs` | `customer_changes.rs`, `catalog.rs` |
+| Limites de quantidade e de tamanho de cada campo, também no banco | `shared/validation.rs`, migration | `customers.rs`, `records_schema.rs` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|

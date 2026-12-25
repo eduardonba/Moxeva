@@ -87,7 +87,15 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Mudança de função, remoção, saída e convites auditados sem e-mail nem link — `member_changes.rs`, `invitations.rs`
 
 ### Módulos comerciais (Etapa 5)
-- [ ] Clientes, catálogo, orçamentos, propostas: checklist geral completo
+- [x] Clientes, contatos e catálogo com RLS, e uma empresa não lê, altera, apaga nem insere nos de outra — `tenant_isolation.rs`
+- [x] Um contato não pode apontar para o cliente de outra empresa, nem direto no banco — `records_schema.rs`
+- [x] Cadastro de outra empresa responde igual ao inexistente (404) — `customers.rs`, `customer_contacts.rs`, `catalog.rs`, `customers.e2e.ts`
+- [x] Vendas não muda o catálogo e Leitura não muda nada, em todas as rotas — `access.rs`, `customers.e2e.ts`
+- [x] Auditoria com os nomes dos campos que mudaram, nunca os valores — `customer_changes.rs`, `customer_contacts.rs`, `catalog.rs`
+- [x] O que se busca, como um CPF, não vai para o log — `tests/logs.rs`
+- [x] Edição simultânea é percebida e não apaga a outra — `customer_changes.rs`, `catalog.rs`, `customers.e2e.ts`
+- [x] Limites por empresa: 10.000 clientes, 10 contatos em cada um e 5.000 itens — `customers.rs`, `customer_contacts.rs`, `catalog.rs`
+- [ ] Orçamentos e propostas: checklist geral completo
 - [ ] Link público: token de 256 bits, hash, expiração, revogação, rate limit, `noindex`, resposta uniforme
 - [ ] PDF: autorização antes de gerar, Typst sem rede/arquivos, semáforo e timeout
 

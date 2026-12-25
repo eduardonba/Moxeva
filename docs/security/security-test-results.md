@@ -2,6 +2,66 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-25 — Etapa 5, bloco 1 (clientes e catálogo), ambiente local Windows
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Banco — isolamento | Uma empresa não lê, altera, apaga nem insere clientes, contatos ou itens de outra | `tenant_isolation.rs` | Passou |
+| Banco — regras próprias | Contato só aponta para cliente da mesma empresa; cadastro não muda de empresa; pessoa só tem CPF e empresa só tem CNPJ | `records_schema.rs` | Passou |
+| API — autorização | Todas as rotas novas sem sessão (401), por quem não participa (404) e com cada uma das 4 funções: Vendas só lê o catálogo, e Leitura não muda nada | `access.rs`, `catalog.rs` | Passou |
+| API — enumeração | Cadastro de outra empresa, inexistente e identificador malformado têm a mesma resposta | `customers.rs`, `customer_contacts.rs`, `catalog.rs` | Passou |
+| API — documentos | CPF e CNPJ com dígito errado são recusados, inclusive o CNPJ com letras; o repetido é recusado também com dois pedidos ao mesmo tempo | testes unitários, `customers.rs` | Passou |
+| API — concorrência | Com duas edições ao mesmo tempo, só uma vale; a outra recebe o que está salvo | `customer_changes.rs`, `catalog.rs` | Passou |
+| API — dados pessoais | A auditoria guarda só os nomes dos campos dos clientes, e o que se busca não vai para o log em nenhum nível | `customer_changes.rs`, `tests/logs.rs` | Passou |
+| API — auditoria | Se o registro falha, a mudança é desfeita | `customer_changes.rs`, `catalog.rs` | Passou |
+| API — abuso | 10.000 clientes, 10 contatos em cada um e 5.000 itens por empresa; tamanho máximo em todos os campos | `customers.rs`, `customer_contacts.rs`, `catalog.rs` | Passou |
+| Clientes e catálogo de ponta a ponta | 13 cenários novos, com navegador, site compilado, API e banco reais: a vida de um cliente e de um item, duas abas editando, cadastro repetido, cada função, outra empresa, uso pelo teclado, uso sem JavaScript e acessibilidade nos dois temas com nome de 120 letras | Playwright, `tests/accounts` | Passou após correção (achado 6) |
+| Testes dos testes | 22 proteções quebradas de propósito, uma por vez: 17 no código da API e 5 no banco de testes. Todas foram percebidas, e as rodadas de controle, sem quebra, passaram inteiras | Scripts temporários | Passou |
+| Suítes | 287 testes da API, 736 do Vitest (481 de servidor, 255 de componentes), 50 cenários de contas, empresas, membros, clientes e catálogo e 17 E2E sem a API; Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+
+**Tempos do banco com 10.000 clientes.** A meta é 50 ms. Com a máquina livre, em três rodadas: contar com uma busca levou de 8 a 11 ms; a primeira página, até 0,4 ms; a última, de 18 a 20 ms; e buscar entre 5.000 itens do catálogo, de 4 a 9 ms. A última página cresce com a carga da máquina: com outra verificação pesada rodando junto, uma medição chegou a 63 ms. São tempos do banco, com os dados já em memória.
+
+**JavaScript inicial (gzip)**
+
+| Rota | Arquivos JS | JS inicial (gzip) | Etapa 4, bloco 3 |
+|---|---:|---:|---:|
+| `/` | 23 | 65,5 KB | 64,9 KB |
+| `/entrar` | 37 | 93,9 KB | 95,8 KB |
+| `/cadastro` | 37 | 93,4 KB | 95,2 KB |
+| `/recuperar-senha` | 37 | 93,4 KB | 95,3 KB |
+| `/convite` | 41 | 96,2 KB | 97,9 KB |
+| `/conta` | 44 | 132,1 KB | 130,9 KB |
+| `/conta/seguranca` | 50 | 142,3 KB | 140,8 KB |
+| `/empresas` | 46 | 121,4 KB | 120,7 KB |
+| `/empresas/nova` | 44 | 132,0 KB | 130,8 KB |
+| `/t/[slug]` | 43 | 134,5 KB | 130,9 KB |
+| `/t/[slug]/clientes` | 52 | 155,3 KB | — |
+| `/t/[slug]/clientes/novo` | 57 | 164,6 KB | — |
+| `/t/[slug]/clientes/[id]` | 59 | 168,2 KB | — |
+| `/t/[slug]/clientes/[id]/editar` | 57 | 164,5 KB | — |
+| `/t/[slug]/catalogo` | 52 | 155,0 KB | — |
+| `/t/[slug]/catalogo/novo` | 59 | 165,1 KB | — |
+| `/t/[slug]/catalogo/[id]` | 64 | 170,0 KB | — |
+| `/t/[slug]/membros` | 58 | 167,6 KB | 162,7 KB |
+| `/t/[slug]/configuracoes` | 51 | 158,8 KB | 154,3 KB |
+
+As páginas públicas continuam abaixo de 100 KB. A do convite tinha passado do limite durante o bloco, com 101,5 KB, porque carregava as regras dos campos de cliente. Essas regras foram para um arquivo separado, e o rótulo dos campos deixou de usar uma biblioteca; por isso as páginas públicas ficaram menores do que antes.
+
+### Achados
+
+Todos foram corrigidos. Os cinco primeiros vieram da revisão independente, feita por dois revisores, que não encontrou problema crítico nem forma de alcançar dados de outra empresa.
+
+1. **No catálogo, buscar `1/4` achava também `14`.** A busca ignorava a pontuação, o que serve para CPF e telefone, mas não para medidas.
+2. **Sem JavaScript, excluir um cliente não perguntava antes.** Num celular lento, um toque apagaria o cliente com todos os contatos.
+3. **Um CPF digitado também no telefone quebrava a lista no celular.**
+4. **Ao trocar pessoa por empresa, o erro do documento continuava na tela**, mesmo já não valendo.
+5. **Texto colado com caracteres invisíveis era recusado sem que a pessoa visse o motivo.** Nos campos opcionais, eles agora são retirados.
+6. **Depois de uma busca pelo teclado, o foco saía do campo.** O atributo que o mantinha mudou de nome no SvelteKit 3 e não avisa na versão compilada.
+
+### Ainda não executado
+
+Igual ao bloco 1 da Etapa 4: as ferramentas do CI (`cargo audit`, `cargo-deny`, Gitleaks, Semgrep, CodeQL e Trivy) nunca rodaram, porque ainda não há repositório no GitHub, e o Docker e o envio real de e-mail não foram testados.
+
 ## 2026-12-24 — Etapa 4, bloco 3 (membros e convites), ambiente local Windows
 
 | Área | Teste | Ferramenta | Resultado |

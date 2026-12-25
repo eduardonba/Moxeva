@@ -344,12 +344,12 @@ Cada bloco tem API, telas, testes, documentação de segurança e revisão indep
 ### Bloco 1 — Clientes e catálogo
 
 **Pronto quando**
-- [ ] Dá para cadastrar, buscar sem acento, filtrar, editar, arquivar e excluir clientes e itens, também sem JavaScript
-- [ ] CPF e CNPJ inválidos são recusados, inclusive CNPJ com letras, e um documento repetido na empresa também
-- [ ] Duas pessoas editando o mesmo cadastro: a segunda é avisada e não perde o que digitou
-- [ ] A busca e a lista ficam dentro da meta da seção 12 com 10 mil clientes
-- [ ] Vendas não muda o catálogo, e Leitura não muda nada
-- [ ] Nenhum acesso entre empresas, pela API e direto no banco
+- [x] Dá para cadastrar, buscar sem acento, filtrar, editar, arquivar e excluir clientes e itens, também sem JavaScript (`customers.rs`, `customer_changes.rs`, `catalog.rs`, `tests/accounts/customers.e2e.ts`, `tests/accounts/catalog.e2e.ts`)
+- [x] CPF e CNPJ inválidos são recusados, inclusive CNPJ com letras, e um documento repetido na empresa também (`shared/tax_id.rs`, `customers.rs`, `customer_changes.rs`)
+- [x] Duas pessoas editando o mesmo cadastro: a segunda é avisada e não perde o que digitou (`customer_changes.rs`, `catalog.rs`, `tests/accounts/customers.e2e.ts`, `tests/accounts/catalog.e2e.ts`)
+- [x] A busca e a lista ficam dentro da meta da seção 12 com 10 mil clientes (medido no banco: [resultados](../security/security-test-results.md))
+- [x] Vendas não muda o catálogo, e Leitura não muda nada (`access.rs`, `catalog.rs`, `tests/accounts/customers.e2e.ts`)
+- [x] Nenhum acesso entre empresas, pela API e direto no banco (`customers.rs`, `customer_contacts.rs`, `catalog.rs`, `tenant_isolation.rs`, `records_schema.rs`)
 
 ### Bloco 2 — Orçamentos
 Editor, cálculo, numeração, duplicação e histórico. As regras que dependem de propostas entram no bloco 3.
