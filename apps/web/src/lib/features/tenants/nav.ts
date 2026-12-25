@@ -1,6 +1,7 @@
 import AddressBook from 'phosphor-svelte/lib/AddressBook';
 import GearSix from 'phosphor-svelte/lib/GearSix';
 import House from 'phosphor-svelte/lib/House';
+import Package from 'phosphor-svelte/lib/Package';
 import UsersThree from 'phosphor-svelte/lib/UsersThree';
 import { resolve } from '$app/paths';
 import type { components } from '#lib/api/schema.js';
@@ -16,7 +17,8 @@ export function tenantNav({ slug, permissions }: Tenant): NavSection[] {
 			label: 'Clientes',
 			href: resolve('/(app)/t/[slug=slug]/clientes', { slug }),
 			icon: AddressBook
-		}
+		},
+		{ label: 'Catálogo', href: resolve('/(app)/t/[slug=slug]/catalogo', { slug }), icon: Package }
 	];
 	if (permissions.includes('members.read')) {
 		items.push({

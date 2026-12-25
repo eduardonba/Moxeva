@@ -17,6 +17,12 @@ const AUTH = 'src/routes/(auth)/+layout.svelte';
 const ACCOUNT = 'src/routes/(app)/conta/+layout.svelte';
 const TENANTS = 'src/routes/(app)/empresas/+layout.svelte';
 const TENANT = 'src/routes/(app)/t/[slug=slug]/+layout.svelte';
+/** Página da empresa, a partir da pasta dela. */
+const inTenant = (path: string) => [
+	ROOT,
+	TENANT,
+	`src/routes/(app)/t/[slug=slug]/${path}/+page.svelte`
+];
 const ROUTES: Record<string, string[]> = {
 	'/': [ROOT, 'src/routes/+page.svelte'],
 	'/entrar': [ROOT, AUTH, 'src/routes/(auth)/entrar/+page.svelte'],
@@ -28,12 +34,15 @@ const ROUTES: Record<string, string[]> = {
 	'/empresas': [ROOT, TENANTS, 'src/routes/(app)/empresas/+page.svelte'],
 	'/empresas/nova': [ROOT, TENANTS, 'src/routes/(app)/empresas/nova/+page.svelte'],
 	'/t/[slug]': [ROOT, TENANT, 'src/routes/(app)/t/[slug=slug]/+page.svelte'],
-	'/t/[slug]/membros': [ROOT, TENANT, 'src/routes/(app)/t/[slug=slug]/membros/+page.svelte'],
-	'/t/[slug]/configuracoes': [
-		ROOT,
-		TENANT,
-		'src/routes/(app)/t/[slug=slug]/configuracoes/+page.svelte'
-	],
+	'/t/[slug]/clientes': inTenant('clientes'),
+	'/t/[slug]/clientes/novo': inTenant('clientes/novo'),
+	'/t/[slug]/clientes/[id]': inTenant('clientes/[id=uuid]'),
+	'/t/[slug]/clientes/[id]/editar': inTenant('clientes/[id=uuid]/editar'),
+	'/t/[slug]/catalogo': inTenant('catalogo'),
+	'/t/[slug]/catalogo/novo': inTenant('catalogo/novo'),
+	'/t/[slug]/catalogo/[id]': inTenant('catalogo/[id=uuid]'),
+	'/t/[slug]/membros': inTenant('membros'),
+	'/t/[slug]/configuracoes': inTenant('configuracoes'),
 	'/dev/ui': [ROOT, 'src/routes/dev/ui/+page.svelte']
 };
 
