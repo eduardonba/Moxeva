@@ -1,4 +1,4 @@
-//! O pool mantém uma conexão pronta: abrir uma nova pode demorar mais do que uma visita espera.
+//! O pool mantém conexões prontas: abrir uma nova pode demorar mais do que uma visita espera.
 
 use std::time::Duration;
 
@@ -7,7 +7,7 @@ use tokio::{
     io::copy_bidirectional,
     net::{TcpListener, TcpStream},
     sync::mpsc,
-    time::timeout,
+    time::{sleep, timeout},
 };
 
 use crate::common::{TestDb, options};
@@ -20,7 +20,7 @@ async fn conexao_parada_e_trocada_sem_esperar_uma_visita() {
     let (opened, mut connections) = mpsc::unbounded_channel();
     // A pausa também é o prazo que o pool tem para abrir a conexão nova: curta demais, este teste
     // falharia só porque o disco está ocupado.
-    let pool = db::pool_options(2)
+    let pool = db::pool_options(1)
         .acquire_timeout(PATIENCE)
         .idle_timeout(Duration::from_secs(5))
         .after_connect(move |_, _| {
@@ -37,7 +37,7 @@ async fn conexao_parada_e_trocada_sem_esperar_uma_visita() {
 }
 
 #[tokio::test]
-async fn primeira_conexao_insiste_ate_o_banco_responder() {
+async fn insiste_ate_o_banco_responder() {
     TestDb::new().await;
     let database = options();
     let (host, port) = (database.get_host().to_owned(), database.get_port());
@@ -58,7 +58,27 @@ async fn primeira_conexao_insiste_ate_o_banco_responder() {
         .acquire_timeout(Duration::from_secs(2))
         .connect_lazy_with(address);
 
-    let answered = timeout(PATIENCE, db::open_first_connection(&pool)).await;
+    let answered = timeout(PATIENCE, db::open_ready_connections(&pool)).await;
     assert!(answered.is_ok(), "o banco não respondeu a tempo");
-    assert_eq!(pool.size(), 1, "desistiu do banco sem abrir a conexão");
+    assert_eq!(pool.size(), 2, "desistiu do banco sem abrir as conexões");
+}
+
+/// A página de membros faz dois pedidos ao mesmo tempo, e duas pessoas podem abri-la juntas.
+#[tokio::test]
+async fn quatro_pedidos_simultaneos_nao_abrem_conexao() {
+    TestDb::new().await;
+    let pool = db::pool_options(10)
+        .acquire_timeout(PATIENCE)
+        .connect_lazy_with(options());
+    db::open_ready_connections(&pool).await;
+
+    // Uma conexão liberada volta ao pool um instante depois.
+    let ready = async {
+        while pool.num_idle() < 4 {
+            sleep(Duration::from_millis(10)).await;
+        }
+    };
+    let answered = timeout(PATIENCE, ready).await;
+    assert!(answered.is_ok(), "{} prontas", pool.num_idle());
+    assert_eq!(pool.size(), 4);
 }

@@ -72,7 +72,7 @@ pub async fn serve() -> CliResult {
     tracing::info!(addr = %config.bind_addr, environment = ?config.environment, "API iniciada");
     let sweeper = tokio::spawn(sweep_every_minute(limiter));
     let cleaner = tokio::spawn(async move {
-        db::open_first_connection(&pool).await;
+        db::open_ready_connections(&pool).await;
         clean_every_hour(pool).await;
     });
     axum::serve(
