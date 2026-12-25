@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { PageHeader } from '#lib/components/layout/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Field } from '#lib/components/ui/field/index.js';
@@ -35,12 +34,8 @@
 		description="O endereço não muda, para os links antigos continuarem funcionando."
 	>
 		{#snippet children(control)}
-			<Input
-				{...control}
-				value={resolve('/(app)/t/[slug=slug]', { slug: data.tenant.slug })}
-				readonly
-				class="text-fg-muted"
-			/>
+			<!-- Sem `resolve()`: no servidor ele devolve um endereço relativo, e este é para ler. -->
+			<Input {...control} value="/t/{data.tenant.slug}" readonly class="text-fg-muted" />
 		{/snippet}
 	</Field>
 	<Button type="submit" variant="primary" class="self-start" loading={$submitting}>Salvar</Button>

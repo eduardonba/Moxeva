@@ -26,6 +26,8 @@ export function apiForm<T extends Record<string, unknown>>(
 	/** Mantém o que foi digitado quando os dados da página são carregados de novo. */
 	{ keepOnReload = false } = {}
 ) {
+	// Enviado antes de o JavaScript carregar, a confirmação já veio escrita na página.
+	let sent = false;
 	const form = superForm<T, FormMessage>(validated, {
 		validators: zodClient(schema as never) as never,
 		resetForm: false,
@@ -36,7 +38,8 @@ export function apiForm<T extends Record<string, unknown>>(
 		async onSubmit({ cancel }) {
 			form.message.set(undefined);
 			const { valid } = await form.validateForm({ update: true });
-			if (!valid) cancel();
+			if (!valid) return cancel();
+			sent = true;
 		},
 		// Validar ao sair do campo faria o texto do erro empurrar o botão no meio do clique, e o
 		// clique se perderia. O erro surge no envio e some assim que a pessoa corrige.
@@ -53,7 +56,7 @@ export function apiForm<T extends Record<string, unknown>>(
 			if (!updated.valid) updated.data = get(form.form);
 		},
 		onUpdated({ form: updated }) {
-			if (updated.message?.kind === 'success') void toastSuccess(updated.message.text);
+			if (sent && updated.message?.kind === 'success') void toastSuccess(updated.message.text);
 		},
 		onError() {
 			form.message.set({ kind: 'error', text: UNAVAILABLE_MESSAGE });

@@ -28,9 +28,9 @@
 	const invitation = $derived(invalid ? null : data.invitation);
 	const acceptError = $derived(result && 'acceptError' in result ? result.acceptError : undefined);
 
-	// O link vem do endereço, e não dos dados da página: a carga não precisa repetir o que já está lá.
+	// Sem `resolve()`: no servidor ele devolve um endereço relativo, que a volta depois do login recusa.
 	const token = $derived(encodeURIComponent(page.url.searchParams.get('token') ?? ''));
-	const here = $derived(`${resolve('/(auth)/convite')}?token=${token}`);
+	const here = $derived(`${page.url.pathname}?token=${token}`);
 	const login = $derived(`${resolve('/(auth)/entrar')}?voltar=${encodeURIComponent(here)}`);
 </script>
 
