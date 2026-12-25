@@ -85,6 +85,20 @@ async fn edita_e_sobe_a_revisao() {
 }
 
 #[tokio::test]
+async fn edicao_invalida_diz_os_campos() {
+    let app = TestApp::new().await;
+    let (tenant, ana) = app.founded().await;
+    let created = create(&app, &ana.session, &tenant, customer("Ana")).await;
+    // Um número errado no CPF, que o banco não perceberia.
+    let data = with(customer(&"a".repeat(121)), "document", "529.982.247-26");
+    let reply = save(&app, &ana.session, &tenant, id(&created), 1, data).await;
+    let errors = reply.field_errors();
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    assert_eq!(errors["name"], "too_long");
+    assert_eq!(errors["document"], "invalid_document");
+}
+
+#[tokio::test]
 async fn salvar_sem_mudar_nada() {
     let app = TestApp::new().await;
     let (tenant, ana) = app.founded().await;
@@ -253,6 +267,11 @@ async fn cadastro_e_auditoria_andam_juntos() {
         (Method::PUT, format!("/{id}"), Some(update)),
         (Method::POST, format!("/{id}/archive"), None),
         (Method::DELETE, format!("/{id}"), None),
+        (
+            Method::POST,
+            format!("/{id}/contacts"),
+            Some(json!({ "name": "Zeca", "role": null, "email": null, "phone": null })),
+        ),
     ] {
         let reply = call(&broken, &ana.session, &tenant, (method, &rest), body).await;
         assert_eq!(reply.problem(), (500, "internal-error"), "{rest}");

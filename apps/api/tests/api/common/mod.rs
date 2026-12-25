@@ -296,6 +296,18 @@ impl TestDb {
             .collect()
     }
 
+    /// Sobre o quê foi cada evento da empresa, em ordem: tipo e identificador.
+    pub async fn audited(&self, tenant: Uuid) -> Vec<(String, String)> {
+        sqlx::query_as(
+            "SELECT entity_type, entity_id::text
+             FROM audit_logs WHERE tenant_id = $1 ORDER BY id",
+        )
+        .bind(tenant)
+        .fetch_all(&self.owner)
+        .await
+        .unwrap()
+    }
+
     /// Transação da API (`app_user`) com estes contextos de RLS.
     pub async fn context(
         &self,

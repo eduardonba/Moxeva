@@ -106,13 +106,18 @@ fn simple_spaces(raw: &str) -> String {
     raw.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// O que foi digitado depois de arrumado, ou nada, se não sobrou texto.
+/// O que foi digitado depois de arrumado, ou nada, se não sobrou o que ler. O que não se vê sai
+/// sem aviso: costuma vir de texto colado, e a pessoa não teria como achar.
 fn optional_text<'de, D: Deserializer<'de>>(
     deserializer: D,
     tidy: impl Fn(&str) -> String,
 ) -> Result<Option<String>, D::Error> {
     let raw = Option::<String>::deserialize(deserializer)?;
-    Ok(raw.map(|raw| tidy(&raw)).filter(|text| !text.is_empty()))
+    let text = raw.map(|raw| {
+        let lines = raw.replace(['\u{2028}', '\u{2029}'], "\n");
+        tidy(&lines.replace(is_invisible, ""))
+    });
+    Ok(text.filter(|text| text.chars().any(shows)))
 }
 
 /// Para `#[serde(deserialize_with)]`: como [`single_line`], e vazio é o mesmo que nada. O campo
@@ -141,7 +146,6 @@ pub fn multiline<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<St
 
 /// Nome de um cadastro: obrigatório, em uma linha.
 pub fn label<const MAX: usize>(value: &str) -> Result<(), ValidationError> {
-    let shows = |c: char| !(c.is_whitespace() || is_joiner(c) || is_invisible(c));
     if !value.chars().any(shows) {
         return Err(issue("required", "Preencha este campo."));
     }
@@ -215,7 +219,11 @@ pub fn email(value: &str) -> Result<(), ValidationError> {
     if value.is_empty() {
         return Err(issue("required", "Informe seu e-mail."));
     }
-    if value.chars().count() > MAX_EMAIL_CHARS || !validator::ValidateEmail::validate_email(&value)
+    // A regra da biblioteca aceita qualquer coisa antes de um IP entre colchetes.
+    let refused = |c: char| c.is_whitespace() || c.is_control() || is_invisible(c);
+    if value.chars().count() > MAX_EMAIL_CHARS
+        || value.chars().any(refused)
+        || !validator::ValidateEmail::validate_email(&value)
     {
         return Err(issue("invalid_email", "Informe um e-mail válido."));
     }
@@ -259,9 +267,14 @@ const fn is_joiner(c: char) -> bool {
     matches!(c, '\u{200C}' | '\u{200D}')
 }
 
+/// O que a pessoa consegue ver.
+const fn shows(c: char) -> bool {
+    !(c.is_whitespace() || is_joiner(c) || is_invisible(c))
+}
+
 /// Caracteres que não aparecem, ou que invertem a ordem da leitura. Num nome, só servem para
 /// imitar outro ou esconder o que ele diz.
-const fn is_invisible(c: char) -> bool {
+pub(super) const fn is_invisible(c: char) -> bool {
     matches!(
         c,
         '\u{AD}'
@@ -454,6 +467,42 @@ mod tests {
         }
         for valid in ["👩\u{200D}🚀 Ótica", "José", "می\u{200C}خواهم"] {
             assert!(person_name(valid).is_ok(), "{valid:?}");
+        }
+    }
+
+    #[test]
+    fn email_recusa_espacos_e_o_que_nao_se_ve() {
+        for invalid in [
+            "ana",
+            "a b@x.com",
+            "ana@qualquer coisa[1.1.1.1]",
+            "a@\u{0}[1.1.1.1]",
+            "ana@x\u{200B}[1.1.1.1]",
+        ] {
+            assert!(email(invalid).is_err(), "{invalid:?}");
+        }
+        for valid in ["ana@x.com", "ana+loja@casa.example", "joao@ótica.example"] {
+            assert!(email(valid).is_ok(), "{valid:?}");
+        }
+    }
+
+    /// Texto colado costuma trazer caracteres que ninguém vê, e a pessoa não teria como tirar.
+    #[tokio::test]
+    async fn texto_opcional_perde_o_que_nao_se_ve() {
+        for (typed, saved) in [
+            ("AB-1\u{200B}", Some("AB-1")),
+            ("\u{202A}Loja\u{202C}", Some("Loja")),
+            ("\u{200B}", None),
+            ("\u{200D}", None),
+            ("A\u{2028}B", Some("A B")),
+            ("👩\u{200D}🚀", Some("👩\u{200D}🚀")),
+        ] {
+            let found = record(json!({
+                "name": "Ana", "role": typed, "email": null, "notes": null, "address": null,
+            }))
+            .await
+            .unwrap();
+            assert_eq!(found.role.as_deref(), saved, "{typed:?}");
         }
     }
 

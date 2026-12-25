@@ -92,7 +92,13 @@ async fn cria_e_le_de_volta() {
     }
     assert_eq!(scene.get(&one(&created)).await.body, created);
     let events = scene.app.db.events(scene.tenant.id).await;
-    assert_eq!(events[0].0, "catalog.created");
+    let (action, _, changes) = &events[0];
+    assert_eq!(action, "catalog.created");
+    let fields = ["code", "name", "description", "unit", "unit_price"];
+    assert_eq!(changes, &json!({ "fields": fields }));
+    let audited = scene.app.db.audited(scene.tenant.id).await;
+    let id = created["id"].as_str().unwrap().to_owned();
+    assert_eq!(audited, [("catalog_item".to_owned(), id)]);
 }
 
 #[tokio::test]
@@ -136,6 +142,66 @@ async fn campos_invalidos_dizem_qual_e() {
         let reply = scene.call(Method::POST, "", Some(data)).await;
         assert_eq!(reply.field_errors()[field], code, "{field}");
     }
+
+    let created = scene.create(item("Item")).await;
+    let data = with(item(&"a".repeat(121)), "unit_price", "1,5");
+    let errors = scene.save(&created, 1, data).await.field_errors();
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    assert_eq!(errors["name"], "too_long");
+    assert_eq!(errors["unit_price"], "invalid_amount");
+}
+
+#[tokio::test]
+async fn duas_mudancas_de_preco_ao_mesmo_tempo() {
+    let scene = Scene::new().await;
+    let created = scene.create(item("Consulta")).await;
+    // O item fica preso até as duas estarem esperando, para que corram de verdade.
+    let mut gate = scene.app.db.as_owner(&scene.tenant).await;
+    sqlx::query("SELECT 1 FROM catalog_items FOR UPDATE")
+        .execute(&mut *gate)
+        .await
+        .unwrap();
+    let release = async {
+        scene.app.db.wait_blocked(&mut gate, 2).await;
+        gate.commit().await.unwrap();
+    };
+    let price = |value| with(item("Consulta"), "unit_price", value);
+    let (first, second, ()) = tokio::join!(
+        scene.save(&created, 1, price("11.00")),
+        scene.save(&created, 1, price("12.00")),
+        release
+    );
+    let mut problems = [first.problem(), second.problem()];
+    problems.sort_unstable();
+    assert_eq!(problems, [(200, ""), (409, "stale")]);
+}
+
+#[tokio::test]
+async fn item_e_auditoria_andam_juntos() {
+    let scene = Scene::new().await;
+    scene.app.db.break_audit().await;
+    let created = scene.create(item("Item")).await;
+    let broken = TestApp::with(|state| state.db = crate::common::unaudited_pool()).await;
+    let broken = Scene {
+        app: broken,
+        tenant: TestTenant {
+            id: scene.tenant.id,
+            slug: scene.tenant.slug.clone(),
+        },
+        session: scene.session.clone(),
+    };
+    let update = json!({ "revision": 1, "item": item("Outro") });
+    for (method, rest, body) in [
+        (Method::POST, String::new(), Some(item("Novo"))),
+        (Method::PUT, one(&created), Some(update)),
+        (Method::POST, format!("{}/archive", one(&created)), None),
+        (Method::DELETE, one(&created), None),
+    ] {
+        let reply = broken.call(method.clone(), &rest, body).await;
+        assert_eq!(reply.problem(), (500, "internal-error"), "{method} {rest}");
+    }
+    assert_eq!(scene.names("").await, ["Item"]);
+    assert_eq!(scene.get(&one(&created)).await.body, created);
 }
 
 #[tokio::test]
@@ -194,6 +260,17 @@ async fn busca_filtros_e_paginas() {
     assert_eq!(last.body["total"], 26);
     let reply = scene.get("?kind=person").await;
     assert_eq!(reply.problem(), (422, "validation"));
+}
+
+/// Em medidas e códigos, o símbolo no meio dos números muda o que se procura.
+#[tokio::test]
+async fn busca_nao_ignora_a_pontuacao_de_medidas() {
+    let scene = Scene::new().await;
+    for name in ["Broca 1/4", "Cabo 14mm"] {
+        scene.create(item(name)).await;
+    }
+    assert_eq!(scene.names("?q=1/4").await, ["Broca 1/4"]);
+    assert_eq!(scene.names("?q=14").await, ["Cabo 14mm"]);
 }
 
 #[tokio::test]

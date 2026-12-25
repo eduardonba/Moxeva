@@ -71,20 +71,19 @@ pub async fn total(tx: &mut TenantTx) -> Result<i64, AppError> {
     Ok(total)
 }
 
-/// Quantos passam pela busca e pelos filtros.
+/// Quantos passam pela busca e pelos filtros. A pontuação conta: `1/4` e `14` são medidas
+/// diferentes.
 pub async fn count(tx: &mut TenantTx, query: &ListQuery<CatalogKind>) -> Result<i64, AppError> {
     let tenant_id = tx.tenant_id();
     let count = sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM catalog_items
            WHERE tenant_id = $1 AND (archived_at IS NOT NULL) = $2
              AND ($3::text IS NULL OR kind = $3)
-             AND ($4::text IS NULL OR strpos(search_text, $4) > 0
-                  OR strpos(search_text, $5::text) > 0)"#,
+             AND ($4::text IS NULL OR strpos(search_text, $4) > 0)"#,
         tenant_id,
         query.archived,
         query.kind.map(CatalogKind::key),
         query.text(),
-        query.compact(),
     )
     .fetch_one(tx.conn())
     .await?;
@@ -105,15 +104,13 @@ pub async fn list(
            FROM catalog_items
            WHERE tenant_id = $1 AND (archived_at IS NOT NULL) = $2
              AND ($3::text IS NULL OR kind = $3)
-             AND ($4::text IS NULL OR strpos(search_text, $4) > 0
-                  OR strpos(search_text, $5::text) > 0)
+             AND ($4::text IS NULL OR strpos(search_text, $4) > 0)
            ORDER BY search_text, id
-           LIMIT $6 OFFSET $7"#,
+           LIMIT $5 OFFSET $6"#,
         tenant_id,
         query.archived,
         query.kind.map(CatalogKind::key),
         query.text(),
-        query.compact(),
         PAGE_SIZE,
         offset(page),
     )

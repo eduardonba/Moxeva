@@ -82,21 +82,35 @@ async fn cria_edita_e_remove_contato() {
     assert_eq!(again.problem(), (404, "not-found"));
     assert_eq!(scene.all().await, json!([second.body]));
 
+    // Qual contato e quais campos, nunca os valores, e sempre no histórico do cliente.
     let events = scene.app.db.events(scene.tenant.id).await;
     let events: Vec<_> = events
         .iter()
         .skip(1)
-        .map(|(action, _, changes)| (action.as_str(), changes["fields"].clone()))
+        .map(|(action, _, changes)| (action.as_str(), changes.clone()))
         .collect();
+    let (first, second) = (&first.body["id"], &second.body["id"]);
     assert_eq!(
         events,
         [
-            ("customer.contact_added", json!(["name"])),
-            ("customer.contact_added", json!(["name"])),
-            ("customer.contact_updated", json!(["name", "role", "email"])),
-            ("customer.contact_removed", Value::Null),
+            (
+                "customer.contact_added",
+                json!({ "contact": first, "fields": ["name"] })
+            ),
+            (
+                "customer.contact_added",
+                json!({ "contact": second, "fields": ["name"] })
+            ),
+            (
+                "customer.contact_updated",
+                json!({ "contact": first, "fields": ["name", "role", "email"] })
+            ),
+            ("customer.contact_removed", json!({ "contact": first })),
         ]
     );
+    let customer = scene.contacts.split('/').nth(1).unwrap().to_owned();
+    let audited = scene.app.db.audited(scene.tenant.id).await;
+    assert_eq!(audited, vec![("customer".to_owned(), customer); 5]);
 }
 
 #[tokio::test]
@@ -117,6 +131,11 @@ async fn contato_invalido_diz_o_campo() {
             "{errors:?}"
         );
     }
+
+    let added = scene.add("Zeca").await;
+    let one = format!("{}/{}", scene.contacts, added.body["id"].as_str().unwrap());
+    let reply = scene.call(Method::PUT, &one, Some(contact(" "))).await;
+    assert_eq!(reply.field_errors()["name"], "required");
 }
 
 #[tokio::test]

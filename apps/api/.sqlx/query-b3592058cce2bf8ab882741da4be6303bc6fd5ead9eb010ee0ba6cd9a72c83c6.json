@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, kind, code, name, description, unit, unit_price, revision,\n                  archived_at IS NOT NULL AS \"archived!\", created_at, updated_at\n           FROM catalog_items\n           WHERE tenant_id = $1 AND (archived_at IS NOT NULL) = $2\n             AND ($3::text IS NULL OR kind = $3)\n             AND ($4::text IS NULL OR strpos(search_text, $4) > 0\n                  OR strpos(search_text, $5::text) > 0)\n           ORDER BY search_text, id\n           LIMIT $6 OFFSET $7",
+  "query": "SELECT id, kind, code, name, description, unit, unit_price, revision,\n                  archived_at IS NOT NULL AS \"archived!\", created_at, updated_at\n           FROM catalog_items\n           WHERE tenant_id = $1 AND (archived_at IS NOT NULL) = $2\n             AND ($3::text IS NULL OR kind = $3)\n             AND ($4::text IS NULL OR strpos(search_text, $4) > 0)\n           ORDER BY search_text, id\n           LIMIT $5 OFFSET $6",
   "describe": {
     "columns": [
       {
@@ -126,7 +126,6 @@
         "Bool",
         "Text",
         "Text",
-        "Text",
         "Int8",
         "Int8"
       ]
@@ -145,5 +144,5 @@
       false
     ]
   },
-  "hash": "dc62e8963366a45dac42c53f21951346e100708d6aea056a7106c0eedf1de6fd"
+  "hash": "b3592058cce2bf8ab882741da4be6303bc6fd5ead9eb010ee0ba6cd9a72c83c6"
 }

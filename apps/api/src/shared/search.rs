@@ -2,16 +2,23 @@
 
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
+use super::validation::is_invisible;
+
 /// O índice do banco recusa linhas com mais de uns 2.700 bytes.
 const MAX_BYTES: usize = 2000;
 
-/// Minúsculas, sem acentos e com espaços simples.
+/// Minúsculas, sem acentos, com espaços simples e um traço só. O que não se vê, comum em texto
+/// copiado, sai: a pessoa não teria como saber por que não achou.
 pub fn normalize(text: &str) -> String {
     let plain: String = text
         .to_lowercase()
         .nfd()
-        .filter(|c| !is_combining_mark(*c))
-        .map(|c| if c.is_control() { ' ' } else { c })
+        .map(|c| match c {
+            '\u{2010}'..='\u{2015}' | '\u{2212}' => '-',
+            c if c.is_control() || c.is_whitespace() => ' ',
+            c => c,
+        })
+        .filter(|c| !is_combining_mark(*c) && !is_invisible(*c))
         .collect();
     plain.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -71,6 +78,12 @@ mod tests {
             ("12.ABC.345", Some("12abc345")),
             ("(11) 98765", Some("1198765")),
             ("+55", Some("55")),
+            // Copiado de um PDF ou de uma conversa: marca de direção e outros traços.
+            (
+                "\u{202A}+55 11 98765\u{2011}4321\u{202C}",
+                Some("5511987654321"),
+            ),
+            ("12.345.678/0001\u{2013}95", Some("12345678000195")),
             // Com um símbolo que documento e telefone não têm, só o texto como foi digitado.
             ("50%", None),
             ("a_1", None),
@@ -81,7 +94,9 @@ mod tests {
             assert_eq!(needle.compact.as_deref(), compact, "{typed}");
             assert_eq!(needle.text, normalize(typed), "{typed}");
         }
-        for empty in ["", "  ", "\0", "\u{301}"] {
+        assert_eq!(normalize("\u{200B}Ana\u{2212}Lu"), "ana-lu");
+        assert_eq!(normalize("Ana\u{2028}Lu"), "ana lu");
+        for empty in ["", "  ", "\0", "\u{301}", "\u{200B}"] {
             assert_eq!(Needle::parse(empty), None, "{empty:?}");
         }
     }
