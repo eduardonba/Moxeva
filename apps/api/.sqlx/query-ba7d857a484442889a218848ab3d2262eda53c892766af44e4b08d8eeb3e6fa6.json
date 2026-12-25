@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE catalog_items SET archived_at = CASE WHEN $3 THEN now() END\n         WHERE tenant_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ba7d857a484442889a218848ab3d2262eda53c892766af44e4b08d8eeb3e6fa6"
+}

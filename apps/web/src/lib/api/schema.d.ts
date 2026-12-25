@@ -319,6 +319,189 @@ export interface paths {
 		patch: operations['rename_tenant'];
 		trace?: never;
 	};
+	'/v1/t/{slug}/catalog': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Lista em ordem alfabética, com busca e filtros. */
+		get: operations['list_catalog_items'];
+		put?: never;
+		/** Cadastra um item. */
+		post: operations['create_catalog_item'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/catalog/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Um item, com todos os dados. */
+		get: operations['read_catalog_item'];
+		/**
+		 * Substitui os dados do item. Precisa da `revision` atual, para não apagar a edição de outra
+		 *     pessoa.
+		 */
+		put: operations['update_catalog_item'];
+		post?: never;
+		/** Exclui o item. Não tem volta. */
+		delete: operations['delete_catalog_item'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/catalog/{id}/archive': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Tira o item das listas, sem apagar nada. Pode ser desfeito. */
+		post: operations['archive_catalog_item'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/catalog/{id}/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Traz o item de volta às listas. */
+		post: operations['restore_catalog_item'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/customers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Lista em ordem alfabética, com busca e filtros. */
+		get: operations['list_customers'];
+		put?: never;
+		/** Cadastra um cliente. */
+		post: operations['create_customer'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/customers/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Um cliente, com todos os dados. */
+		get: operations['read_customer'];
+		/**
+		 * Substitui os dados do cliente. Precisa da `revision` atual, para não apagar a edição de outra
+		 *     pessoa.
+		 */
+		put: operations['update_customer'];
+		post?: never;
+		/** Exclui o cliente e os contatos dele. Não tem volta. */
+		delete: operations['delete_customer'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/customers/{id}/archive': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Tira o cliente das listas, sem apagar nada. Pode ser desfeito. */
+		post: operations['archive_customer'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/customers/{id}/contacts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Acrescenta um contato ao cliente. */
+		post: operations['add_contact'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/customers/{id}/contacts/{contact_id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Substitui os dados de um contato. */
+		put: operations['update_contact'];
+		post?: never;
+		/** Remove um contato. */
+		delete: operations['remove_contact'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/customers/{id}/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Traz o cliente de volta às listas. */
+		post: operations['restore_customer'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/t/{slug}/invitations': {
 		parameters: {
 			query?: never;
@@ -455,6 +638,75 @@ export interface components {
 			/** @description Em ordem alfabética, no máximo 100. */
 			tenants: components['schemas']['TenantSummary'][];
 		};
+		Address: {
+			city: string | null;
+			complement: string | null;
+			/** @description Bairro. */
+			district: string | null;
+			number: string | null;
+			/** @description CEP, com ou sem hífen. Volta só com os 8 números. */
+			postal_code: string | null;
+			/** @description Sigla do estado, como `SP`. */
+			state: string | null;
+			street: string | null;
+		};
+		/** @description Produto ou serviço. */
+		CatalogItem: components['schemas']['CatalogItemData'] & {
+			archived: boolean;
+			/** Format: date-time */
+			created_at: string;
+			/** Format: uuid */
+			id: string;
+			/**
+			 * Format: int32
+			 * @description Sobe a cada edição.
+			 */
+			revision: number;
+			/** Format: date-time */
+			updated_at: string;
+		};
+		/** @description O que se edita num item, com o preço já como número exato. */
+		CatalogItemData: {
+			code: string | null;
+			description: string | null;
+			kind: components['schemas']['CatalogKind'];
+			name: string;
+			unit: string;
+			/**
+			 * @description Preço em reais, sempre com 2 casas depois do ponto.
+			 * @example 1234.50
+			 */
+			unit_price: string;
+		};
+		/**
+		 * @description Dados de um produto ou serviço. Todo campo precisa ser enviado: `null` ou vazio diz que ele não
+		 *     tem valor.
+		 */
+		CatalogItemInput: {
+			/** @description Código interno, sem repetir na empresa. `AB-1` e `ab-1` são o mesmo. */
+			code: string | null;
+			description: string | null;
+			kind: components['schemas']['CatalogKind'];
+			name: string;
+			/** @description Como o item é contado, como `un` ou `hora`. */
+			unit: string;
+			/**
+			 * @description Preço em reais, como texto e com até 2 casas depois do ponto.
+			 * @example 1234.50
+			 */
+			unit_price: string;
+		};
+		/** @description Edição: os dados inteiros e a revisão em que se baseiam. */
+		CatalogItemUpdate: {
+			item: components['schemas']['CatalogItemInput'];
+			/**
+			 * Format: int32
+			 * @description A `revision` que veio com o item. Se ele já mudou, a edição é recusada.
+			 */
+			revision: number;
+		};
+		/** @enum {string} */
+		CatalogKind: 'product' | 'service';
 		ChangePasswordRequest: {
 			current_password: components['schemas']['Secret'];
 			new_password: components['schemas']['Secret'];
@@ -468,8 +720,84 @@ export interface components {
 			password: components['schemas']['Secret'];
 			token: components['schemas']['Secret'];
 		};
+		Contact: components['schemas']['ContactInput'] & {
+			/** Format: uuid */
+			id: string;
+		};
+		/** @description Pessoa com quem se fala num cliente. Só o nome é obrigatório. */
+		ContactInput: {
+			email: string | null;
+			name: string;
+			phone: string | null;
+			/** @description Cargo ou papel, como `Compras`. */
+			role: string | null;
+		};
+		/** @description Cliente completo. */
+		CustomerDetails: components['schemas']['CustomerInput'] & {
+			archived: boolean;
+			/** @description Na ordem em que foram cadastrados. */
+			contacts: components['schemas']['Contact'][];
+			/** Format: date-time */
+			created_at: string;
+			/** Format: uuid */
+			id: string;
+			/**
+			 * Format: int32
+			 * @description Sobe a cada edição.
+			 */
+			revision: number;
+			/** Format: date-time */
+			updated_at: string;
+		};
+		/**
+		 * @description Dados de um cliente. Só o nome é obrigatório, mas todo campo precisa ser enviado: `null` ou
+		 *     vazio diz que ele não tem valor.
+		 */
+		CustomerInput: {
+			address: components['schemas']['Address'] | null;
+			/**
+			 * @description CPF de uma pessoa ou CNPJ de uma empresa, com ou sem pontuação. Volta só com letras e
+			 *     números.
+			 */
+			document: string | null;
+			email: string | null;
+			kind: components['schemas']['CustomerKind'];
+			name: string;
+			/** @description Anotações internas, que o cliente nunca vê. */
+			notes: string | null;
+			/** @description Como a pessoa escreve, até com ramal. Pelo menos 8 números. */
+			phone: string | null;
+		};
+		/** @enum {string} */
+		CustomerKind: 'person' | 'company';
+		/** @description Cliente numa lista. */
+		CustomerSummary: {
+			archived: boolean;
+			document: string | null;
+			email: string | null;
+			/** Format: uuid */
+			id: string;
+			kind: components['schemas']['CustomerKind'];
+			name: string;
+			phone: string | null;
+		};
+		/** @description Edição: os dados inteiros e a revisão em que se baseiam. */
+		CustomerUpdate: {
+			customer: components['schemas']['CustomerInput'];
+			/**
+			 * Format: int32
+			 * @description A `revision` que veio com o cliente. Se ele já mudou, a edição é recusada.
+			 */
+			revision: number;
+		};
 		EmailRequest: {
 			email: string;
+		};
+		/** @description Cadastro que já usa o valor enviado. */
+		Existing: {
+			archived: boolean;
+			/** Format: uuid */
+			id: string;
 		};
 		/** @description Problema num campo do formulário. */
 		FieldError: {
@@ -552,6 +880,54 @@ export interface components {
 			assignable_roles: components['schemas']['Role'][];
 		};
 		/** @description Uma página da lista. */
+		Page_CatalogItem: {
+			items: (components['schemas']['CatalogItemData'] & {
+				archived: boolean;
+				/** Format: date-time */
+				created_at: string;
+				/** Format: uuid */
+				id: string;
+				/**
+				 * Format: int32
+				 * @description Sobe a cada edição.
+				 */
+				revision: number;
+				/** Format: date-time */
+				updated_at: string;
+			})[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
+		};
+		/** @description Uma página da lista. */
+		Page_CustomerSummary: {
+			items: {
+				archived: boolean;
+				document: string | null;
+				email: string | null;
+				/** Format: uuid */
+				id: string;
+				kind: components['schemas']['CustomerKind'];
+				name: string;
+				phone: string | null;
+			}[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
+		};
+		/** @description Uma página da lista. */
 		Page_Member: {
 			items: {
 				email: string;
@@ -583,11 +959,19 @@ export interface components {
 		 * @description O que uma função permite fazer.
 		 * @enum {string}
 		 */
-		Permission: 'tenant.update' | 'members.read' | 'members.manage' | 'owners.manage';
+		Permission:
+			| 'tenant.update'
+			| 'members.read'
+			| 'members.manage'
+			| 'owners.manage'
+			| 'customers.write'
+			| 'catalog.write';
 		/** @description Corpo de erro padronizado (RFC 9457). */
 		Problem: {
 			/** @description Campos com problema, quando o erro é de validação. */
 			errors?: components['schemas']['FieldError'][];
+			/** @description O outro cadastro, quando o erro é de valor repetido. */
+			existing?: components['schemas']['Existing'];
 			/**
 			 * Format: int32
 			 * @description Código HTTP.
@@ -1534,6 +1918,995 @@ export interface operations {
 			};
 			/** @description Nome recusado */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_catalog_items: {
+		parameters: {
+			query?: {
+				/** @description Parte do nome ou do código */
+				q?: string;
+				/** @description Só produtos ou só serviços */
+				kind?: components['schemas']['CatalogKind'];
+				/** @description Só os arquivados. Sem isto, só os ativos */
+				archived?: boolean;
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Página de 25 */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Page_CatalogItem'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Busca, filtro ou página inválida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	create_catalog_item: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CatalogItemInput'];
+			};
+		};
+		responses: {
+			/** @description Item cadastrado */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CatalogItem'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Outro item já usa o código (`duplicate`, com `existing`), ou a empresa já tem 5.000 itens */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_catalog_item: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do item */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dados do item */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CatalogItem'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou item inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	update_catalog_item: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do item */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CatalogItemUpdate'];
+			};
+		};
+		responses: {
+			/** @description Item como ficou */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CatalogItem'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou item inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Já mudou desde a `revision` enviada (`stale`), ou outro item já usa o código (`duplicate`, com `existing`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	delete_catalog_item: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do item */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Excluído */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou item inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	archive_catalog_item: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do item */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Arquivado */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou item inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	restore_catalog_item: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do item */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Desarquivado */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou item inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_customers: {
+		parameters: {
+			query?: {
+				/** @description Parte do nome, documento, e-mail ou telefone */
+				q?: string;
+				/** @description Só pessoas ou só empresas */
+				kind?: components['schemas']['CustomerKind'];
+				/** @description Só os arquivados. Sem isto, só os ativos */
+				archived?: boolean;
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Página de 25 */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Page_CustomerSummary'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Busca, filtro ou página inválida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	create_customer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CustomerInput'];
+			};
+		};
+		responses: {
+			/** @description Cliente cadastrado */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CustomerDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Outro cliente já usa o documento (`duplicate`, com `existing`), ou a empresa já tem 10.000 clientes */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_customer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dados do cliente */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CustomerDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou cliente inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	update_customer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CustomerUpdate'];
+			};
+		};
+		responses: {
+			/** @description Cliente como ficou */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CustomerDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou cliente inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Já mudou desde a `revision` enviada (`stale`), ou outro cliente já usa o documento (`duplicate`, com `existing`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	delete_customer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Excluído */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou cliente inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	archive_customer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Arquivado */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou cliente inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	add_contact: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ContactInput'];
+			};
+		};
+		responses: {
+			/** @description Contato cadastrado */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Contact'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou cliente inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description O cliente já tem 10 contatos */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	update_contact: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+				/** @description Identificador do contato */
+				contact_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ContactInput'];
+			};
+		};
+		responses: {
+			/** @description Contato como ficou */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Contact'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa, cliente ou contato inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	remove_contact: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+				/** @description Identificador do contato */
+				contact_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Contato removido */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa, cliente ou contato inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	restore_customer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do cliente */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Desarquivado */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou cliente inexistente */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

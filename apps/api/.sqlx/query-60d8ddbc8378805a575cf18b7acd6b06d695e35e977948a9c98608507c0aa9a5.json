@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE catalog_items\n         SET kind = $3, code = $4, name = $5, description = $6, unit = $7, unit_price = $8,\n             search_text = $9, revision = revision + 1\n         WHERE tenant_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Numeric",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "60d8ddbc8378805a575cf18b7acd6b06d695e35e977948a9c98608507c0aa9a5"
+}

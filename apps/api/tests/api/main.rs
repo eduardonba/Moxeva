@@ -4,6 +4,7 @@
 
 mod access;
 mod account;
+mod catalog;
 mod common;
 mod customer_changes;
 mod customer_contacts;
