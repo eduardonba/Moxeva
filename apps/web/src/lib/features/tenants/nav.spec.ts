@@ -7,14 +7,16 @@ const items = (permissions: Parameters<typeof tenantNav>[0]['permissions']) =>
 		.map(({ label, href }) => [label, href]);
 
 const HOME = ['Início', '/t/atelie-lume'];
+const CUSTOMERS = ['Clientes', '/t/atelie-lume/clientes'];
 const MEMBERS = ['Membros', '/t/atelie-lume/membros'];
 const SETTINGS = ['Configurações', '/t/atelie-lume/configuracoes'];
 
 describe('tenantNav', () => {
 	it('mostra só o que a função da pessoa abre', () => {
-		expect(items(['tenant.update', 'members.read'])).toEqual([HOME, MEMBERS, SETTINGS]);
-		expect(items(['members.read'])).toEqual([HOME, MEMBERS]);
-		expect(items(['tenant.update'])).toEqual([HOME, SETTINGS]);
-		expect(items([])).toEqual([HOME]);
+		const all = [HOME, CUSTOMERS];
+		expect(items(['tenant.update', 'members.read'])).toEqual([...all, MEMBERS, SETTINGS]);
+		expect(items(['members.read'])).toEqual([...all, MEMBERS]);
+		expect(items(['tenant.update'])).toEqual([...all, SETTINGS]);
+		expect(items([])).toEqual(all);
 	});
 });

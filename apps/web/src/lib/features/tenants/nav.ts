@@ -1,3 +1,4 @@
+import AddressBook from 'phosphor-svelte/lib/AddressBook';
 import GearSix from 'phosphor-svelte/lib/GearSix';
 import House from 'phosphor-svelte/lib/House';
 import UsersThree from 'phosphor-svelte/lib/UsersThree';
@@ -10,7 +11,12 @@ type Tenant = Pick<components['schemas']['TenantDetails'], 'slug' | 'permissions
 /** Menu da empresa: só o que existe e a pessoa pode abrir. Quem barra o acesso é a API. */
 export function tenantNav({ slug, permissions }: Tenant): NavSection[] {
 	const items: NavItem[] = [
-		{ label: 'Início', href: resolve('/(app)/t/[slug=slug]', { slug }), icon: House }
+		{ label: 'Início', href: resolve('/(app)/t/[slug=slug]', { slug }), icon: House },
+		{
+			label: 'Clientes',
+			href: resolve('/(app)/t/[slug=slug]/clientes', { slug }),
+			icon: AddressBook
+		}
 	];
 	if (permissions.includes('members.read')) {
 		items.push({

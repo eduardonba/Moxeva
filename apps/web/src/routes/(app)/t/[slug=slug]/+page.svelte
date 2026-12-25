@@ -11,6 +11,8 @@
 
 	let { data }: PageProps = $props();
 
+	const slug = $derived(data.tenant.slug);
+	const canAddCustomer = $derived(data.tenant.permissions.includes('customers.write'));
 	const canInvite = $derived(data.tenant.permissions.includes('members.manage'));
 </script>
 
@@ -23,16 +25,23 @@
 	description="{data.tenant.name} · {ROLE_LABEL[data.tenant.role]}"
 />
 
-{#snippet invite()}
-	<Button href={resolve('/(app)/t/[slug=slug]/membros', { slug: data.tenant.slug })}>
-		Convidar pessoas
-	</Button>
+{#snippet start()}
+	<div class="flex flex-wrap justify-center gap-3">
+		{#if canAddCustomer}
+			<Button variant="primary" href={resolve('/(app)/t/[slug=slug]/clientes/novo', { slug })}>
+				Cadastrar cliente
+			</Button>
+		{/if}
+		{#if canInvite}
+			<Button href={resolve('/(app)/t/[slug=slug]/membros', { slug })}>Convidar pessoas</Button>
+		{/if}
+	</div>
 {/snippet}
 
 <EmptyState
 	icon={Buildings}
 	level={2}
 	title="Sua empresa está pronta"
-	description="Clientes, orçamentos e propostas vão aparecer aqui conforme ficarem prontos."
-	action={canInvite ? invite : undefined}
+	description="Clientes e catálogo estão no menu. Orçamentos e propostas chegam em seguida."
+	action={canAddCustomer || canInvite ? start : undefined}
 />
