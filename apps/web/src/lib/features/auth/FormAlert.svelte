@@ -3,15 +3,13 @@
 	import { untrack } from 'svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import type { FormMessage } from '#lib/utils/api-form.js';
+	import { reveal } from '#lib/utils/reveal.js';
 
 	let { message }: { message: FormMessage | undefined } = $props();
 
 	// O envio feito sem JavaScript, ou antes de ele carregar, responde com a página já pronta, e a
 	// confirmação só pode aparecer aqui. Nos outros envios ela chega depois, como aviso no canto.
 	const fromPage = untrack(() => message);
-
-	/** O botão pode estar longe daqui, e uma recusa que ninguém vê parece sucesso. */
-	const reveal = (alert: HTMLElement) => alert.scrollIntoView({ block: 'nearest' });
 </script>
 
 {#if message?.kind === 'error'}

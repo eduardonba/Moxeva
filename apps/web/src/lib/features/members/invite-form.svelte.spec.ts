@@ -39,7 +39,9 @@ describe('InviteForm', () => {
 		await renderForm();
 		await expect.element(role()).toHaveAccessibleDescription(/^Só consulta/);
 		await role().selectOptions('Vendas');
-		await expect.element(role()).toHaveAccessibleDescription(/^Para quem cuida de clientes/);
+		await expect
+			.element(role())
+			.toHaveAccessibleDescription(/^Cuida dos clientes e usa o catálogo/);
 	});
 
 	it('e-mail inválido mostra o erro no campo, sem enviar', async () => {

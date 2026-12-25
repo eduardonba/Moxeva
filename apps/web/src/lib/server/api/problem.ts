@@ -40,7 +40,19 @@ const KNOWN = new Map([
 			message: 'Já há 50 convites em aberto. Cancele algum antes de enviar outro.'
 		}
 	],
-	['invitation-other-email', { status: 409, message: 'Este convite é para outro e-mail.' }]
+	['invitation-other-email', { status: 409, message: 'Este convite é para outro e-mail.' }],
+	[
+		'customer-limit',
+		{ status: 409, message: 'A empresa já tem 10.000 clientes, o máximo por enquanto.' }
+	],
+	[
+		'catalog-limit',
+		{ status: 409, message: 'O catálogo já tem 5.000 itens, o máximo por enquanto.' }
+	],
+	[
+		'contact-limit',
+		{ status: 409, message: 'Este cliente já tem 10 contatos, o máximo por enquanto.' }
+	]
 ]);
 
 /**
@@ -55,9 +67,11 @@ export function readProblem(
 	if (response.status === 401 && problem?.type === 'unauthenticated') {
 		redirect(303, loginPath(event.url));
 	}
-	if (response.status === 422 && problem?.errors?.length) {
+	const { status } = response;
+	const ofField = status === 422 || (status === 409 && problem?.type === 'duplicate');
+	if (ofField && problem?.errors?.length) {
 		return {
-			status: 422,
+			status,
 			fields: Object.fromEntries(problem.errors.map(({ field, message }) => [field, message]))
 		};
 	}

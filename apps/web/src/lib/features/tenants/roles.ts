@@ -17,6 +17,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const ROLE_HINT: Record<Role, string> = {
 	owner: 'Pode tudo, inclusive convidar e remover outros Donos.',
 	admin: 'Muda os dados da empresa e cuida dos membros, menos dos Donos.',
-	sales: 'Para quem cuida de clientes, orçamentos e propostas. Não vê a lista de membros.',
+	sales:
+		'Cuida dos clientes e usa o catálogo, sem mudar os preços dele. Não vê a lista de membros.',
 	viewer: 'Só consulta, sem mudar nada. Não vê a lista de membros.'
 };

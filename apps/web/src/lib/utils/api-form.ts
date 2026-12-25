@@ -13,7 +13,13 @@ export type FormMessage =
 	| Notice
 	/** O pedido foi aceito e um link vai para este endereço, se for o caso. */
 	| { kind: 'link-sent'; email: string }
-	| { kind: 'invalid-link' };
+	| { kind: 'invalid-link' }
+	/** Outro cadastro já usa o valor. Sem `existing`, ele acabou de ser excluído. */
+	| { kind: 'duplicate'; existing: { id: string; archived: boolean } | null }
+	/** Alguém salvou antes: o que está salvo de diferente, como aparece na tela. */
+	| { kind: 'stale'; changes: DescribedField[] };
+
+export type DescribedField = { label: string; value: string };
 
 /**
  * Formulário ligado a uma form action. Sem JavaScript ele é enviado do mesmo jeito; com
@@ -23,8 +29,18 @@ export type FormMessage =
 export function apiForm<T extends Record<string, unknown>>(
 	validated: SuperValidated<T, FormMessage>,
 	schema: ZodValidationSchema,
-	/** Mantém o que foi digitado quando os dados da página são carregados de novo. */
-	{ keepOnReload = false } = {}
+	{
+		keepOnReload = false,
+		linked = {},
+		onsaved
+	}: {
+		/** Mantém o que foi digitado quando os dados da página são carregados de novo. */
+		keepOnReload?: boolean;
+		/** Campos cuja regra depende de outro. Quando ele muda, o erro deles é conferido de novo. */
+		linked?: Record<string, FormPathLeaves<T>[]>;
+		/** Deu certo. A página já foi carregada de novo. */
+		onsaved?: () => void;
+	} = {}
 ) {
 	// Enviado antes de o JavaScript carregar, a confirmação já veio escrita na página.
 	let sent = false;
@@ -46,17 +62,22 @@ export function apiForm<T extends Record<string, unknown>>(
 		validationMethod: 'onsubmit',
 		onChange({ paths }) {
 			const errors = get(form.errors) as Record<string, unknown>;
-			for (const path of paths) {
-				// Os formulários de conta não têm campos aninhados: todo caminho é um campo.
+			// Nenhum formulário tem campos aninhados: todo caminho é um campo.
+			for (const path of paths.flatMap((path) => [path, ...(linked[path] ?? [])])) {
 				if (errors[path]) void form.validate(path as FormPathLeaves<T>);
 			}
 		},
-		// O servidor nunca devolve a senha; sem isto o campo ficaria vazio a cada erro.
+		// O servidor nunca devolve a senha; sem isto o campo ficaria vazio a cada erro. Já a revisão
+		// é a dele: depois de avisar que alguém salvou antes, salvar de novo precisa valer.
 		onUpdate({ form: updated }) {
-			if (!updated.valid) updated.data = get(form.form);
+			if (updated.valid) return;
+			const { revision } = updated.data;
+			updated.data = { ...get(form.form), ...(revision === undefined ? {} : { revision }) };
 		},
 		onUpdated({ form: updated }) {
-			if (sent && updated.message?.kind === 'success') void toastSuccess(updated.message.text);
+			if (!sent || updated.message?.kind !== 'success') return;
+			void toastSuccess(updated.message.text);
+			onsaved?.();
 		},
 		onError() {
 			form.message.set({ kind: 'error', text: UNAVAILABLE_MESSAGE });

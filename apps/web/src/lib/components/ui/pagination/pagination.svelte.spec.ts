@@ -74,12 +74,15 @@ describe('Pagination com href', () => {
 		await expect.element(page.getByRole('link', { name: 'Próxima' })).toBeVisible();
 	});
 
-	it('Anterior na primeira e Próxima na última não são links', async () => {
+	it('Anterior na primeira e Próxima na última são anunciadas como desabilitadas', async () => {
 		const { rerender } = await render(Pagination, props);
-		await expect.element(page.getByText('Anterior')).toBeVisible();
-		expect(page.getByRole('link', { name: 'Anterior' }).query()).toBeNull();
+		const previous = page.getByRole('link', { name: 'Anterior' });
+		const next = page.getByRole('link', { name: 'Próxima' });
+		await expect.element(previous).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(previous).not.toHaveAttribute('href');
+		await expect.element(next).not.toHaveAttribute('aria-disabled');
 		await rerender({ ...props, page: 3 });
-		await expect.element(page.getByRole('link', { name: 'Anterior' })).toBeVisible();
-		expect(page.getByRole('link', { name: 'Próxima' }).query()).toBeNull();
+		await expect.element(previous).toHaveAttribute('href', '/lista?pagina=2');
+		await expect.element(next).toHaveAttribute('aria-disabled', 'true');
 	});
 });

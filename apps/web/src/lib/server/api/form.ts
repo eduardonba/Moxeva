@@ -1,6 +1,6 @@
 import type { ActionFailure, RequestEvent } from '@sveltejs/kit';
 import { fail, setError, type SuperValidated } from 'sveltekit-superforms';
-import type { FormMessage } from '#lib/utils/api-form.js';
+import type { DescribedField, FormMessage } from '#lib/utils/api-form.js';
 import { readProblem, type Problem } from './problem.js';
 
 type Fields = Record<string, unknown>;
@@ -36,5 +36,25 @@ export function applyProblem<T extends Fields>(
 		else general ??= text;
 	}
 	if (general) form.message = { kind: 'error', text: general };
+	if (problem?.type === 'duplicate') {
+		form.message = { kind: 'duplicate', existing: problem.existing ?? null };
+	}
 	return refuse(form, status);
+}
+
+/**
+ * Recusa de uma edição porque alguém salvou antes. Mantém o que foi digitado, diz o que está salvo
+ * de diferente e passa a valer a revisão nova: salvar de novo substitui.
+ */
+export function refuseStale<T extends Fields & { revision: number }>(
+	form: Form<T>,
+	saved: T,
+	/** Os campos como a pessoa os lê, sempre os mesmos e na mesma ordem. */
+	describe: (data: T) => DescribedField[]
+): Failure<T> {
+	const typed = describe(form.data);
+	const changes = describe(saved).filter(({ value }, index) => value !== typed[index]?.value);
+	form.message = { kind: 'stale', changes };
+	form.data.revision = saved.revision;
+	return refuse(form, 409);
 }

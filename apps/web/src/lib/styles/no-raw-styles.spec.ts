@@ -38,17 +38,17 @@ function listFiles(dir: string): string[] {
 }
 
 describe('estilos sem valores soltos', () => {
+	// Lidos uma vez só, para todas as regras: num disco lento, reler estoura o tempo do teste.
 	const files = listFiles(SRC)
 		.map((path) => ({ path, rel: relative(SRC, path) }))
-		.filter(({ rel }) => !EXCLUDED.some((pattern) => pattern.test(rel)));
+		.filter(({ rel }) => !EXCLUDED.some((pattern) => pattern.test(rel)))
+		.map(({ path, rel }) => ({ rel, lines: readFileSync(path, 'utf8').split('\n') }));
 
 	it.each(RULES)('nenhum arquivo usa $name', ({ pattern }) => {
-		const offenders = files.flatMap(({ path, rel }) =>
-			readFileSync(path, 'utf8')
-				.split('\n')
-				.flatMap((line, i) =>
-					pattern.test(line) ? [`${rel.split(sep).join('/')}:${i + 1}: ${line.trim()}`] : []
-				)
+		const offenders = files.flatMap(({ rel, lines }) =>
+			lines.flatMap((line, i) =>
+				pattern.test(line) ? [`${rel.split(sep).join('/')}:${i + 1}: ${line.trim()}`] : []
+			)
 		);
 		expect(offenders).toEqual([]);
 	});

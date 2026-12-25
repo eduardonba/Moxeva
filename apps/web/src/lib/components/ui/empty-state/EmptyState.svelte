@@ -31,7 +31,7 @@
 	<span class="flex size-10 items-center justify-center rounded-full bg-selected text-on-selected">
 		<Icon {icon} size="md" />
 	</span>
-	<div class="flex max-w-sm flex-col gap-1">
+	<div class="flex w-full max-w-sm flex-col gap-1 break-words">
 		<svelte:element this={`h${level}`} class="text-sm font-semibold text-fg">
 			{title}
 		</svelte:element>

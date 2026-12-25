@@ -64,7 +64,9 @@
 			{@render content()}
 		</button>
 	{:else if outside(target)}
-		<span class={cn(control, 'pointer-events-none opacity-50')}>{@render content()}</span>
+		<span role="link" aria-disabled="true" class={cn(control, 'pointer-events-none opacity-50')}>
+			{@render content()}
+		</span>
 	{:else}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 		<a href={href(target)} class={control}>{@render content()}</a>

@@ -2,15 +2,22 @@ import { isRedirect } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { describe, expect, it } from 'vitest';
+import { customerSchema, type CustomerData } from '#lib/schemas/customer.js';
 import { changePasswordSchema, completeSignupSchema, loginSchema } from '#lib/schemas/auth.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
-import { applyProblem, refuse } from './form.js';
+import { applyProblem, refuse, refuseStale } from './form.js';
 
 const event = { url: new URL('http://localhost:5173/conta/seguranca?/senha') };
 
 function failure(status: number, error: unknown, headers: HeadersInit = {}) {
 	return { response: new Response(null, { status, headers }), error };
 }
+
+const customerForm = () =>
+	superValidate<CustomerData, FormMessage>(
+		{ name: 'Ana', phone: '(11) 98765-4321', revision: 3 },
+		zod4(customerSchema)
+	);
 
 const loginForm = () =>
 	superValidate<{ email: string; password: string }, FormMessage>(
@@ -103,6 +110,34 @@ describe('applyProblem', () => {
 		});
 	});
 
+	it('documento repetido marca o campo e diz qual cadastro já o usa', async () => {
+		const existing = { id: '01a29fd5-236a-75ed-9575-d0b687496ed2', archived: true };
+		const message = 'Este documento já é de outro cliente.';
+		const errors = [{ field: 'document', code: 'duplicate', message }];
+		const result = applyProblem(
+			event,
+			await customerForm(),
+			failure(409, { type: 'duplicate', errors, existing })
+		);
+		expect(result.status).toBe(409);
+		expect(result.data.form).toMatchObject({
+			data: { name: 'Ana', phone: '(11) 98765-4321' },
+			errors: { document: [message] },
+			message: { kind: 'duplicate', existing }
+		});
+	});
+
+	// O outro cadastro pode ter sido excluído entre a recusa e a consulta.
+	it('repetido sem o outro cadastro continua sendo uma recusa clara', async () => {
+		const errors = [{ field: 'document', code: 'duplicate', message: 'Já existe.' }];
+		const result = applyProblem(
+			event,
+			await customerForm(),
+			failure(409, { type: 'duplicate', errors })
+		);
+		expect(result.data.form.message).toEqual({ kind: 'duplicate', existing: null });
+	});
+
 	it('sessão encerrada leva para a entrada e volta para a mesma página', async () => {
 		const form = await loginForm();
 		try {
@@ -111,5 +146,25 @@ describe('applyProblem', () => {
 		} catch (thrown) {
 			expect(isRedirect(thrown) && thrown.location).toBe('/entrar?voltar=%2Fconta%2Fseguranca');
 		}
+	});
+});
+
+describe('refuseStale', () => {
+	const describeData = ({ name, phone }: CustomerData) => [
+		{ label: 'Nome', value: name },
+		{ label: 'Telefone', value: phone }
+	];
+
+	it('mostra o que está salvo de diferente e mantém o que foi digitado', async () => {
+		const form = await customerForm();
+		const saved = { ...form.data, phone: '(11) 3333-4444', revision: 5 };
+		const result = refuseStale(form, saved, describeData);
+		expect(result.status).toBe(409);
+		expect(result.data.form).toMatchObject({
+			valid: false,
+			// Com a revisão nova, salvar de novo substitui.
+			data: { name: 'Ana', phone: '(11) 98765-4321', revision: 5 },
+			message: { kind: 'stale', changes: [{ label: 'Telefone', value: '(11) 3333-4444' }] }
+		});
 	});
 });

@@ -49,7 +49,10 @@ describe('readProblem', () => {
 		[409, 'tenant-limit', 'Você já é Dono de 5 empresas, o máximo por enquanto.'],
 		[409, 'last-owner', 'Você é o único Dono. Torne outra pessoa Dono antes de sair.'],
 		[409, 'invitation-limit', 'Já há 50 convites em aberto. Cancele algum antes de enviar outro.'],
-		[409, 'invitation-other-email', 'Este convite é para outro e-mail.']
+		[409, 'invitation-other-email', 'Este convite é para outro e-mail.'],
+		[409, 'customer-limit', 'A empresa já tem 10.000 clientes, o máximo por enquanto.'],
+		[409, 'catalog-limit', 'O catálogo já tem 5.000 itens, o máximo por enquanto.'],
+		[409, 'contact-limit', 'Este cliente já tem 10 contatos, o máximo por enquanto.']
 	])('%i %s explica o motivo', (status, type, message) => {
 		expect(read(status, { type })).toEqual({ status, fields: {}, message });
 	});

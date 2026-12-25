@@ -1,13 +1,14 @@
 <!--
   Campo de valor em reais. Aceita digitação livre e formata ao sair do campo.
-  `value` é o decimal canônico ("1234.50") ou null e acompanha cada tecla, para que Enter
-  envie o que está na tela. O formulário recebe esse valor por um input oculto com o `name`.
-  Texto que não é um valor bloqueia o envio nativo e, se o formulário ignorar isso, segue cru:
-  a API recusa, em vez de gravar um campo vazio que a pessoa não pediu.
+  `value` acompanha cada tecla, para que Enter envie o que está na tela: é o decimal canônico
+  ("1234.50"), null no campo vazio ou, se não for um valor, o próprio texto. Assim quem valida
+  recusa, em vez de gravar um campo vazio que a pessoa não pediu.
+  Com JavaScript, um input oculto com o `name` leva o `value`. Sem ele vai o que foi digitado, e
+  o servidor precisa ler com o mesmo `parseMoneyInput`.
   `invalid` avisa o formulário para mostrar a mensagem de erro.
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { fieldControlClass } from '#lib/components/ui/input/styles.js';
 	import { cn } from '#lib/utils/cn.js';
@@ -28,18 +29,27 @@
 		invalid?: boolean;
 	} = $props();
 
-	const toText = (decimal: string | null) => (decimal === null ? '' : formatMoneyInput(decimal));
+	const read = (typed: string) => parseMoneyInput(typed) ?? (typed.trim() || null);
+	const write = (next: string | null) => {
+		const decimal = parseMoneyInput(next ?? '');
+		return decimal === null ? (next ?? '') : formatMoneyInput(decimal);
+	};
 
-	let text = $state(untrack(() => toText(value)));
+	let text = $state(untrack(() => write(value)));
 	const unparsed = $derived(text.trim() !== '' && parseMoneyInput(text) === null);
+
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
 
 	// Valor trocado por fora (dados carregados, formulário limpo): o texto acompanha.
 	// Durante a digitação os dois já batem, e o texto da pessoa não é tocado.
 	$effect.pre(() => {
-		const next = value;
+		const next = value || null;
 		untrack(() => {
-			if (next === parseMoneyInput(text)) return;
-			text = toText(next);
+			if (next === read(text)) return;
+			text = write(next);
 			invalid = false;
 		});
 	});
@@ -50,7 +60,7 @@
 
 	function type(next: string) {
 		text = next;
-		value = parseMoneyInput(next);
+		value = read(next);
 		if (!unparsed) invalid = false;
 	}
 
@@ -72,6 +82,7 @@
 	</span>
 	<input
 		bind:value={() => text, type}
+		name={mounted ? undefined : name}
 		type="text"
 		inputmode="decimal"
 		autocomplete="off"
@@ -81,5 +92,5 @@
 		{@attach reportValidity}
 		{...rest}
 	/>
-	{#if name}<input type="hidden" {name} value={value ?? text.trim()} />{/if}
+	{#if mounted && name}<input type="hidden" {name} value={value ?? ''} />{/if}
 </div>

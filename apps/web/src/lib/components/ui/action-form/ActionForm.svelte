@@ -13,6 +13,7 @@
 		action,
 		fields = {},
 		class: className,
+		pending = $bindable(false),
 		onresult,
 		children
 	}: {
@@ -20,11 +21,11 @@
 		action: `?/${string}`;
 		fields?: Record<string, string>;
 		class?: string;
+		/** Se o envio está em andamento, para quem está em volta do formulário. */
+		pending?: boolean;
 		onresult?: (result: ActionResult) => void;
 		children: Snippet<[pending: boolean]>;
 	} = $props();
-
-	let pending = $state(false);
 
 	const onsubmit: SubmitFunction = ({ cancel, submitter }) => {
 		if (pending) return cancel();

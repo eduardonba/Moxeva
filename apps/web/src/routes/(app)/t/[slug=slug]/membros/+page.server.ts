@@ -9,13 +9,8 @@ import { applyProblem, refuse } from '#lib/server/api/form.js';
 import { idFrom, notice, refusal } from '#lib/server/api/notice.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
+import { pageFrom } from '#lib/utils/pagination.js';
 import type { Actions, PageServerLoad } from './$types';
-
-/** Um endereço digitado errado abre a primeira página, e um número alto demais, a última. */
-const pageOf = (url: URL) => {
-	const asked = url.searchParams.get('pagina') ?? '';
-	return /^[1-9]\d{0,8}$/.test(asked) ? Number(asked) : 1;
-};
 
 export const load: PageServerLoad = async (event) => {
 	const { tenant } = await event.parent();
@@ -23,7 +18,9 @@ export const load: PageServerLoad = async (event) => {
 	const api = apiFor(event);
 	const path = { slug: event.params.slug };
 	const [members, invitations, form] = await Promise.all([
-		api.GET('/v1/t/{slug}/members', { params: { path, query: { page: pageOf(event.url) } } }),
+		api.GET('/v1/t/{slug}/members', {
+			params: { path, query: { page: pageFrom(event.url.searchParams) } }
+		}),
 		api.GET('/v1/t/{slug}/invitations', { params: { path } }),
 		superValidate<Invite, FormMessage>(zod4(inviteSchema))
 	]);

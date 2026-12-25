@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { listHref, readListQuery } from './list-query.js';
+
+const KINDS = ['person', 'company'] as const;
+const read = (search: string) =>
+	readListQuery(new URL(`https://app.exemplo/t/lume/clientes${search}`), KINDS);
+
+describe('readListQuery', () => {
+	it('lê a busca, o tipo, a situação e a página', () => {
+		expect(read('?busca=+ana+&tipo=company&arquivados=1&pagina=3')).toEqual({
+			q: 'ana',
+			kind: 'company',
+			archived: true,
+			page: 3
+		});
+	});
+
+	// Sem JavaScript, o formulário manda todos os campos, mesmo os vazios.
+	it.each([
+		'',
+		'?busca=&tipo=&arquivados=',
+		'?tipo=x&arquivados=sim&pagina=0',
+		'?pagina=-1',
+		'?pagina=99999999999999999999'
+	])('em %j, o que falta ou não vale vira o padrão', (search) => {
+		expect(read(search)).toEqual({ q: '', kind: undefined, archived: false, page: 1 });
+	});
+
+	it('uma busca longa demais é cortada no limite da API', () => {
+		expect(read(`?busca=${'é'.repeat(200)}`).q).toBe('é'.repeat(120));
+	});
+});
+
+describe('listHref', () => {
+	it('leva só o que foi escolhido', () => {
+		const none = { q: '', kind: undefined, archived: false };
+		expect(listHref('/clientes', none, 1)).toBe('/clientes');
+		expect(listHref('/clientes', none, 2)).toBe('/clientes?pagina=2');
+		const all = { q: 'a & b', kind: 'person', archived: true };
+		expect(listHref('/clientes', all, 2)).toBe(
+			'/clientes?busca=a+%26+b&tipo=person&arquivados=1&pagina=2'
+		);
+	});
+});

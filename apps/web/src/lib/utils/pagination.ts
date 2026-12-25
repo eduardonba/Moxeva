@@ -20,6 +20,12 @@ export function getPageItems(current: number, total: number): PageItem[] {
 	return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total];
 }
 
+/** Página pedida no endereço. Digitado errado, abre a primeira; um número alto demais, a última. */
+export function pageFrom(searchParams: Pick<URLSearchParams, 'get'>): number {
+	const asked = searchParams.get('pagina') ?? '';
+	return /^[1-9]\d{0,8}$/.test(asked) ? Number(asked) : 1;
+}
+
 /** Traz a página para dentro de 1..total (URL adulterada, filtro que encurtou a lista). */
 export function clampPage(page: number, total: number): number {
 	if (Number.isNaN(page)) return 1;

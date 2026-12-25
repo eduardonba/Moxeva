@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { CONFIRMED } from '#lib/utils/action.js';
 import { ConfirmForm } from './index.js';
 
 // A action troca a parte do endereço depois do "?", e sem cuidado a página 3 viraria a 1.
@@ -58,7 +59,23 @@ describe('ConfirmForm', () => {
 		const [url, init] = send.mock.calls[0];
 		expect(new URL(url as URL).search).toBe('?/remover&pagina=3');
 		const body = new URLSearchParams(init!.body as URLSearchParams);
-		expect(Object.fromEntries(body)).toEqual({ id: 'a1', origem: 'lista' });
+		expect(Object.fromEntries(body)).toEqual({ id: 'a1', origem: 'lista', ...CONFIRMED });
+	});
+
+	// Fechar no meio do envio pareceria uma desistência, e a ação já foi.
+	it('durante o envio não dá para cancelar nem fechar', async () => {
+		vi.spyOn(window, 'fetch').mockReturnValue(new Promise(() => undefined));
+		await render(ConfirmForm, props);
+		await opener().click();
+		await confirm().click();
+		await expect.element(page.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+		await expect.element(page.getByRole('button', { name: 'Fechar' })).toBeDisabled();
+		await userEvent.keyboard('{Escape}');
+		// No canto: o meio do fundo fica embaixo da janela.
+		await userEvent.click(document.elementFromPoint(2, 2)!, { position: { x: 2, y: 2 } });
+		// A janela some com uma animação curta; se fosse fechar, já teria começado.
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await expect.element(dialog()).toBeVisible();
 	});
 
 	it('um nome de 80 letras cabe no diálogo em 375 px', async () => {
@@ -76,8 +93,9 @@ describe('ConfirmForm', () => {
 		expect(confirm().element().getBoundingClientRect().right).toBeLessThanOrEqual(375);
 	});
 
-	// Antes de o JavaScript carregar, o botão envia direto: os campos precisam estar nele também.
-	it('o formulário do botão leva os mesmos campos', async () => {
+	// Antes de o JavaScript carregar, o botão envia direto: os campos precisam estar nele também, e
+	// a action precisa saber que ninguém confirmou.
+	it('o formulário do botão leva os mesmos campos, sem a confirmação', async () => {
 		await render(ConfirmForm, props);
 		const form = opener().element().closest('form')!;
 		expect(form.getAttribute('action')).toBe('?/remover&pagina=3');

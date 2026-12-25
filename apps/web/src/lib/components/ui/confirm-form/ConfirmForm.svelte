@@ -1,6 +1,8 @@
 <!--
   Botão de uma ação que não tem volta: pergunta antes de enviar. Sem JavaScript, envia direto, e
-  por isso os campos vão também no formulário do botão.
+  por isso os campos vão também no formulário do botão. Só o envio da janela leva `CONFIRMED`: a
+  action que não pode errar confere isso e, na falta, pergunta na página. Durante o envio a janela
+  não fecha: pareceria uma desistência, e a ação já foi.
 -->
 <script lang="ts">
 	import type { ActionResult } from '$app/forms';
@@ -8,7 +10,7 @@
 	import { ActionForm } from '#lib/components/ui/action-form/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import { keepQuery } from '#lib/utils/action.js';
+	import { CONFIRMED, keepQuery } from '#lib/utils/action.js';
 
 	let {
 		action,
@@ -38,6 +40,7 @@
 	} = $props();
 
 	let confirming = $state(false);
+	let pending = $state(false);
 
 	const finish = (result: ActionResult) => {
 		confirming = false;
@@ -60,17 +63,15 @@
 </form>
 
 <Dialog.Root bind:open={confirming}>
-	<Dialog.Content>
+	<Dialog.Content busy={pending}>
 		<Dialog.Header>
 			<Dialog.Title>{title}</Dialog.Title>
 			<Dialog.Description>{description}</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Footer>
-			<Button onclick={() => (confirming = false)}>{dismissLabel}</Button>
-			<ActionForm {action} {fields} onresult={finish}>
-				{#snippet children(pending)}
-					<Button type="submit" variant="danger" loading={pending}>{confirmLabel}</Button>
-				{/snippet}
+			<Button disabled={pending} onclick={() => (confirming = false)}>{dismissLabel}</Button>
+			<ActionForm {action} fields={{ ...fields, ...CONFIRMED }} bind:pending onresult={finish}>
+				<Button type="submit" variant="danger" loading={pending}>{confirmLabel}</Button>
 			</ActionForm>
 		</Dialog.Footer>
 	</Dialog.Content>

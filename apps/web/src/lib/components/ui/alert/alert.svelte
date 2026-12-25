@@ -20,5 +20,5 @@
 	{...rest}
 >
 	<Icon icon={config.icon} size="md" class="mt-px" />
-	<div class="flex flex-col gap-0.5">{@render children?.()}</div>
+	<div class="flex min-w-0 flex-col gap-0.5 break-words">{@render children?.()}</div>
 </div>
