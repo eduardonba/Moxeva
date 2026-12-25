@@ -144,6 +144,7 @@ test.describe('sem JavaScript', () => {
 		await signUp(page);
 		const address = await createTenant(page, 'Ateliê Lume');
 		await settings(page).click();
+		await expect(page.getByLabel('Endereço')).toHaveValue(new URL(address, page.url()).pathname);
 		const name = page.getByLabel('Nome da empresa');
 		await name.fill('  ');
 		await page.getByRole('button', { name: 'Salvar' }).click();

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Browser, type Page } from '@playwright/test';
 import { collectCspViolations } from '../e2e/helpers/csp.js';
 import { MAIL_DIR } from './servers.js';
 
@@ -14,16 +14,21 @@ export function clientIp(): string {
 	return `2001:db8:${group()}:${group()}::1`;
 }
 
-/** Todo cenário tem IP próprio e falha se alguma tela violar a CSP. */
+/** Violações de CSP nas páginas de `newPerson`. Os cenários de um processo rodam um por vez. */
+const others: (() => string[])[] = [];
+
+/** Todo cenário tem IP próprio e falha se alguma tela, de qualquer pessoa, violar a CSP. */
 export const test = base.extend<{ csp: void }>({
 	// O Playwright exige o padrão de objeto aqui, mesmo sem usar nenhuma fixture.
 	// eslint-disable-next-line no-empty-pattern
 	extraHTTPHeaders: async ({}, use) => use({ 'x-e2e-client-ip': clientIp() }),
 	csp: [
 		async ({ page }, use) => {
+			others.length = 0;
 			const violations = await collectCspViolations(page);
 			await use();
-			expect(violations(), 'violações de CSP').toEqual([]);
+			const all = [violations, ...others].flatMap((list) => list());
+			expect(all, 'violações de CSP').toEqual([]);
 		},
 		{ auto: true }
 	]
@@ -35,8 +40,22 @@ export function newEmail(): string {
 	return `e2e-${randomUUID()}@exemplo.com`;
 }
 
-/** Caminho do link do e-mail mais recente desse tipo para o endereço. */
-export async function readLink(email: string, path: string): Promise<string> {
+/** Outra pessoa, em outro navegador e em outro endereço de rede. */
+export async function newPerson(browser: Browser, javaScriptEnabled = true): Promise<Page> {
+	const context = await browser.newContext({
+		javaScriptEnabled,
+		extraHTTPHeaders: { 'x-e2e-client-ip': clientIp() }
+	});
+	const page = await context.newPage();
+	others.push(await collectCspViolations(page));
+	return page;
+}
+
+/**
+ * Caminho do link do e-mail mais recente desse tipo para o endereço. Depois de reenviar, `previous`
+ * é o link que já se conhecia: espera chegar um diferente.
+ */
+export async function readLink(email: string, path: string, previous = ''): Promise<string> {
 	let link = '';
 	await expect(async () => {
 		// A API grava cada mensagem como `<data>-<tipo>-<destinatário>.html`.
@@ -46,6 +65,7 @@ export async function readLink(email: string, path: string): Promise<string> {
 			link = new RegExp(`${path}\\?token=[0-9a-f]{64}`).exec(content)?.[0] ?? link;
 		}
 		expect(link, `e-mail com ${path}`).not.toBe('');
+		expect(link, 'link novo').not.toBe(previous);
 	}).toPass({ timeout: 15_000 });
 	return link;
 }
@@ -70,6 +90,21 @@ export async function createTenant(page: Page, name: string): Promise<string> {
 	await page.getByRole('button', { name: 'Criar empresa' }).click();
 	await expect(page).toHaveURL(/\/t\/[a-z0-9-]+$/);
 	return new URL(page.url()).pathname;
+}
+
+/** Convida pela tela e devolve o caminho do link que chegou por e-mail. */
+export async function invite(
+	page: Page,
+	address: string,
+	email: string,
+	role: string
+): Promise<string> {
+	await page.goto(`${address}/membros`);
+	await page.getByLabel('E-mail').fill(email);
+	await page.getByLabel('Função').first().selectOption({ label: role });
+	await page.getByRole('button', { name: 'Enviar convite', exact: true }).click();
+	await expect(page.getByText(`Convite enviado para ${email}`)).toBeVisible();
+	return readLink(email, '/convite');
 }
 
 export async function signIn(page: Page, email: string, password: string): Promise<void> {

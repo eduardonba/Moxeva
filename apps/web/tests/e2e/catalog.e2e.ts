@@ -54,7 +54,7 @@ test('catálogo sem violação de CSP, inclusive nas camadas flutuantes', async 
 	await expect(page.getByRole('menu').getByText('Proposta', { exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
 
-	await page.getByRole('combobox', { name: 'Status da proposta' }).click();
+	await page.getByRole('combobox', { name: 'Status da proposta', exact: true }).click();
 	await expect(page.getByRole('listbox')).toBeVisible();
 	await page.keyboard.press('Escape');
 

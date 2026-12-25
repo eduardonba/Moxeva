@@ -1,6 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { createTenant, expect, newEmail, readLink, signUp, test } from './helpers.js';
+import {
+	createTenant,
+	expect,
+	invite,
+	newEmail,
+	newPerson,
+	PASSWORD,
+	readLink,
+	signUp,
+	test
+} from './helpers.js';
 
 /** Verifica a tela nos dois temas e em duas larguras. */
 async function check(page: Page, screen: string) {
@@ -15,9 +25,11 @@ async function check(page: Page, screen: string) {
 				.analyze();
 			expect(violations, `${screen}, ${theme}, ${width}px`).toEqual([]);
 		}
-		const overflow = await page.evaluate(
-			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-		);
+		// Na área logada quem rola é o <main>, e o que sobra num diálogo não aparece no documento.
+		const overflow = await page.evaluate(() => {
+			const boxes = [document.documentElement, ...document.querySelectorAll('main, [role=dialog]')];
+			return Math.max(...boxes.map((box) => box.scrollWidth - box.clientWidth));
+		});
 		expect(overflow, `rolagem horizontal em ${screen}, ${width}px`).toBe(0);
 	}
 }
@@ -85,4 +97,66 @@ test('empresas', async ({ page }) => {
 	await check(page, 'configurações');
 	await page.goto('/empresas');
 	await check(page, 'lista de empresas');
+});
+
+test('convite, em cada situação', async ({ page, browser }) => {
+	test.slow(); // São 24 análises do axe: 6 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const name = 'Marcenaria e Reformas do Bairro Alto '.repeat(3).slice(0, 80);
+	const address = await createTenant(page, name);
+	const email = newEmail();
+	const link = await invite(page, address, email, 'Vendas');
+
+	const guest = await newPerson(browser);
+	await guest.goto(link);
+	await check(guest, 'convite sem conta');
+	await guest.getByRole('button', { name: 'Criar conta e entrar' }).click();
+	await expect(guest.getByLabel('Seu nome')).toBeFocused();
+	await check(guest, 'convite sem conta, com erros');
+
+	const connected = await newPerson(browser);
+	const known = await signUp(connected);
+	await connected.goto(link);
+	await expect(connected.getByRole('button', { name: /^Sair e usar/ })).toBeVisible();
+	await check(connected, 'convite para outro e-mail');
+
+	const second = await invite(page, address, known, 'Leitura');
+	await connected.goto(second);
+	await expect(connected.getByRole('button', { name: 'Aceitar convite' })).toBeVisible();
+	await check(connected, 'convite para aceitar');
+	await guest.goto(second);
+	await expect(guest.getByRole('link', { name: 'Entrar para aceitar' })).toBeVisible();
+	await check(guest, 'convite de quem já tem conta');
+	await guest.goto('/convite?token=invalido');
+	await check(guest, 'convite que não funciona mais');
+	await connected.context().close();
+	await guest.context().close();
+});
+
+test('membros', async ({ page, browser }) => {
+	test.slow(); // São 20 análises do axe: 5 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const guest = await newPerson(browser);
+	await guest.goto(await invite(page, address, newEmail(), 'Leitura'));
+	await guest.getByLabel('Seu nome').fill('Bia '.repeat(20).trim());
+	await guest.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+	await guest.getByRole('button', { name: 'Criar conta e entrar' }).click();
+	await expect(guest).toHaveURL(address);
+	await guest.context().close();
+	await invite(page, address, newEmail(), 'Administrador');
+
+	await page.goto(`${address}/membros`);
+	await check(page, 'membros');
+	await page.getByText('Gerenciar').click();
+	await check(page, 'gerenciar aberto');
+	await page.getByRole('button', { name: /^Remover/ }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await check(page, 'diálogo de remover');
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Enviar convite', exact: true }).click();
+	await expect(page.getByLabel('E-mail')).toBeFocused();
+	await check(page, 'convidar com erro');
+	await page.goto('/empresas');
+	await check(page, 'suas empresas com a saída');
 });
