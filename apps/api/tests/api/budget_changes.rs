@@ -1,4 +1,6 @@
 //! Editar, duplicar, arquivar e excluir orçamentos.
+use std::time::Duration;
+
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
@@ -364,6 +366,23 @@ async fn item_excluido_do_catalogo_no_meio() {
 }
 
 #[tokio::test]
+async fn item_excluido_enquanto_se_salva() {
+    let desk = Desk::new().await;
+    let item = desk.catalog("10.00").await;
+    let budget = desk.budget("Título").await;
+    let mut gate = desk.app.db.as_owner(&desk.tenant).await;
+    hold(&mut gate, "DELETE FROM catalog_items WHERE id = $1", &item).await;
+    let release = async {
+        desk.app.db.wait_blocked(&mut gate, 1).await;
+        gate.commit().await.unwrap();
+    };
+    let data = with(content(&budget), "items", vec![copied(&item, "10.00")]);
+    let (reply, ()) = tokio::join!(desk.put(&budget, data), release);
+    assert_eq!(reply.problem(), (422, "validation"), "{:?}", reply.body);
+    assert_eq!(reply.field_errors()["items.0.catalog_item_id"], "unknown");
+}
+
+#[tokio::test]
 async fn salvar_sem_mudar_nada() {
     let desk = Desk::new().await;
     let budget = desk.priced().await;
@@ -584,6 +603,52 @@ async fn duplicar_com_cliente_arquivado() {
     assert_eq!(desk.budget("Título").await["number"], 2);
 }
 
+/// Quem exclui o cliente confere os orçamentos dele, e quem duplica confere o cliente: um não pode
+/// ficar esperando o outro.
+#[tokio::test]
+async fn duplicar_enquanto_se_exclui_o_cliente() {
+    let desk = Desk::new().await;
+    let budget = desk.priced().await;
+    let mut gate = desk.app.db.as_owner(&desk.tenant).await;
+    let customer = "SELECT 1 FROM customers WHERE id = $1 FOR UPDATE";
+    hold(&mut gate, customer, &desk.customer).await;
+    let copying = async {
+        desk.app.db.wait_blocked(&mut gate, 1).await;
+        let release = async {
+            desk.app.db.wait_blocked(&mut gate, 2).await;
+            gate.rollback().await.unwrap();
+        };
+        tokio::join!(desk.act(&budget, "duplicate"), release).0
+    };
+    let customer = format!("/customers/{}", id(&desk.customer));
+    let (deletion, copy) = tokio::join!(desk.delete(&customer), copying);
+    assert_eq!(copy.status, StatusCode::CREATED, "{:?}", copy.body);
+    assert_eq!(deletion.problem(), (409, "in-use"), "{:?}", deletion.body);
+}
+
+/// Duplicar pode esperar por quem mexe num item do catálogo, mas não faz a empresa inteira esperar.
+#[tokio::test]
+async fn duplicar_nao_segura_a_numeracao() {
+    let desk = Desk::new().await;
+    let item = desk.catalog("10.00").await;
+    let budget = desk.budget("Título").await;
+    let data = with(content(&budget), "items", vec![copied(&item, "10.00")]);
+    let budget = desk.save(&budget, data).await;
+    let mut gate = desk.app.db.as_owner(&desk.tenant).await;
+    let locked = "SELECT 1 FROM catalog_items WHERE id = $1 FOR UPDATE";
+    hold(&mut gate, locked, &item).await;
+    let creating = async {
+        desk.app.db.wait_blocked(&mut gate, 1).await;
+        let created = tokio::time::timeout(Duration::from_secs(5), desk.budget("Outro")).await;
+        gate.rollback().await.unwrap();
+        created.expect("a criação esperou pela duplicação")
+    };
+    let (copy, created) = tokio::join!(desk.act(&budget, "duplicate"), creating);
+    assert_eq!(copy.status, StatusCode::CREATED, "{:?}", copy.body);
+    assert_eq!(created["number"], 2);
+    assert_eq!(copy.body["number"], 3);
+}
+
 #[tokio::test]
 async fn duplicar_respeita_o_limite() {
     let desk = Desk::new().await;
@@ -608,10 +673,12 @@ async fn arquivar_e_desarquivar() {
         assert_eq!(numbers(&desk.get("/budgets").await).len(), active);
         let reply = desk.get("/budgets?archived=true").await;
         assert_eq!(numbers(&reply).len(), archived);
+        if action == "archive" {
+            // Quem estava editando enquanto isso ainda consegue salvar.
+            let data = with(content(&budget), "title", "Outro");
+            assert_eq!(desk.save(&budget, data).await["archived"], true);
+        }
     }
-    // Quem estava editando enquanto isso ainda consegue salvar.
-    desk.save(&budget, with(content(&budget), "title", "Outro"))
-        .await;
     let actions: Vec<String> = desk
         .budget_events()
         .await
@@ -623,8 +690,8 @@ async fn arquivar_e_desarquivar() {
         [
             "budget.created",
             "budget.archived",
-            "budget.restored",
-            "budget.updated"
+            "budget.updated",
+            "budget.restored"
         ]
     );
 }

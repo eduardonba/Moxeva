@@ -142,6 +142,8 @@ pub async fn duplicate(
         return Err(AppError::CustomerArchived);
     }
     let copy = copy_of(&original.data);
+    // Eles existem, porque o original os usa. Aqui só ficam presos antes do contador.
+    known_catalog_items(&mut tx, &copy).await?;
     insert(
         tx,
         state,

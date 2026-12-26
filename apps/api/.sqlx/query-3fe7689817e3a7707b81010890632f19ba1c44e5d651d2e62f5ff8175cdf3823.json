@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM budgets WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+  "query": "SELECT id FROM budgets WHERE tenant_id = $1 AND id = $2 FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "30e2f8c8fc17920b70fa9cee31397f16b4a8e849905563292002a319fd08cbd2"
+  "hash": "3fe7689817e3a7707b81010890632f19ba1c44e5d651d2e62f5ff8175cdf3823"
 }

@@ -214,10 +214,12 @@ async fn items(
 }
 
 /// Prende o orçamento até o fim da transação e o lê já com o que outra pessoa acabou de gravar.
+/// `NO KEY` porque excluir o cliente confere os orçamentos dele: com a trava mais forte, essa
+/// exclusão e uma duplicação poderiam esperar uma pela outra.
 pub async fn lock(tx: &mut TenantTx, id: Uuid) -> Result<Option<BudgetRow>, AppError> {
     let tenant_id = tx.tenant_id();
     let locked = sqlx::query_scalar!(
-        "SELECT id FROM budgets WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+        "SELECT id FROM budgets WHERE tenant_id = $1 AND id = $2 FOR NO KEY UPDATE",
         tenant_id,
         id,
     )
