@@ -1,0 +1,133 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.number, b.title, b.total, b.valid_until, b.created_at,\n                  b.archived_at IS NOT NULL AS \"archived!\",\n                  c.id AS customer_id, c.name AS customer_name,\n                  c.archived_at IS NOT NULL AS \"customer_archived!\"\n           FROM budgets b\n           JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id\n           WHERE b.tenant_id = $1 AND (b.archived_at IS NOT NULL) = $2\n             AND ($3::uuid IS NULL OR b.customer_id = $3)\n             AND ($4::text IS NULL OR b.number = $6::integer\n                  OR strpos(b.search_text, $4) > 0 OR strpos(c.search_text, $4) > 0\n                  OR strpos(c.search_text, $5::text) > 0)\n           ORDER BY (b.number = $6::integer) DESC NULLS LAST, b.number DESC\n           LIMIT $7 OFFSET $8",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "total",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "total"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "valid_until",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "valid_until"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "customer_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "customer_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "customer_archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "692ae86ff987e1d5987694c057d8142bd4cb644f812317b5c16317ff2d8a971b"
+}

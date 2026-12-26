@@ -71,6 +71,10 @@ struct Filters<K> {
     archived: bool,
 }
 
+/// Para listas em que nada tem tipo: qualquer `kind` é recusado.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub enum NoKind {}
+
 impl<K> ListQuery<K> {
     /// O que procurar no texto de busca. Vazio traz todos.
     pub fn text(&self) -> Option<&str> {

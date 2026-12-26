@@ -63,6 +63,13 @@ pub enum AppError {
     CatalogLimit,
     #[error("limite de contatos atingido")]
     ContactLimit,
+    #[error("limite de orçamentos atingido")]
+    BudgetLimit,
+    #[error("o cliente do orçamento está arquivado")]
+    CustomerArchived,
+    /// Cliente ou item do catálogo que está em algum orçamento, arquivado ou não.
+    #[error("cadastro em uso num orçamento")]
+    InUse,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -137,9 +144,9 @@ pub struct Problem {
 }
 
 impl AppError {
-    /// O banco recusou a gravação por causa deste índice único.
-    pub fn violates(&self, index: &str) -> bool {
-        matches!(self, Self::Database(sqlx::Error::Database(error)) if error.constraint() == Some(index))
+    /// O banco recusou a mudança por causa deste índice único ou desta chave estrangeira.
+    pub fn violates(&self, constraint: &str) -> bool {
+        matches!(self, Self::Database(sqlx::Error::Database(error)) if error.constraint() == Some(constraint))
     }
 
     fn parts(&self) -> (StatusCode, &'static str, &'static str) {
@@ -239,6 +246,21 @@ impl AppError {
                 StatusCode::CONFLICT,
                 "contact-limit",
                 "O cliente já tem 10 contatos",
+            ),
+            Self::BudgetLimit => (
+                StatusCode::CONFLICT,
+                "budget-limit",
+                "A empresa já tem 20.000 orçamentos",
+            ),
+            Self::CustomerArchived => (
+                StatusCode::CONFLICT,
+                "customer-archived",
+                "O cliente deste orçamento está arquivado",
+            ),
+            Self::InUse => (
+                StatusCode::CONFLICT,
+                "in-use",
+                "Este cadastro está em um orçamento. Arquive em vez de excluir",
             ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,

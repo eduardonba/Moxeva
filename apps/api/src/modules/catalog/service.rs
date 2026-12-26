@@ -145,7 +145,14 @@ pub async fn delete(
     id: Uuid,
 ) -> Result<(), AppError> {
     let mut tx = access.begin(&state.db).await?;
-    if !repo::delete(&mut tx, id).await? {
+    let deleted = repo::delete(&mut tx, id).await.map_err(|error| {
+        if error.violates(repo::BUDGET_KEY) {
+            AppError::InUse
+        } else {
+            error
+        }
+    })?;
+    if !deleted {
         return Err(AppError::NotFound);
     }
     record(

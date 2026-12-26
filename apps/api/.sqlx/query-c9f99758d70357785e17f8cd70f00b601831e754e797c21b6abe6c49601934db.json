@@ -1,0 +1,199 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.number, b.title, b.notes, b.valid_until, b.discount_kind, b.discount_value,\n                  b.subtotal, b.discount_total, b.total, b.revision,\n                  b.archived_at IS NOT NULL AS \"archived!\", b.created_at, b.updated_at,\n                  c.id AS customer_id, c.name AS customer_name,\n                  c.archived_at IS NOT NULL AS \"customer_archived!\"\n           FROM budgets b\n           JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id\n           WHERE b.tenant_id = $1 AND b.id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "valid_until",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "valid_until"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "discount_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "discount_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "discount_value",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "discount_value"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "subtotal",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "subtotal"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "discount_total",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "discount_total"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "total",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "total"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "revision",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "customer_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "customer_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "customer_archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "c9f99758d70357785e17f8cd70f00b601831e754e797c21b6abe6c49601934db"
+}

@@ -1,6 +1,6 @@
 //! Dinheiro em reais, sempre exato: `numeric` no banco, texto no JSON e nunca ponto flutuante.
 
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Serialize, Serializer};
 use validator::ValidationError;
 
@@ -8,9 +8,23 @@ use super::validation::issue;
 
 const MAX_WHOLE_DIGITS: usize = 12;
 const PLACES: u32 = 2;
+const MAX_QUANTITY_WHOLE_DIGITS: usize = 9;
+const QUANTITY_PLACES: usize = 3;
+
+/// Só algarismos e, se houver casas, um ponto. Nada de sinal, expoente ou separador de milhar.
+fn exact(text: &str, max_whole: usize, max_places: usize) -> Option<Decimal> {
+    let (whole, places) = text.split_once('.').unwrap_or((text, "0"));
+    let digits = |part: &str, max: usize| {
+        (1..=max).contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
+    };
+    if !digits(whole, max_whole) || !digits(places, max_places) {
+        return None;
+    }
+    text.parse().ok()
+}
 
 /// Valor de `0.00` a `999999999999.99`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Money(Decimal);
 
 impl Serialize for Money {
@@ -20,18 +34,26 @@ impl Serialize for Money {
 }
 
 impl Money {
-    /// Só algarismos e, se houver centavos, um ponto. Casas a mais são recusadas, não
-    /// arredondadas.
+    pub const ZERO: Self = Self(Decimal::from_parts(0, 0, 0, false, PLACES));
+    pub const HUNDRED: Self = Self(Decimal::from_parts(10_000, 0, 0, false, PLACES));
+    /// `999999999999.99`.
+    pub const MAX: Self = Self(Decimal::from_parts(0x107A_3FFF, 0x5AF3, 0, false, PLACES));
+
+    /// Casas a mais são recusadas, não arredondadas.
     pub fn parse(text: &str) -> Result<Self, ValidationError> {
-        let (whole, cents) = text.split_once('.').unwrap_or((text, "0"));
-        let digits = |part: &str, max: usize| {
-            (1..=max).contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
-        };
-        let invalid = || issue("invalid_amount", "Digite um valor como 1.234,56.");
-        if !digits(whole, MAX_WHOLE_DIGITS) || !digits(cents, 2) {
-            return Err(invalid());
+        exact(text, MAX_WHOLE_DIGITS, PLACES as usize)
+            .map(Self::from_stored)
+            .ok_or_else(|| issue("invalid_amount", "Digite um valor como 1.234,56."))
+    }
+
+    /// Resultado de uma conta, com 2 casas. Meio centavo sobe. Vazio se for negativo ou passar do
+    /// máximo.
+    pub fn rounded(amount: Decimal) -> Option<Self> {
+        if amount < Decimal::ZERO {
+            return None;
         }
-        text.parse().map(Self::from_stored).map_err(|_| invalid())
+        let cents = amount.round_dp_with_strategy(PLACES, RoundingStrategy::MidpointAwayFromZero);
+        Some(Self::from_stored(cents)).filter(|money| *money <= Self::MAX)
     }
 
     /// Para o que veio de uma coluna `numeric(14, 2)`.
@@ -45,10 +67,89 @@ impl Money {
     }
 }
 
+/// Quantidade de um item, de `0.001` a `999999999.999`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Quantity(Decimal);
+
+impl Serialize for Quantity {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(&self.0)
+    }
+}
+
+impl Quantity {
+    /// Como [`Money::parse`], com até 3 casas, e nunca zero.
+    pub fn parse(text: &str) -> Result<Self, ValidationError> {
+        exact(text, MAX_QUANTITY_WHOLE_DIGITS, QUANTITY_PLACES)
+            .filter(|amount| !amount.is_zero())
+            .map(Self::from_stored)
+            .ok_or_else(|| issue("invalid_quantity", "Digite uma quantidade como 1,5."))
+    }
+
+    /// Para o que veio de uma coluna `numeric(12, 3)`. Sem os zeros à direita: `1.500` é `1.5`.
+    pub fn from_stored(amount: Decimal) -> Self {
+        Self(amount.normalize())
+    }
+
+    pub const fn amount(self) -> Decimal {
+        self.0
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::Money;
+    use super::{Money, Quantity};
+
+    #[test]
+    fn quantidade_exata() {
+        for (text, written) in [
+            ("1", "1"),
+            ("1.50", "1.5"),
+            ("100", "100"),
+            ("0.001", "0.001"),
+            ("999999999.999", "999999999.999"),
+        ] {
+            let json = serde_json::to_string(&Quantity::parse(text).unwrap()).unwrap();
+            assert_eq!(json, format!("\"{written}\""), "{text}");
+        }
+        for invalid in [
+            "",
+            "0",
+            "0.000",
+            "-1",
+            "1,5",
+            "1.2345",
+            "1e3",
+            "1.",
+            ".5",
+            "1000000000",
+        ] {
+            let error = Quantity::parse(invalid).unwrap_err();
+            assert_eq!(error.code, "invalid_quantity", "{invalid:?}");
+        }
+    }
+
+    #[test]
+    fn arredondamento_comercial() {
+        for (exact, rounded) in [
+            ("0.005", Some("0.01")),
+            ("0.125", Some("0.13")),
+            ("0.0049999", Some("0.00")),
+            ("999999999999.994", Some("999999999999.99")),
+            ("999999999999.995", None),
+            ("-0.001", None),
+        ] {
+            let found = Money::rounded(exact.parse().unwrap());
+            assert_eq!(
+                found,
+                rounded.map(|text| Money::parse(text).unwrap()),
+                "{exact}"
+            );
+        }
+        assert_eq!(Money::MAX, Money::parse("999999999999.99").unwrap());
+        assert_eq!(serde_json::json!(Money::ZERO), "0.00");
+    }
 
     #[test]
     fn dinheiro_exato() {

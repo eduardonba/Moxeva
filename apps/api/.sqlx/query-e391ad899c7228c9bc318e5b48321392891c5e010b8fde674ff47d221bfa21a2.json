@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE budgets SET archived_at = CASE WHEN $3 THEN now() END\n         WHERE tenant_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e391ad899c7228c9bc318e5b48321392891c5e010b8fde674ff47d221bfa21a2"
+}

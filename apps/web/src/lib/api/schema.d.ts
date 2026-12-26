@@ -319,6 +319,134 @@ export interface paths {
 		patch: operations['rename_tenant'];
 		trace?: never;
 	};
+	'/v1/t/{slug}/budgets': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Lista do mais novo para o mais antigo, com busca e filtros. Quem busca um número vê primeiro o
+		 *     orçamento que tem esse número.
+		 */
+		get: operations['list_budgets'];
+		put?: never;
+		/** Cria um orçamento sem itens, com o próximo número da empresa. */
+		post: operations['create_budget'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/budgets/preview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Calcula os totais sem gravar nada. É a mesma conta do salvamento. */
+		post: operations['preview_budget'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/budgets/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Um orçamento, com os itens. */
+		get: operations['read_budget'];
+		/**
+		 * Substitui o conteúdo do orçamento, com todos os itens. Precisa da `revision` atual, para não
+		 *     apagar a edição de outra pessoa.
+		 */
+		put: operations['update_budget'];
+		post?: never;
+		/** Exclui o orçamento e os itens dele. Não tem volta, e o número não é reaproveitado. */
+		delete: operations['delete_budget'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/budgets/{id}/archive': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Tira o orçamento das listas, sem apagar nada. Pode ser desfeito. */
+		post: operations['archive_budget'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/budgets/{id}/duplicate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Cria outro orçamento com o mesmo conteúdo e os mesmos preços, sem a validade. */
+		post: operations['duplicate_budget'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/budgets/{id}/history': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** O que aconteceu com o orçamento, do mais novo para o mais antigo. */
+		get: operations['read_budget_history'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/budgets/{id}/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Traz o orçamento de volta às listas. */
+		post: operations['restore_budget'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/t/{slug}/catalog': {
 		parameters: {
 			query?: never;
@@ -352,7 +480,7 @@ export interface paths {
 		 */
 		put: operations['update_catalog_item'];
 		post?: never;
-		/** Exclui o item. Não tem volta. */
+		/** Exclui o item. Não tem volta. O que já está num orçamento só pode ser arquivado. */
 		delete: operations['delete_catalog_item'];
 		options?: never;
 		head?: never;
@@ -426,7 +554,10 @@ export interface paths {
 		 */
 		put: operations['update_customer'];
 		post?: never;
-		/** Exclui o cliente e os contatos dele. Não tem volta. */
+		/**
+		 * Exclui o cliente e os contatos dele. Não tem volta. Quem já está num orçamento só pode ser
+		 *     arquivado.
+		 */
 		delete: operations['delete_customer'];
 		options?: never;
 		head?: never;
@@ -650,6 +781,138 @@ export interface components {
 			state: string | null;
 			street: string | null;
 		};
+		/** @description Orçamento completo. */
+		BudgetDetails: {
+			archived: boolean;
+			/** Format: date-time */
+			created_at: string;
+			customer: components['schemas']['CustomerRef'];
+			discount: components['schemas']['Discount'] | null;
+			/**
+			 * @description Quanto o desconto geral tira, em reais.
+			 * @example 3.38
+			 */
+			discount_total: string;
+			/** Format: uuid */
+			id: string;
+			items: components['schemas']['BudgetItem'][];
+			notes: string | null;
+			/**
+			 * Format: int32
+			 * @description Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta.
+			 */
+			number: number;
+			/**
+			 * Format: int32
+			 * @description Sobe a cada edição.
+			 */
+			revision: number;
+			/**
+			 * @description Soma dos totais dos itens.
+			 * @example 45.00
+			 */
+			subtotal: string;
+			title: string;
+			/** @example 41.62 */
+			total: string;
+			/** Format: date-time */
+			updated_at: string;
+			/** Format: date */
+			valid_until: string | null;
+		};
+		/**
+		 * @description Conteúdo de um orçamento. Todo campo precisa ser enviado: `null` ou vazio diz que ele não tem
+		 *     valor.
+		 */
+		BudgetInput: {
+			/** Format: uuid */
+			customer_id: string;
+			discount: components['schemas']['DiscountInput'] | null;
+			/** @description Até 200, na ordem em que aparecem. */
+			items: components['schemas']['BudgetItemInput'][];
+			/** @description Observações, em várias linhas. */
+			notes: string | null;
+			title: string;
+			/**
+			 * Format: date
+			 * @description Até quando vale, como `2027-01-31`.
+			 */
+			valid_until: string | null;
+		};
+		/** @description Item de um orçamento gravado. */
+		BudgetItem: components['schemas']['BudgetItemData'] & {
+			/**
+			 * @description Com o desconto do item.
+			 * @example 45.00
+			 */
+			total: string;
+		};
+		/** @description Item com os números já exatos. */
+		BudgetItemData: {
+			/** Format: uuid */
+			catalog_item_id: string | null;
+			description: string | null;
+			discount: components['schemas']['Discount'] | null;
+			name: string;
+			/** @example 1.5 */
+			quantity: string;
+			unit: string;
+			/**
+			 * @description Preço em reais, sempre com 2 casas depois do ponto.
+			 * @example 33.33
+			 */
+			unit_price: string;
+		};
+		/** @description Item como a pessoa o vê. Um que veio do catálogo é uma cópia: mudar o catálogo não o muda. */
+		BudgetItemInput: {
+			/**
+			 * Format: uuid
+			 * @description De qual item do catálogo veio. `null` se foi digitado.
+			 */
+			catalog_item_id: string | null;
+			description: string | null;
+			discount: components['schemas']['DiscountInput'] | null;
+			name: string;
+			/**
+			 * @description Maior que zero, como texto e com até 3 casas depois do ponto.
+			 * @example 1.5
+			 */
+			quantity: string;
+			unit: string;
+			/**
+			 * @description Preço em reais, como texto e com até 2 casas depois do ponto.
+			 * @example 33.33
+			 */
+			unit_price: string;
+		};
+		/** @description Orçamento numa lista. */
+		BudgetSummary: {
+			archived: boolean;
+			/** Format: date-time */
+			created_at: string;
+			customer: components['schemas']['CustomerRef'];
+			/** Format: uuid */
+			id: string;
+			/**
+			 * Format: int32
+			 * @description Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta.
+			 */
+			number: number;
+			title: string;
+			/** @example 1234.50 */
+			total: string;
+			/** Format: date */
+			valid_until: string | null;
+		};
+		/** @description Edição: o conteúdo inteiro e a revisão em que se baseia. */
+		BudgetUpdate: {
+			budget: components['schemas']['BudgetInput'];
+			/**
+			 * Format: int32
+			 * @description A `revision` que veio com o orçamento. Se ele já mudou, a edição é recusada.
+			 */
+			revision: number;
+		};
 		/** @description Produto ou serviço. */
 		CatalogItem: components['schemas']['CatalogItemData'] & {
 			archived: boolean;
@@ -657,6 +920,8 @@ export interface components {
 			created_at: string;
 			/** Format: uuid */
 			id: string;
+			/** @description Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído. */
+			in_use: boolean;
 			/**
 			 * Format: int32
 			 * @description Sobe a cada edição.
@@ -741,6 +1006,8 @@ export interface components {
 			created_at: string;
 			/** Format: uuid */
 			id: string;
+			/** @description Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído. */
+			in_use: boolean;
 			/**
 			 * Format: int32
 			 * @description Sobe a cada edição.
@@ -770,6 +1037,13 @@ export interface components {
 		};
 		/** @enum {string} */
 		CustomerKind: 'person' | 'company';
+		/** @description Cliente citado em outro lugar, como num orçamento. */
+		CustomerRef: {
+			archived: boolean;
+			/** Format: uuid */
+			id: string;
+			name: string;
+		};
 		/** @description Cliente numa lista. */
 		CustomerSummary: {
 			archived: boolean;
@@ -790,6 +1064,26 @@ export interface components {
 			 */
 			revision: number;
 		};
+		/** @description Desconto já conferido e maior que zero. */
+		Discount: {
+			kind: components['schemas']['DiscountKind'];
+			/**
+			 * @description Percentual ou valor em reais, sempre com 2 casas depois do ponto.
+			 * @example 7.50
+			 */
+			value: string;
+		};
+		/** @description Desconto como foi digitado. Zero é o mesmo que nenhum. */
+		DiscountInput: {
+			kind: components['schemas']['DiscountKind'];
+			/**
+			 * @description Percentual de 0 a 100 ou valor em reais, como texto e com até 2 casas depois do ponto.
+			 * @example 7.5
+			 */
+			value: string;
+		};
+		/** @enum {string} */
+		DiscountKind: 'percent' | 'amount';
 		EmailRequest: {
 			email: string;
 		};
@@ -810,6 +1104,27 @@ export interface components {
 		HealthStatus: {
 			/** @description Sempre `ok` quando a resposta é 200. */
 			status: string;
+		};
+		/** @enum {string} */
+		HistoryAction: 'created' | 'updated' | 'archived' | 'restored';
+		/** @description O que aconteceu com o orçamento. */
+		HistoryEvent: {
+			action: components['schemas']['HistoryAction'];
+			/** Format: date-time */
+			at: string;
+			/** @description Nome de quem fez. `null` se a conta não existe mais. */
+			by: string | null;
+			/**
+			 * Format: int32
+			 * @description Número do orçamento de que este foi duplicado.
+			 */
+			copied_from: number | null;
+			/**
+			 * @description O que mudou numa edição: `customer`, `title`, `notes`, `valid_until`, `items` ou
+			 *     `discount`.
+			 */
+			fields: string[];
+			total: components['schemas']['TotalChange'] | null;
 		};
 		/** @description Convite que ninguém aceitou nem cancelou. */
 		Invitation: {
@@ -879,6 +1194,42 @@ export interface components {
 			/** @description Funções que quem fez esta requisição pode dar a alguém. */
 			assignable_roles: components['schemas']['Role'][];
 		};
+		/** @description Orçamento novo. Os itens entram depois, na edição. */
+		NewBudget: {
+			/** Format: uuid */
+			customer_id: string;
+			title: string;
+		};
+		/** @description Uma página da lista. */
+		Page_BudgetSummary: {
+			items: {
+				archived: boolean;
+				/** Format: date-time */
+				created_at: string;
+				customer: components['schemas']['CustomerRef'];
+				/** Format: uuid */
+				id: string;
+				/**
+				 * Format: int32
+				 * @description Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta.
+				 */
+				number: number;
+				title: string;
+				/** @example 1234.50 */
+				total: string;
+				/** Format: date */
+				valid_until: string | null;
+			}[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
+		};
 		/** @description Uma página da lista. */
 		Page_CatalogItem: {
 			items: (components['schemas']['CatalogItemData'] & {
@@ -887,6 +1238,8 @@ export interface components {
 				created_at: string;
 				/** Format: uuid */
 				id: string;
+				/** @description Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído. */
+				in_use: boolean;
 				/**
 				 * Format: int32
 				 * @description Sobe a cada edição.
@@ -916,6 +1269,36 @@ export interface components {
 				kind: components['schemas']['CustomerKind'];
 				name: string;
 				phone: string | null;
+			}[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
+		};
+		/** @description Uma página da lista. */
+		Page_HistoryEvent: {
+			items: {
+				action: components['schemas']['HistoryAction'];
+				/** Format: date-time */
+				at: string;
+				/** @description Nome de quem fez. `null` se a conta não existe mais. */
+				by: string | null;
+				/**
+				 * Format: int32
+				 * @description Número do orçamento de que este foi duplicado.
+				 */
+				copied_from: number | null;
+				/**
+				 * @description O que mudou numa edição: `customer`, `title`, `notes`, `valid_until`, `items` ou
+				 *     `discount`.
+				 */
+				fields: string[];
+				total: components['schemas']['TotalChange'] | null;
 			}[];
 			/** Format: int64 */
 			page: number;
@@ -965,7 +1348,27 @@ export interface components {
 			| 'members.manage'
 			| 'owners.manage'
 			| 'customers.write'
-			| 'catalog.write';
+			| 'catalog.write'
+			| 'budgets.write';
+		PreviewInput: {
+			discount: components['schemas']['DiscountInput'] | null;
+			/** @description Até 200. */
+			items: components['schemas']['PreviewItem'][];
+		};
+		/** @description Os números de um item, sem o resto: um item ainda sem nome não pode impedir a conta. */
+		PreviewItem: {
+			discount: components['schemas']['DiscountInput'] | null;
+			/**
+			 * @description Maior que zero, como texto e com até 3 casas depois do ponto.
+			 * @example 1.5
+			 */
+			quantity: string;
+			/**
+			 * @description Preço em reais, como texto e com até 2 casas depois do ponto.
+			 * @example 33.33
+			 */
+			unit_price: string;
+		};
 		/** @description Corpo de erro padronizado (RFC 9457). */
 		Problem: {
 			/** @description Campos com problema, quando o erro é de validação. */
@@ -1040,6 +1443,34 @@ export interface components {
 		/** @description Link recebido por e-mail. Vai no corpo para não aparecer em logs de endereço. */
 		TokenRequest: {
 			token: components['schemas']['Secret'];
+		};
+		/** @description Total antes e depois de uma edição, em reais. */
+		TotalChange: {
+			/** @example 45.00 */
+			from: string;
+			/** @example 74.03 */
+			to: string;
+		};
+		Totals: {
+			/**
+			 * @description Quanto o desconto geral tira, em reais.
+			 * @example 0.00
+			 */
+			discount_total: string;
+			/**
+			 * @description Total de cada item, na ordem enviada.
+			 * @example [
+			 *       "45.00"
+			 *     ]
+			 */
+			lines: string[];
+			/**
+			 * @description Soma dos totais dos itens.
+			 * @example 45.00
+			 */
+			subtotal: string;
+			/** @example 45.00 */
+			total: string;
 		};
 		/** @description O e-mail não pode ser trocado por aqui: isso exigiria confirmar o endereço novo. */
 		UpdateMeRequest: {
@@ -1927,6 +2358,583 @@ export interface operations {
 			};
 		};
 	};
+	list_budgets: {
+		parameters: {
+			query?: {
+				/** @description Número, parte do título, ou nome, documento, e-mail ou telefone do cliente */
+				q?: string;
+				/** @description Só os deste cliente */
+				customer?: string;
+				/** @description Só os arquivados. Sem isto, só os ativos */
+				archived?: boolean;
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Página de 25 */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Page_BudgetSummary'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Busca, filtro ou página inválida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	create_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['NewBudget'];
+			};
+		};
+		responses: {
+			/** @description Orçamento criado */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BudgetDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A empresa já tem 20.000 orçamentos (`budget-limit`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos, ou cliente inexistente (`unknown`) ou arquivado (`archived`) */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	preview_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PreviewInput'];
+			};
+		};
+		responses: {
+			/** @description Totais de cada item, na ordem enviada, e do orçamento */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Totals'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity` */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dados do orçamento */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BudgetDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	update_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BudgetUpdate'];
+			};
+		};
+		responses: {
+			/** @description Orçamento como ficou */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BudgetDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Já mudou desde a `revision` enviada (`stale`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity` */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	delete_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Excluído */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	archive_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Arquivado */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	duplicate_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Orçamento criado */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BudgetDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description O cliente está arquivado (`customer-archived`), ou a empresa já tem 20.000 orçamentos (`budget-limit`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_budget_history: {
+		parameters: {
+			query?: {
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Página de 25 */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Page_HistoryEvent'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Página inválida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	restore_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Desarquivado */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
 	list_catalog_items: {
 		parameters: {
 			query?: {
@@ -2216,6 +3224,15 @@ export interface operations {
 			};
 			/** @description Empresa ou item inexistente */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description O item está em algum orçamento (`in-use`) */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -2614,6 +3631,15 @@ export interface operations {
 			};
 			/** @description Empresa ou cliente inexistente */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description O cliente está em algum orçamento (`in-use`) */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};

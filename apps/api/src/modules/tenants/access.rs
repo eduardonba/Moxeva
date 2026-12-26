@@ -70,6 +70,13 @@ impl Access for CatalogWrite {
     const PERMISSION: Option<Permission> = Some(Permission::CatalogWrite);
 }
 
+/// Criar e mudar orçamentos. Ver, qualquer função pode.
+pub struct BudgetsWrite;
+
+impl Access for BudgetsWrite {
+    const PERMISSION: Option<Permission> = Some(Permission::BudgetsWrite);
+}
+
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
 pub struct Authorized<A> {
     pub session: CurrentSession,
@@ -80,6 +87,11 @@ pub struct Authorized<A> {
 impl<A> Authorized<A> {
     pub async fn begin(&self, db: &PgPool) -> Result<TenantTx, AppError> {
         TenantTx::begin(db, self.membership.context()).await
+    }
+
+    /// Para ler em mais de uma consulta, sem misturar versões.
+    pub async fn snapshot(&self, db: &PgPool) -> Result<TenantTx, AppError> {
+        TenantTx::begin_snapshot(db, self.membership.context()).await
     }
 
     /// Recusa o que só dá para saber depois de ler os dados. Registra como as da rota.

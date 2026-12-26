@@ -17,7 +17,7 @@ struct Case {
 }
 
 /// Toda tabela nova com dados de empresa entra aqui, na ordem em que as linhas podem ser criadas.
-const CASES: [Case; 7] = [
+const CASES: [Case; 10] = [
     Case {
         table: "tenants",
         tenant: "id",
@@ -67,6 +67,35 @@ const CASES: [Case; 7] = [
                  SELECT gen_random_uuid(), $1, 'service', 'Item', 'un', 10, 'item'
                  WHERE $2::uuid IS NOT NULL",
         update: "UPDATE catalog_items SET unit_price = 0 WHERE tenant_id = $1",
+    },
+    Case {
+        table: "budget_counters",
+        tenant: "tenant_id",
+        insert: "INSERT INTO budget_counters (tenant_id, last_number)
+                 SELECT $1, 1 WHERE $2::uuid IS NOT NULL",
+        update: "UPDATE budget_counters SET last_number = 999 WHERE tenant_id = $1",
+    },
+    Case {
+        table: "budgets",
+        tenant: "tenant_id",
+        insert: "INSERT INTO budgets
+                   (id, tenant_id, number, customer_id, title, search_text, created_by)
+                 SELECT gen_random_uuid(), $1, 1,
+                        coalesce((SELECT id FROM customers WHERE tenant_id = $1 LIMIT 1),
+                                 gen_random_uuid()), 'Título', 'titulo', $2",
+        update: "UPDATE budgets SET title = 'Invadido' WHERE tenant_id = $1",
+    },
+    Case {
+        table: "budget_items",
+        tenant: "tenant_id",
+        insert: "INSERT INTO budget_items
+                   (id, tenant_id, budget_id, position, name, unit, quantity, unit_price,
+                    line_total)
+                 SELECT gen_random_uuid(), $1,
+                        coalesce((SELECT id FROM budgets WHERE tenant_id = $1 LIMIT 1),
+                                 gen_random_uuid()), 1, 'Item', 'un', 1, 10, 10
+                 WHERE $2::uuid IS NOT NULL",
+        update: "DELETE FROM budget_items WHERE tenant_id = $1",
     },
     Case {
         table: "audit_logs",

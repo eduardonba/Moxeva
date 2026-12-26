@@ -212,7 +212,8 @@ async fn restore_customer(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Exclui o cliente e os contatos dele. Não tem volta.
+/// Exclui o cliente e os contatos dele. Não tem volta. Quem já está num orçamento só pode ser
+/// arquivado.
 #[utoipa::path(
     delete,
     path = "/v1/t/{slug}/customers/{id}",
@@ -226,7 +227,8 @@ async fn restore_customer(
         (status = 204, description = "Excluído"),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
-        (status = 404, description = "Empresa ou cliente inexistente", body = Problem, content_type = "application/problem+json")
+        (status = 404, description = "Empresa ou cliente inexistente", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O cliente está em algum orçamento (`in-use`)", body = Problem, content_type = "application/problem+json")
     )
 )]
 async fn delete_customer(

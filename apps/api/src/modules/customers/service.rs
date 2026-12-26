@@ -142,7 +142,14 @@ pub async fn delete(
     id: Uuid,
 ) -> Result<(), AppError> {
     let mut tx = access.begin(&state.db).await?;
-    if !repo::delete(&mut tx, id).await? {
+    let deleted = repo::delete(&mut tx, id).await.map_err(|error| {
+        if error.violates(repo::BUDGET_KEY) {
+            AppError::InUse
+        } else {
+            error
+        }
+    })?;
+    if !deleted {
         return Err(AppError::NotFound);
     }
     record(
@@ -203,6 +210,7 @@ async fn details(tx: &mut TenantTx, row: CustomerRow) -> Result<CustomerDetails,
         data: row.data,
         revision: row.revision,
         archived: row.archived,
+        in_use: row.in_use,
         created_at: row.created_at,
         updated_at: row.updated_at,
     })

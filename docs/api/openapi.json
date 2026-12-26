@@ -1064,6 +1064,810 @@
         "x-access": "tenant.update"
       }
     },
+    "/v1/t/{slug}/budgets": {
+      "get": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Lista do mais novo para o mais antigo, com busca e filtros. Quem busca um número vê primeiro o\norçamento que tem esse número.",
+        "operationId": "list_budgets",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Número, parte do título, ou nome, documento, e-mail ou telefone do cliente",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "customer",
+            "in": "query",
+            "description": "Só os deste cliente",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "description": "Só os arquivados. Sem isto, só os ativos",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Começa em 1. Além da última, a resposta traz a última.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de 25",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_BudgetSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Busca, filtro ou página inválida",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      },
+      "post": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Cria um orçamento sem itens, com o próximo número da empresa.",
+        "operationId": "create_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBudget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Orçamento criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A empresa já tem 20.000 orçamentos (`budget-limit`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos, ou cliente inexistente (`unknown`) ou arquivado (`archived`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "budgets.write"
+      }
+    },
+    "/v1/t/{slug}/budgets/preview": {
+      "post": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Calcula os totais sem gravar nada. É a mesma conta do salvamento.",
+        "operationId": "preview_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Totais de cada item, na ordem enviada, e do orçamento",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Totals"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "budgets.write"
+      }
+    },
+    "/v1/t/{slug}/budgets/{id}": {
+      "get": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Um orçamento, com os itens.",
+        "operationId": "read_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dados do orçamento",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      },
+      "put": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Substitui o conteúdo do orçamento, com todos os itens. Precisa da `revision` atual, para não\napagar a edição de outra pessoa.",
+        "operationId": "update_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Orçamento como ficou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já mudou desde a `revision` enviada (`stale`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "budgets.write"
+      },
+      "delete": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Exclui o orçamento e os itens dele. Não tem volta, e o número não é reaproveitado.",
+        "operationId": "delete_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Excluído"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "budgets.write"
+      }
+    },
+    "/v1/t/{slug}/budgets/{id}/archive": {
+      "post": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Tira o orçamento das listas, sem apagar nada. Pode ser desfeito.",
+        "operationId": "archive_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Arquivado"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "budgets.write"
+      }
+    },
+    "/v1/t/{slug}/budgets/{id}/duplicate": {
+      "post": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Cria outro orçamento com o mesmo conteúdo e os mesmos preços, sem a validade.",
+        "operationId": "duplicate_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Orçamento criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O cliente está arquivado (`customer-archived`), ou a empresa já tem 20.000 orçamentos (`budget-limit`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "budgets.write"
+      }
+    },
+    "/v1/t/{slug}/budgets/{id}/history": {
+      "get": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "O que aconteceu com o orçamento, do mais novo para o mais antigo.",
+        "operationId": "read_budget_history",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Começa em 1. Além da última, a resposta traz a última.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de 25",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_HistoryEvent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Página inválida",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/v1/t/{slug}/budgets/{id}/restore": {
+      "post": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Traz o orçamento de volta às listas.",
+        "operationId": "restore_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Desarquivado"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "budgets.write"
+      }
+    },
     "/v1/t/{slug}/catalog": {
       "get": {
         "tags": [
@@ -1424,7 +2228,7 @@
         "tags": [
           "catalog"
         ],
-        "summary": "Exclui o item. Não tem volta.",
+        "summary": "Exclui o item. Não tem volta. O que já está num orçamento só pode ser arquivado.",
         "operationId": "delete_catalog_item",
         "parameters": [
           {
@@ -1473,6 +2277,16 @@
           },
           "404": {
             "description": "Empresa ou item inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O item está em algum orçamento (`in-use`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1977,7 +2791,7 @@
         "tags": [
           "customers"
         ],
-        "summary": "Exclui o cliente e os contatos dele. Não tem volta.",
+        "summary": "Exclui o cliente e os contatos dele. Não tem volta. Quem já está num orçamento só pode ser\narquivado.",
         "operationId": "delete_customer",
         "parameters": [
           {
@@ -2026,6 +2840,16 @@
           },
           "404": {
             "description": "Empresa ou cliente inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O cliente está em algum orçamento (`in-use`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3261,6 +4085,362 @@
         },
         "additionalProperties": false
       },
+      "BudgetDetails": {
+        "type": "object",
+        "description": "Orçamento completo.",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "customer",
+          "notes",
+          "valid_until",
+          "discount",
+          "items",
+          "subtotal",
+          "discount_total",
+          "total",
+          "revision",
+          "archived",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerRef"
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount_total": {
+            "type": "string",
+            "description": "Quanto o desconto geral tira, em reais.",
+            "example": "3.38"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetItem"
+            }
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Sobe a cada edição."
+          },
+          "subtotal": {
+            "type": "string",
+            "description": "Soma dos totais dos itens.",
+            "example": "45.00"
+          },
+          "title": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string",
+            "example": "41.62"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "BudgetInput": {
+        "type": "object",
+        "description": "Conteúdo de um orçamento. Todo campo precisa ser enviado: `null` ou vazio diz que ele não tem\nvalor.",
+        "required": [
+          "customer_id",
+          "title",
+          "notes",
+          "valid_until",
+          "discount",
+          "items"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscountInput",
+                "description": "Desconto geral, sobre a soma dos itens."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetItemInput"
+            },
+            "description": "Até 200, na ordem em que aparecem.",
+            "maxItems": 200
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Observações, em várias linhas.",
+            "maxLength": 2000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Até quando vale, como `2027-01-31`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BudgetItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BudgetItemData"
+          },
+          {
+            "type": "object",
+            "required": [
+              "total"
+            ],
+            "properties": {
+              "total": {
+                "type": "string",
+                "description": "Com o desconto do item.",
+                "example": "45.00"
+              }
+            }
+          }
+        ],
+        "description": "Item de um orçamento gravado."
+      },
+      "BudgetItemData": {
+        "type": "object",
+        "description": "Item com os números já exatos.",
+        "required": [
+          "catalog_item_id",
+          "name",
+          "description",
+          "unit",
+          "quantity",
+          "unit_price",
+          "discount"
+        ],
+        "properties": {
+          "catalog_item_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "1.5"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "string",
+            "description": "Preço em reais, sempre com 2 casas depois do ponto.",
+            "example": "33.33"
+          }
+        }
+      },
+      "BudgetItemInput": {
+        "type": "object",
+        "description": "Item como a pessoa o vê. Um que veio do catálogo é uma cópia: mudar o catálogo não o muda.",
+        "required": [
+          "catalog_item_id",
+          "name",
+          "description",
+          "unit",
+          "quantity",
+          "unit_price",
+          "discount"
+        ],
+        "properties": {
+          "catalog_item_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "De qual item do catálogo veio. `null` se foi digitado."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscountInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Maior que zero, como texto e com até 3 casas depois do ponto.",
+            "example": "1.5"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "unit_price": {
+            "type": "string",
+            "description": "Preço em reais, como texto e com até 2 casas depois do ponto.",
+            "example": "33.33"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BudgetSummary": {
+        "type": "object",
+        "description": "Orçamento numa lista.",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "customer",
+          "total",
+          "valid_until",
+          "archived",
+          "created_at"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerRef"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta."
+          },
+          "title": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string",
+            "example": "1234.50"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "BudgetUpdate": {
+        "type": "object",
+        "description": "Edição: o conteúdo inteiro e a revisão em que se baseia.",
+        "required": [
+          "revision",
+          "budget"
+        ],
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/BudgetInput"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "A `revision` que veio com o orçamento. Se ele já mudou, a edição é recusada."
+          }
+        },
+        "additionalProperties": false
+      },
       "CatalogItem": {
         "allOf": [
           {
@@ -3272,6 +4452,7 @@
               "id",
               "revision",
               "archived",
+              "in_use",
               "created_at",
               "updated_at"
             ],
@@ -3286,6 +4467,10 @@
               "id": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "in_use": {
+                "type": "boolean",
+                "description": "Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído."
               },
               "revision": {
                 "type": "integer",
@@ -3535,6 +4720,7 @@
               "id",
               "revision",
               "archived",
+              "in_use",
               "contacts",
               "created_at",
               "updated_at"
@@ -3557,6 +4743,10 @@
               "id": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "in_use": {
+                "type": "boolean",
+                "description": "Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído."
               },
               "revision": {
                 "type": "integer",
@@ -3642,6 +4832,27 @@
           "company"
         ]
       },
+      "CustomerRef": {
+        "type": "object",
+        "description": "Cliente citado em outro lugar, como num orçamento.",
+        "required": [
+          "id",
+          "name",
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "CustomerSummary": {
         "type": "object",
         "description": "Cliente numa lista.",
@@ -3707,6 +4918,50 @@
         },
         "additionalProperties": false
       },
+      "Discount": {
+        "type": "object",
+        "description": "Desconto já conferido e maior que zero.",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DiscountKind"
+          },
+          "value": {
+            "type": "string",
+            "description": "Percentual ou valor em reais, sempre com 2 casas depois do ponto.",
+            "example": "7.50"
+          }
+        }
+      },
+      "DiscountInput": {
+        "type": "object",
+        "description": "Desconto como foi digitado. Zero é o mesmo que nenhum.",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DiscountKind"
+          },
+          "value": {
+            "type": "string",
+            "description": "Percentual de 0 a 100 ou valor em reais, como texto e com até 2 casas depois do ponto.",
+            "example": "7.5"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DiscountKind": {
+        "type": "string",
+        "enum": [
+          "percent",
+          "amount"
+        ]
+      },
       "EmailRequest": {
         "type": "object",
         "required": [
@@ -3767,6 +5022,69 @@
           "status": {
             "type": "string",
             "description": "Sempre `ok` quando a resposta é 200."
+          }
+        }
+      },
+      "HistoryAction": {
+        "type": "string",
+        "enum": [
+          "created",
+          "updated",
+          "archived",
+          "restored"
+        ]
+      },
+      "HistoryEvent": {
+        "type": "object",
+        "description": "O que aconteceu com o orçamento.",
+        "required": [
+          "action",
+          "by",
+          "at",
+          "fields",
+          "total",
+          "copied_from"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/HistoryAction"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome de quem fez. `null` se a conta não existe mais."
+          },
+          "copied_from": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Número do orçamento de que este foi duplicado."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "O que mudou numa edição: `customer`, `title`, `notes`, `valid_until`, `items` ou\n`discount`."
+          },
+          "total": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TotalChange",
+                "description": "Só nas edições que mudaram o total."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -3972,6 +5290,102 @@
         ],
         "description": "Página de membros e o que quem pediu pode fazer com eles."
       },
+      "NewBudget": {
+        "type": "object",
+        "description": "Orçamento novo. Os itens entram depois, na edição.",
+        "required": [
+          "customer_id",
+          "title"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_BudgetSummary": {
+        "type": "object",
+        "description": "Uma página da lista.",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Orçamento numa lista.",
+              "required": [
+                "id",
+                "number",
+                "title",
+                "customer",
+                "total",
+                "valid_until",
+                "archived",
+                "created_at"
+              ],
+              "properties": {
+                "archived": {
+                  "type": "boolean"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "customer": {
+                  "$ref": "#/components/schemas/CustomerRef"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "number": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta."
+                },
+                "title": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "string",
+                  "example": "1234.50"
+                },
+                "valid_until": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Itens em todas as páginas."
+          }
+        }
+      },
       "Page_CatalogItem": {
         "type": "object",
         "description": "Uma página da lista.",
@@ -3995,6 +5409,7 @@
                     "id",
                     "revision",
                     "archived",
+                    "in_use",
                     "created_at",
                     "updated_at"
                   ],
@@ -4009,6 +5424,10 @@
                     "id": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "in_use": {
+                      "type": "boolean",
+                      "description": "Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído."
                     },
                     "revision": {
                       "type": "integer",
@@ -4114,6 +5533,88 @@
           }
         }
       },
+      "Page_HistoryEvent": {
+        "type": "object",
+        "description": "Uma página da lista.",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "O que aconteceu com o orçamento.",
+              "required": [
+                "action",
+                "by",
+                "at",
+                "fields",
+                "total",
+                "copied_from"
+              ],
+              "properties": {
+                "action": {
+                  "$ref": "#/components/schemas/HistoryAction"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Nome de quem fez. `null` se a conta não existe mais."
+                },
+                "copied_from": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32",
+                  "description": "Número do orçamento de que este foi duplicado."
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "O que mudou numa edição: `customer`, `title`, `notes`, `valid_until`, `items` ou\n`discount`."
+                },
+                "total": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TotalChange",
+                      "description": "Só nas edições que mudaram o total."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Itens em todas as páginas."
+          }
+        }
+      },
       "Page_Member": {
         "type": "object",
         "description": "Uma página da lista.",
@@ -4192,8 +5693,70 @@
           "members.manage",
           "owners.manage",
           "customers.write",
-          "catalog.write"
+          "catalog.write",
+          "budgets.write"
         ]
+      },
+      "PreviewInput": {
+        "type": "object",
+        "required": [
+          "items",
+          "discount"
+        ],
+        "properties": {
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscountInput",
+                "description": "Desconto geral, sobre a soma dos itens."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewItem"
+            },
+            "description": "Até 200.",
+            "maxItems": 200
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreviewItem": {
+        "type": "object",
+        "description": "Os números de um item, sem o resto: um item ainda sem nome não pode impedir a conta.",
+        "required": [
+          "quantity",
+          "unit_price",
+          "discount"
+        ],
+        "properties": {
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscountInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Maior que zero, como texto e com até 3 casas depois do ponto.",
+            "example": "1.5"
+          },
+          "unit_price": {
+            "type": "string",
+            "description": "Preço em reais, como texto e com até 2 casas depois do ponto.",
+            "example": "33.33"
+          }
+        },
+        "additionalProperties": false
       },
       "Problem": {
         "type": "object",
@@ -4402,6 +5965,59 @@
         },
         "additionalProperties": false
       },
+      "TotalChange": {
+        "type": "object",
+        "description": "Total antes e depois de uma edição, em reais.",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "45.00"
+          },
+          "to": {
+            "type": "string",
+            "example": "74.03"
+          }
+        }
+      },
+      "Totals": {
+        "type": "object",
+        "required": [
+          "lines",
+          "subtotal",
+          "discount_total",
+          "total"
+        ],
+        "properties": {
+          "discount_total": {
+            "type": "string",
+            "description": "Quanto o desconto geral tira, em reais.",
+            "example": "0.00"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Total de cada item, na ordem enviada.",
+            "example": [
+              "45.00"
+            ]
+          },
+          "subtotal": {
+            "type": "string",
+            "description": "Soma dos totais dos itens.",
+            "example": "45.00"
+          },
+          "total": {
+            "type": "string",
+            "example": "45.00"
+          }
+        }
+      },
       "UpdateMeRequest": {
         "type": "object",
         "description": "O e-mail não pode ser trocado por aqui: isso exigiria confirmar o endereço novo.",
@@ -4449,6 +6065,10 @@
     {
       "name": "catalog",
       "description": "Produtos e serviços, com preço"
+    },
+    {
+      "name": "budgets",
+      "description": "Orçamentos, com itens, descontos e histórico"
     }
   ]
 }

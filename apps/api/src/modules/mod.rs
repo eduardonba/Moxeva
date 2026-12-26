@@ -1,5 +1,6 @@
 //! Um módulo por domínio. Cada um expõe um `router()` com suas rotas documentadas.
 pub mod auth;
+pub mod budgets;
 pub mod catalog;
 pub mod customers;
 pub mod health;

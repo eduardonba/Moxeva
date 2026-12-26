@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO budget_items\n           (id, tenant_id, budget_id, position, catalog_item_id, name, description, unit,\n            quantity, unit_price, discount_kind, discount_value, line_total)\n         SELECT i.id, $1, $2, i.position::smallint, i.catalog_item_id, i.name, i.description,\n                i.unit, i.quantity, i.unit_price, i.discount_kind, i.discount_value, i.line_total\n         FROM UNNEST($3::uuid[], $4::uuid[], $5::text[], $6::text[], $7::text[], $8::numeric[],\n                     $9::numeric[], $10::text[], $11::numeric[], $12::numeric[])\n              WITH ORDINALITY\n              AS i (id, catalog_item_id, name, description, unit, quantity, unit_price,\n                    discount_kind, discount_value, line_total, position)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "UuidArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "NumericArray",
+        "NumericArray",
+        "TextArray",
+        "NumericArray",
+        "NumericArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "106b0c26f9e86c6dd703f63834c1a5507b58ee5952d44fa3a6712f17ea07f1a6"
+}

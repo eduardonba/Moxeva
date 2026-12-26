@@ -38,6 +38,7 @@ pub const MATRIX: [(&str, &[&str]); 4] = [
             "owners.manage",
             "customers.write",
             "catalog.write",
+            "budgets.write",
         ],
     ),
     (
@@ -48,9 +49,10 @@ pub const MATRIX: [(&str, &[&str]); 4] = [
             "members.manage",
             "customers.write",
             "catalog.write",
+            "budgets.write",
         ],
     ),
-    ("sales", &["customers.write"]),
+    ("sales", &["customers.write", "budgets.write"]),
     ("viewer", &[]),
 ];
 

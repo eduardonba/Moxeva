@@ -44,13 +44,14 @@ fn from_rejection(rejection: JsonRejection) -> AppError {
 
 fn from_validation(errors: &ValidationErrors) -> AppError {
     let mut fields = Vec::new();
-    collect(errors, &mut fields);
+    collect(errors, "", &mut fields);
     fields.sort_by(|a, b| a.field.cmp(&b.field));
     AppError::Validation(fields)
 }
 
-/// Um campo de dentro de outro, como o CEP de um endereço, aparece só com o próprio nome.
-fn collect(errors: &ValidationErrors, fields: &mut Vec<FieldError>) {
+/// Um campo de dentro de outro, como o CEP de um endereço, aparece só com o próprio nome. Dentro de
+/// uma lista, com a posição, contando do zero: `items.36.unit_price`.
+fn collect(errors: &ValidationErrors, prefix: &str, fields: &mut Vec<FieldError>) {
     for (name, kind) in errors.errors() {
         match kind {
             ValidationErrorsKind::Field(errors) => {
@@ -59,7 +60,7 @@ fn collect(errors: &ValidationErrors, fields: &mut Vec<FieldError>) {
                 };
                 let of_struct = error.params.get(FIELD).and_then(|field| field.as_str());
                 fields.push(FieldError {
-                    field: of_struct.unwrap_or(name).to_owned().into(),
+                    field: format!("{prefix}{}", of_struct.unwrap_or(name)).into(),
                     code: error.code.clone(),
                     message: error
                         .message
@@ -67,10 +68,10 @@ fn collect(errors: &ValidationErrors, fields: &mut Vec<FieldError>) {
                         .unwrap_or_else(|| "Valor inválido.".into()),
                 });
             }
-            ValidationErrorsKind::Struct(inner) => collect(inner, fields),
+            ValidationErrorsKind::Struct(inner) => collect(inner, prefix, fields),
             ValidationErrorsKind::List(items) => {
-                for inner in items.values() {
-                    collect(inner, fields);
+                for (position, inner) in items {
+                    collect(inner, &format!("{prefix}{name}.{position}."), fields);
                 }
             }
         }
@@ -142,6 +143,16 @@ pub fn multiline<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<St
             .trim()
             .to_owned()
     })
+}
+
+/// Para `#[serde(deserialize_with)]`: campo que aceita `null` mas não pode faltar. `Option`
+/// sozinho aceitaria um `PUT` incompleto, e o que faltou seria apagado.
+pub fn nullable<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::deserialize(deserializer)
 }
 
 /// Nome de um cadastro: obrigatório, em uma linha.
@@ -354,6 +365,35 @@ mod tests {
         notes: Option<String>,
         #[validate(nested)]
         address: Option<Inner>,
+    }
+
+    #[derive(Debug, Deserialize, Validate)]
+    struct Listed {
+        #[validate(nested)]
+        items: Vec<Inner>,
+        #[validate(nested)]
+        address: Inner,
+    }
+
+    /// Dentro de uma lista, o erro diz de qual item é. Contando do zero, como no JSON.
+    #[tokio::test]
+    async fn erro_de_item_diz_a_posicao() {
+        let inner = |code: &str| json!({ "postal_code": code });
+        let body = json!({ "items": [inner("1"), inner(""), inner("1234")], "address": inner("") });
+        let request = Request::post("/")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let error = ValidatedJson::<Listed>::from_request(request, &())
+            .await
+            .unwrap_err();
+        let expected = [
+            ("items.1.postal_code", "required"),
+            ("items.2.postal_code", "too_long"),
+            ("postal_code", "required"),
+        ];
+        let expected = expected.map(|(field, code)| (field.to_owned(), code.to_owned()));
+        assert_eq!(codes(error), expected);
     }
 
     async fn record(body: serde_json::Value) -> Result<Record, AppError> {

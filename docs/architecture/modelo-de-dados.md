@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Tabelas que existem hoje, depois do bloco 1 da Etapa 5 (clientes e catálogo). As de orçamentos e propostas entram aqui quando forem criadas. A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
+Tabelas que existem hoje, depois do bloco 2 da Etapa 5 (orçamentos). As de propostas entram aqui quando forem criadas. A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
 
 ```mermaid
 erDiagram
@@ -18,6 +18,11 @@ erDiagram
     tenants ||--o{ customers : "atende"
     customers ||--o{ customer_contacts : "fala por"
     tenants ||--o{ catalog_items : "vende"
+    tenants ||--o| budget_counters : "numera por"
+    customers ||--o{ budgets : "recebe"
+    users |o--o{ budgets : "criou"
+    budgets ||--o{ budget_items : "é feito de"
+    catalog_items |o--o{ budget_items : "foi copiado para"
 
     users {
         uuid id PK
@@ -104,6 +109,43 @@ erDiagram
         timestamptz archived_at
         integer revision
     }
+    budget_counters {
+        uuid tenant_id PK, FK
+        integer last_number "só cresce"
+    }
+    budgets {
+        uuid id PK "único com tenant_id"
+        uuid tenant_id FK "com customer_id"
+        integer number "único na empresa, não muda"
+        uuid customer_id FK
+        text title
+        text notes
+        date valid_until
+        text discount_kind "percent ou amount"
+        numeric discount_value
+        numeric subtotal "14 dígitos, 2 casas"
+        numeric discount_total
+        numeric total "subtotal menos desconto"
+        text search_text
+        timestamptz archived_at
+        uuid created_by FK "nulo se a conta sumiu"
+        integer revision
+    }
+    budget_items {
+        uuid id PK
+        uuid tenant_id FK "com budget_id e catalog_item_id"
+        uuid budget_id FK
+        smallint position "1 a 200, única no orçamento"
+        uuid catalog_item_id FK "nulo no item avulso"
+        text name
+        text description
+        text unit
+        numeric quantity "12 dígitos, 3 casas"
+        numeric unit_price
+        text discount_kind
+        numeric discount_value
+        numeric line_total
+    }
     roles {
         text key PK
         text name
@@ -136,7 +178,7 @@ O diagrama omite `created_at` e `updated_at` onde só registram a data da linha.
 
 A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de três variáveis, nunca em duas ao mesmo tempo ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
 
-| Contexto da transação | `tenants` | `tenant_memberships` | `tenant_invitations` | `customers`, `customer_contacts` e `catalog_items` | `audit_logs` |
+| Contexto da transação | `tenants` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `audit_logs` |
 |---|---|---|---|---|---|
 | Empresa (`app.tenant_id`) | só a própria | só os dela | só os dela | só os dela | lê e grava só os dela |
 | Pessoa (`app.user_id`) | lê as de que participa | lê os próprios vínculos | nada | nada | grava eventos sem empresa |
@@ -151,7 +193,7 @@ Tabelas sem RLS, e por quê:
 ## Decisões
 
 - **UUID v7 gerado na API.** Os identificadores ficam em ordem de criação, o que mantém os índices compactos, e não revelam quantas linhas existem.
-- **O banco também recusa o que o código não faz.** `app_user` só pode alterar o nome da empresa, a função de um vínculo, as datas em que um convite foi aceito ou cancelado e os campos editáveis de clientes, contatos e itens. Mudar um cadastro de empresa ou um contato de cliente, trocar a pessoa de um vínculo, ou o e-mail, a função ou o link de um convite já enviado, é recusado.
+- **O banco também recusa o que o código não faz.** `app_user` só pode alterar o nome da empresa, a função de um vínculo, as datas em que um convite foi aceito ou cancelado e os campos editáveis de clientes, contatos, itens do catálogo e orçamentos. Mudar o número ou o autor de um orçamento, apagar a contagem da empresa, mudar um cadastro de empresa ou um contato de cliente, trocar a pessoa de um vínculo, ou o e-mail, a função ou o link de um convite já enviado, é recusado.
 - **Um convite não é apagado.** Aceito ou cancelado, ele continua na tabela com a data, e um índice único parcial garante um só em aberto por e-mail em cada empresa. Quanto tempo guardar os antigos é decisão da Etapa 6.
 - **`audit_logs` não tem chaves estrangeiras**, para o registro sobreviver à exclusão da pessoa ou da empresa, e um trigger recusa alterar ou apagar linhas.
 - **Uma função por pessoa em cada empresa.** `membership_roles`, prevista na Etapa 1, saiu por não ter uso; os motivos estão na seção 6.1 da [especificação da Etapa 4](../specs/etapa-4-seguranca-e-autenticacao.md).
@@ -159,3 +201,8 @@ Tabelas sem RLS, e por quê:
 - **A busca lê uma coluna pronta** (`search_text`), sem acentos nem maiúsculas, que a API grava junto com o cadastro. A comparação procura o texto em qualquer posição, sem índice: com o limite de 10.000 clientes por empresa, cabe na meta de 50 ms. As listas em ordem alfabética usam o índice dela.
 - **O tipo do cliente e o documento se conferem no banco:** pessoa só tem CPF e empresa só tem CNPJ, com ou sem letras. Os dígitos verificadores são conferidos pela API.
 - **`revision` evita que uma edição apague outra.** Quem salva manda a que leu; se já mudou, a API recusa e a tela mostra o que está salvo. Arquivar não conta como edição.
+- **O número do orçamento vem de uma linha por empresa** (`budget_counters`), e não do maior número existente. Excluir o último não faz o número dele voltar, e dois pedidos juntos nunca recebem o mesmo.
+- **Um item de orçamento é uma cópia** do que estava no catálogo. A ligação com o item de origem serve só para impedir que ele seja excluído: mudar o catálogo não muda orçamento nenhum.
+- **Os totais são gravados, e não recalculados na leitura.** A API calcula com decimais exatos, e o banco confere que o total é o subtotal menos o desconto.
+- **Cliente e item em uso não podem ser excluídos.** Quem recusa é a chave estrangeira, `NO ACTION`, que ainda permite excluir a empresa inteira.
+- **O histórico de um orçamento é lido da auditoria**, por um índice próprio. Ela guarda quais campos mudaram e o total antes e depois, sem o conteúdo.

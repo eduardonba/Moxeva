@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, kind, code, name, description, unit, unit_price, revision,\n                  archived_at IS NOT NULL AS \"archived!\", created_at, updated_at\n           FROM catalog_items WHERE tenant_id = $1 AND id = $2",
+  "query": "SELECT id, kind, code, name, description, unit, unit_price, revision,\n                  archived_at IS NOT NULL AS \"archived!\", created_at, updated_at,\n                  EXISTS (SELECT 1 FROM budget_items b\n                          WHERE b.tenant_id = $1 AND b.catalog_item_id = catalog_items.id)\n                    AS \"in_use!\"\n           FROM catalog_items\n           WHERE tenant_id = $1 AND (archived_at IS NOT NULL) = $2\n             AND ($3::text IS NULL OR kind = $3)\n             AND ($4::text IS NULL OR strpos(search_text, $4) > 0)\n           ORDER BY search_text, id\n           LIMIT $5 OFFSET $6",
   "describe": {
     "columns": [
       {
@@ -118,12 +118,22 @@
             "name": "updated_at"
           }
         }
+      },
+      {
+        "ordinal": 11,
+        "name": "in_use!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid"
+        "Bool",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
       ]
     },
     "nullable": [
@@ -137,8 +147,9 @@
       false,
       null,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "b931397edc146d31803b94e129a81e4a977b29d1fba9f7d9bf69d8ac2d02b3a4"
+  "hash": "0b9f07e8c0adab3cab9ddaf6a1ad8cb019cbf8795bd8a5083ee44094c3b8f2f5"
 }

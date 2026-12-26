@@ -3,6 +3,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::{
+    budgets::{Desk, hold},
     common::{
         TestTenant,
         app::{Reply, TestApp},
@@ -286,4 +287,59 @@ async fn cadastro_e_auditoria_andam_juntos() {
     )
     .await;
     assert_eq!(current.body, created);
+}
+
+/// Só o banco sabe com certeza se há orçamento, então é ele quem recusa. A API traduz.
+#[tokio::test]
+async fn cliente_com_orcamento_nao_se_exclui() {
+    let desk = Desk::new().await;
+    let one = format!("/customers/{}", id(&desk.customer));
+    let contact = json!({ "name": "Contato", "role": null, "email": null, "phone": null });
+    desk.add(&format!("{one}/contacts"), contact).await;
+    let before = desk.get(&one).await.body;
+    assert_eq!(before["in_use"], false);
+    // Um orçamento em outra empresa não conta.
+    Desk::new().await.budget("Alheio").await;
+    assert_eq!(desk.get(&one).await.body["in_use"], false);
+
+    let budget = desk.budget("Título").await;
+    let events = desk.app.db.events(desk.tenant.id).await;
+    for archived in [false, true] {
+        if archived {
+            desk.act(&budget, "archive").await;
+        }
+        let reply = desk.delete(&one).await;
+        assert_eq!(reply.problem(), (409, "in-use"), "{archived}");
+    }
+    let current = desk.get(&one).await.body;
+    assert_eq!(current["in_use"], true);
+    assert_eq!(current["contacts"], before["contacts"]);
+    // Só o arquivamento do orçamento foi registrado.
+    let now = desk.app.db.events(desk.tenant.id).await;
+    assert_eq!(now.len(), events.len() + 1, "{now:?}");
+
+    let archive = format!("{one}/archive");
+    let reply = desk.call(Method::POST, &archive, None).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{:?}", reply.body);
+    desk.delete(&format!("/budgets/{}", id(&budget))).await;
+    assert_eq!(desk.get(&one).await.body["in_use"], false);
+    let reply = desk.delete(&one).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{:?}", reply.body);
+}
+
+#[tokio::test]
+async fn excluir_cliente_enquanto_nasce_o_orcamento() {
+    let desk = Desk::new().await;
+    let mut birth = desk.app.db.context(Some(desk.tenant.id), None).await;
+    let insert = "INSERT INTO budgets (id, tenant_id, number, customer_id, title, search_text)
+                  SELECT gen_random_uuid(), tenant_id, 1, id, 'Título', 'titulo'
+                  FROM customers WHERE id = $1";
+    hold(&mut birth, insert, &desk.customer).await;
+    let one = format!("/customers/{}", id(&desk.customer));
+    let release = async {
+        desk.app.db.wait_blocked(&mut birth, 1).await;
+        birth.commit().await.unwrap();
+    };
+    let (reply, ()) = tokio::join!(desk.delete(&one), release);
+    assert_eq!(reply.problem(), (409, "in-use"), "{:?}", reply.body);
 }

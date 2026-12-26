@@ -131,7 +131,21 @@ pub struct TenantTx {
 
 impl TenantTx {
     pub async fn begin(db: &PgPool, context: &TenantContext) -> Result<Self, AppError> {
-        let mut tx = db.begin().await?;
+        Self::inside(db.begin().await?, context).await
+    }
+
+    /// Só para ler, e com uma foto única do banco: duas consultas nunca veem versões diferentes.
+    pub async fn begin_snapshot(db: &PgPool, context: &TenantContext) -> Result<Self, AppError> {
+        let tx = db
+            .begin_with("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            .await?;
+        Self::inside(tx, context).await
+    }
+
+    async fn inside(
+        mut tx: Transaction<'static, Postgres>,
+        context: &TenantContext,
+    ) -> Result<Self, AppError> {
         switch(&mut tx, Scope::Tenant(context.tenant_id)).await?;
         Ok(Self {
             tx,

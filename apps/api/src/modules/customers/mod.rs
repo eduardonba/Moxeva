@@ -2,8 +2,9 @@
 
 mod contacts;
 mod dto;
-mod repo;
+pub(super) mod repo;
 mod routes;
 mod service;
 
+pub use dto::CustomerRef;
 pub use routes::router;

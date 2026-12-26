@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT kind, name, document, email::text AS email, phone, address::text AS address,\n                  notes, revision, archived_at IS NOT NULL AS \"archived!\", created_at, updated_at\n           FROM customers WHERE tenant_id = $1 AND id = $2",
+  "query": "SELECT kind, name, document, email::text AS email, phone, address::text AS address,\n                  notes, revision, archived_at IS NOT NULL AS \"archived!\", created_at, updated_at,\n                  EXISTS (SELECT 1 FROM budgets b\n                          WHERE b.tenant_id = $1 AND b.customer_id = $2) AS \"in_use!\"\n           FROM customers WHERE tenant_id = $1 AND id = $2",
   "describe": {
     "columns": [
       {
@@ -108,6 +108,12 @@
             "name": "updated_at"
           }
         }
+      },
+      {
+        "ordinal": 11,
+        "name": "in_use!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -127,8 +133,9 @@
       false,
       null,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "992fc9cea4060755bd01879d58c11ece2e19558299e779bb097671403d6d122f"
+  "hash": "26243b4ca88b772971b16b7ec70882c3c70b60a5d4a0185f589cb7a6958cefb4"
 }

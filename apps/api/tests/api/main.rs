@@ -4,6 +4,11 @@
 
 mod access;
 mod account;
+mod budget_changes;
+mod budget_history;
+mod budget_preview;
+mod budgets;
+mod budgets_schema;
 mod catalog;
 mod common;
 mod customer_changes;

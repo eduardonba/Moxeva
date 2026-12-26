@@ -18,6 +18,9 @@ use crate::{
 /// Índice que impede dois itens da empresa com o mesmo código.
 pub const CODE_INDEX: &str = "catalog_items_code_idx";
 
+/// Chave que impede excluir um item que está num orçamento.
+pub const BUDGET_KEY: &str = "budget_items_catalog_fk";
+
 /// Linha como vem do banco, com o tipo ainda em texto.
 struct Row {
     id: Uuid,
@@ -29,6 +32,7 @@ struct Row {
     unit_price: Decimal,
     revision: i32,
     archived: bool,
+    in_use: bool,
     created_at: OffsetDateTime,
     updated_at: OffsetDateTime,
 }
@@ -49,6 +53,7 @@ impl TryFrom<Row> for CatalogItem {
             },
             revision: row.revision,
             archived: row.archived,
+            in_use: row.in_use,
             created_at: row.created_at,
             updated_at: row.updated_at,
         })
@@ -100,7 +105,10 @@ pub async fn list(
     let rows = sqlx::query_as!(
         Row,
         r#"SELECT id, kind, code, name, description, unit, unit_price, revision,
-                  archived_at IS NOT NULL AS "archived!", created_at, updated_at
+                  archived_at IS NOT NULL AS "archived!", created_at, updated_at,
+                  EXISTS (SELECT 1 FROM budget_items b
+                          WHERE b.tenant_id = $1 AND b.catalog_item_id = catalog_items.id)
+                    AS "in_use!"
            FROM catalog_items
            WHERE tenant_id = $1 AND (archived_at IS NOT NULL) = $2
              AND ($3::text IS NULL OR kind = $3)
@@ -124,7 +132,10 @@ pub async fn find(tx: &mut TenantTx, id: Uuid) -> Result<Option<CatalogItem>, Ap
     let found = sqlx::query_as!(
         Row,
         r#"SELECT id, kind, code, name, description, unit, unit_price, revision,
-                  archived_at IS NOT NULL AS "archived!", created_at, updated_at
+                  archived_at IS NOT NULL AS "archived!", created_at, updated_at,
+                  EXISTS (SELECT 1 FROM budget_items b
+                          WHERE b.tenant_id = $1 AND b.catalog_item_id = catalog_items.id)
+                    AS "in_use!"
            FROM catalog_items WHERE tenant_id = $1 AND id = $2"#,
         tenant_id,
         id,
@@ -148,6 +159,26 @@ pub async fn lock(tx: &mut TenantTx, id: Uuid) -> Result<Option<CatalogItem>, Ap
         Some(id) => find(tx, id).await,
         None => Ok(None),
     }
+}
+
+/// Quais destes não existem na empresa. Até o fim da transação, os outros não podem ser excluídos.
+pub async fn missing(tx: &mut TenantTx, ids: &[Uuid]) -> Result<Vec<Uuid>, AppError> {
+    let tenant_id = tx.tenant_id();
+    // Sempre na mesma ordem, para duas transações não prenderem os itens uma da outra.
+    let found = sqlx::query_scalar!(
+        "SELECT id FROM catalog_items WHERE tenant_id = $1 AND id = ANY ($2)
+         ORDER BY id
+         FOR KEY SHARE",
+        tenant_id,
+        ids,
+    )
+    .fetch_all(tx.conn())
+    .await?;
+    Ok(ids
+        .iter()
+        .copied()
+        .filter(|id| !found.contains(id))
+        .collect())
 }
 
 /// Item que já usa este código, arquivado ou não.

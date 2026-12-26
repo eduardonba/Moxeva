@@ -4,7 +4,9 @@
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::dto::{Contact, ContactInput, CustomerInput, CustomerKind, CustomerSummary};
+use super::dto::{
+    Contact, ContactInput, CustomerInput, CustomerKind, CustomerRef, CustomerSummary,
+};
 use crate::{
     modules::tenants::TenantTx,
     shared::{
@@ -18,12 +20,16 @@ use crate::{
 /// Índice que impede dois clientes da empresa com o mesmo documento.
 pub const DOCUMENT_INDEX: &str = "customers_document_idx";
 
+/// Chave que impede excluir um cliente com orçamento.
+pub const BUDGET_KEY: &str = "budgets_customer_fk";
+
 /// Cliente sem os contatos.
 pub struct CustomerRow {
     pub id: Uuid,
     pub data: CustomerInput,
     pub revision: i32,
     pub archived: bool,
+    pub in_use: bool,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
 }
@@ -133,7 +139,9 @@ pub async fn find(tx: &mut TenantTx, id: Uuid) -> Result<Option<CustomerRow>, Ap
     let tenant_id = tx.tenant_id();
     let found = sqlx::query!(
         r#"SELECT kind, name, document, email::text AS email, phone, address::text AS address,
-                  notes, revision, archived_at IS NOT NULL AS "archived!", created_at, updated_at
+                  notes, revision, archived_at IS NOT NULL AS "archived!", created_at, updated_at,
+                  EXISTS (SELECT 1 FROM budgets b
+                          WHERE b.tenant_id = $1 AND b.customer_id = $2) AS "in_use!"
            FROM customers WHERE tenant_id = $1 AND id = $2"#,
         tenant_id,
         id,
@@ -161,9 +169,26 @@ pub async fn find(tx: &mut TenantTx, id: Uuid) -> Result<Option<CustomerRow>, Ap
         },
         revision: row.revision,
         archived: row.archived,
+        in_use: row.in_use,
         created_at: row.created_at,
         updated_at: row.updated_at,
     }))
+}
+
+/// O que os outros módulos mostram do cliente. Até o fim da transação, ele não pode ser excluído.
+pub async fn reference(tx: &mut TenantTx, id: Uuid) -> Result<Option<CustomerRef>, AppError> {
+    let tenant_id = tx.tenant_id();
+    let found = sqlx::query_as!(
+        CustomerRef,
+        r#"SELECT id, name, archived_at IS NOT NULL AS "archived!"
+           FROM customers WHERE tenant_id = $1 AND id = $2
+           FOR KEY SHARE"#,
+        tenant_id,
+        id,
+    )
+    .fetch_optional(tx.conn())
+    .await?;
+    Ok(found)
 }
 
 /// Prende o cliente até o fim da transação e o lê já com o que outra pessoa acabou de gravar.

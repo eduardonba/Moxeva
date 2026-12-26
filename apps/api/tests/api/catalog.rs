@@ -2,9 +2,13 @@
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
-use crate::common::{
-    TestTenant,
-    app::{Reply, TestApp},
+use crate::{
+    budget_changes::copied,
+    budgets::{Desk, content},
+    common::{
+        TestTenant,
+        app::{Reply, TestApp},
+    },
 };
 
 fn item(name: &str) -> Value {
@@ -384,4 +388,57 @@ async fn limite_de_itens() {
         .unwrap();
     tx.commit().await.unwrap();
     assert_eq!(reply.problem(), (409, "catalog-limit"));
+}
+
+#[tokio::test]
+async fn item_em_orcamento_nao_se_exclui() {
+    let desk = Desk::new().await;
+    let used = desk.add("/catalog", item("Consulta")).await;
+    let typed = desk.add("/catalog", item("Consulta")).await;
+    for created in [&used, &typed] {
+        assert_eq!(created["in_use"], false);
+    }
+    let budget = desk.budget("Título").await;
+    let mut by_hand = copied(&used, "10.00");
+    by_hand["catalog_item_id"] = Value::Null;
+    let items = vec![copied(&used, "10.00"), by_hand];
+    let budget = desk
+        .save(&budget, with(content(&budget), "items", items))
+        .await;
+
+    let rest = |record: &Value| format!("/catalog{}", one(record));
+    for archived in [false, true] {
+        if archived {
+            desk.act(&budget, "archive").await;
+        }
+        let reply = desk.delete(&rest(&used)).await;
+        assert_eq!(reply.problem(), (409, "in-use"), "{archived}");
+    }
+    let archive = format!("{}/archive", rest(&used));
+    let reply = desk.call(Method::POST, &archive, None).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{:?}", reply.body);
+    assert_eq!(desk.get(&rest(&used)).await.body["in_use"], true);
+    let listed = desk.get("/catalog?archived=true").await;
+    assert_eq!(listed.body["items"][0]["in_use"], true);
+    // O mesmo nome, digitado à mão no orçamento, não é o item do catálogo.
+    assert_eq!(desk.get(&rest(&typed)).await.body["in_use"], false);
+    let reply = desk.delete(&rest(&typed)).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{:?}", reply.body);
+}
+
+#[tokio::test]
+async fn tirar_o_item_do_orcamento_libera() {
+    let desk = Desk::new().await;
+    let created = desk.add("/catalog", item("Consulta")).await;
+    let budget = desk.budget("Título").await;
+    let items = vec![copied(&created, "10.00")];
+    let budget = desk
+        .save(&budget, with(content(&budget), "items", items))
+        .await;
+    let empty = with(content(&budget), "items", Vec::<Value>::new());
+    desk.save(&budget, empty).await;
+    let rest = format!("/catalog{}", one(&created));
+    assert_eq!(desk.get(&rest).await.body["in_use"], false);
+    let reply = desk.delete(&rest).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{:?}", reply.body);
 }

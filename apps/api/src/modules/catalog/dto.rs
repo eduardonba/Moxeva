@@ -145,6 +145,8 @@ pub struct CatalogItem {
     /// Sobe a cada edição.
     pub revision: i32,
     pub archived: bool,
+    /// Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído.
+    pub in_use: bool,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
     #[serde(with = "time::serde::rfc3339")]

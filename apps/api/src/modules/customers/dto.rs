@@ -160,6 +160,14 @@ pub struct CustomerSummary {
     pub archived: bool,
 }
 
+/// Cliente citado em outro lugar, como num orçamento.
+#[derive(Clone, Debug, Serialize, ToSchema)]
+pub struct CustomerRef {
+    pub id: Uuid,
+    pub name: String,
+    pub archived: bool,
+}
+
 /// Cliente completo.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct CustomerDetails {
@@ -169,6 +177,8 @@ pub struct CustomerDetails {
     /// Sobe a cada edição.
     pub revision: i32,
     pub archived: bool,
+    /// Está em algum orçamento, arquivado ou não. Só pode ser arquivado, e não excluído.
+    pub in_use: bool,
     /// Na ordem em que foram cadastrados.
     pub contacts: Vec<Contact>,
     #[serde(with = "time::serde::rfc3339")]

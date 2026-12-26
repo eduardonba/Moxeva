@@ -203,7 +203,7 @@ async fn restore_catalog_item(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Exclui o item. Não tem volta.
+/// Exclui o item. Não tem volta. O que já está num orçamento só pode ser arquivado.
 #[utoipa::path(
     delete,
     path = "/v1/t/{slug}/catalog/{id}",
@@ -217,7 +217,8 @@ async fn restore_catalog_item(
         (status = 204, description = "Excluído"),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
-        (status = 404, description = "Empresa ou item inexistente", body = Problem, content_type = "application/problem+json")
+        (status = 404, description = "Empresa ou item inexistente", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O item está em algum orçamento (`in-use`)", body = Problem, content_type = "application/problem+json")
     )
 )]
 async fn delete_catalog_item(
