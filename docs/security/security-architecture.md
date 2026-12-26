@@ -104,6 +104,17 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | Quem salva uma versão antiga é recusado, com a linha presa durante a comparação | `modules/customers/service.rs`, `modules/catalog/service.rs` | `customer_changes.rs`, `catalog.rs` |
 | Limites de quantidade e de tamanho de cada campo, também no banco | `shared/validation.rs`, migration | `customers.rs`, `records_schema.rs` |
 
+### Orçamentos (Etapa 5, bloco 2)
+| Controle | Onde | Verificação |
+|---|---|---|
+| Toda a equipe lê, inclusive o histórico; só muda quem tem `budgets.write` (Dono, Administrador e Vendas) | `modules/budgets/routes.rs` | `access.rs`, `budgets.rs`, `budgets.e2e.ts` |
+| Duas barreiras entre empresas, também para o cliente e o item do catálogo: consulta filtrada e RLS, com chaves compostas | `modules/budgets/repo.rs`, migration | `tenant_isolation.rs`, `budgets_schema.rs` |
+| Os totais vêm só da API, em decimais exatos; o que o navegador mostra nunca é gravado | `modules/budgets/calc.rs` | `budget_preview.rs`, `budget_changes.rs` |
+| O número não se repete nem volta, com pedidos simultâneos; número e autor não mudam, nem direto no banco | `budget_counters`, permissões por coluna | `budgets.rs`, `budgets_schema.rs` |
+| Quem salva uma versão antiga é recusado, e quem lê durante um salvamento nunca vê metade dele | `modules/budgets/service.rs`, `modules/tenants/context.rs` | `budget_changes.rs` |
+| A auditoria guarda os campos que mudaram e o total, sem o conteúdo | `modules/budgets/service.rs` | `budget_changes.rs`, `budget_history.rs` |
+| O que ficou por salvar fica só na aba, só volta para a mesma conta e some ao sair; sessão e senha nunca ficam ali | `lib/utils/tab-draft.ts` | `tab-draft.spec.ts`, `budgets.e2e.ts` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|

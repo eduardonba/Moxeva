@@ -95,7 +95,12 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] O que se busca, como um CPF, não vai para o log — `tests/logs.rs`
 - [x] Edição simultânea é percebida e não apaga a outra — `customer_changes.rs`, `catalog.rs`, `customers.e2e.ts`
 - [x] Limites por empresa: 10.000 clientes, 10 contatos em cada um e 5.000 itens — `customers.rs`, `customer_contacts.rs`, `catalog.rs`
-- [ ] Orçamentos e propostas: checklist geral completo
+- [x] Orçamentos: RLS nas três tabelas, e nem cliente nem item de outra empresa entram — `tenant_isolation.rs`, `budgets_schema.rs`, `budgets.rs`, `budget_changes.rs`
+- [x] Orçamentos: Leitura vê e não muda, em todas as rotas — `access.rs`, `budgets.rs`, `budgets.e2e.ts`
+- [x] Orçamentos: totais calculados só pela API, sem ponto flutuante — `budget_preview.rs`, `budget_changes.rs`
+- [x] Orçamentos: edição simultânea recusada e leitura sem mistura — `budget_changes.rs`, `budgets.e2e.ts`
+- [x] Orçamentos: cópia na aba presa à conta e apagada ao sair — `tab-draft.spec.ts`, `budgets.e2e.ts`
+- [ ] Propostas: checklist geral completo
 - [ ] Link público: token de 256 bits, hash, expiração, revogação, rate limit, `noindex`, resposta uniforme
 - [ ] PDF: autorização antes de gerar, Typst sem rede/arquivos, semáforo e timeout
 

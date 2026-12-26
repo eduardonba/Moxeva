@@ -355,14 +355,14 @@ Cada bloco tem API, telas, testes, documentação de segurança e revisão indep
 Editor, cálculo, numeração, duplicação e histórico. As regras que dependem de propostas entram no bloco 3.
 
 **Pronto quando**
-- [ ] Os exemplos da seção 7 e os casos de borda (meio centavo, desconto de 100%, 200 itens, total máximo) têm teste
-- [ ] A prévia e o valor gravado são sempre iguais
-- [ ] Mudar o catálogo não altera um orçamento existente
-- [ ] Dois orçamentos criados ao mesmo tempo recebem números diferentes
-- [ ] Um orçamento não aceita cliente nem item de outra empresa
-- [ ] O editor funciona só com o teclado e a 375 px
-- [ ] Recarregar a página, ou entrar de novo depois de a sessão vencer, devolve o que estava sendo digitado
-- [ ] Duplicar copia itens e descontos para um número novo
+- [x] Os exemplos da seção 7 e os casos de borda (meio centavo, desconto de 100%, 200 itens, total máximo) têm teste (testes unitários de `calc.rs`, `budget_preview.rs`)
+- [x] A prévia e o valor gravado são sempre iguais (`budget_changes.rs`)
+- [x] Mudar o catálogo não altera um orçamento existente (`budget_changes.rs`, `tests/accounts/budgets.e2e.ts`)
+- [x] Dois orçamentos criados ao mesmo tempo recebem números diferentes (`budgets.rs`)
+- [x] Um orçamento não aceita cliente nem item de outra empresa (`budgets.rs`, `budget_changes.rs`, `budgets_schema.rs`)
+- [x] O editor funciona só com o teclado e a 375 px (`tests/accounts/budgets.e2e.ts`)
+- [x] Recarregar a página, ou entrar de novo depois de a sessão vencer, devolve o que estava sendo digitado (`editor.svelte.spec.ts`, `tests/accounts/budgets.e2e.ts`)
+- [x] Duplicar copia itens e descontos para um número novo (`budget_changes.rs`, `tests/accounts/budgets.e2e.ts`)
 
 ### Bloco 3 — Propostas
 Propostas, link, página do cliente e os dados da empresa (4.6), sem a logo.

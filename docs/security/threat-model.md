@@ -64,6 +64,10 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | T | Usar o endereço para alcançar outra rota da API (`/t/..%2Fme`) | O site só aceita o formato que a API gera | **Impl.** (`params.spec.ts`) |
 | T | Ligar um contato ao cliente de outra empresa, por um erro da API | Chave composta por empresa e cliente: o banco recusa | **Impl.** (`records_schema.rs`) |
 | I | Descobrir clientes de outra empresa pelo aviso de documento repetido | A unicidade vale só dentro da empresa, e a consulta do repetido também | **Impl.** (`customers.rs`) |
+| T | Usar num orçamento o cliente ou o item do catálogo de outra empresa | A API procura só na própria empresa, e a chave composta faz o banco recusar | **Impl.** (`budgets.rs`, `budget_changes.rs`, `budgets_schema.rs`) |
+| T | Mandar um total falso, ou aproveitar o arredondamento | A API recalcula tudo a partir das quantidades e dos preços, e o banco confere a última conta | **Impl.** (`budget_changes.rs`, `budgets_schema.rs`) |
+| D | Orçamento gigante, ou números que estouram a conta | 200 itens, 20.000 orçamentos por empresa, limite em cada número e no total | **Impl.** (`budget_preview.rs`, `budgets.rs`) |
+| I | Ler, na mesma aba, o que outra pessoa deixou por salvar | A cópia leva a conta de quem digitou, e sair da conta a apaga | **Impl.** (`tab-draft.spec.ts`, `budgets.e2e.ts`) |
 | E | Tabela nova esquecida sem RLS | Teste que falha se uma tabela não tiver RLS e FORCE nem estiver na lista de exceções | **Impl.** (`identity_schema.rs`) |
 
 ### 3.3 Permissões
