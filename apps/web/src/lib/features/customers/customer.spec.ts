@@ -22,6 +22,7 @@ const customer: Customer = {
 	revision: 3,
 	archived: false,
 	contacts: [],
+	in_use: false,
 	created_at: '2026-12-24T12:00:00Z',
 	updated_at: '2026-12-24T12:00:00Z'
 };

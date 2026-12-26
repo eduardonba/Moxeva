@@ -77,6 +77,22 @@ describe('ListFilters', () => {
 		await expect.element(kind()).toHaveValue('');
 	});
 
+	it('sem tipos, não mostra o campo; filtrada por cliente, a busca continua dentro dele', async () => {
+		const customer = '01a29fd5-236a-75ed-9575-d0b687496ed2';
+		const { container } = await render(ListFilters, {
+			...props,
+			kinds: undefined,
+			query: { q: 'reforma', kind: undefined, archived: false, customer }
+		});
+		await expect.element(search()).toBeVisible();
+		expect(kind().query()).toBeNull();
+		expect(Object.fromEntries(new FormData(container.querySelector('form')!))).toEqual({
+			busca: 'reforma',
+			arquivados: '',
+			cliente: customer
+		});
+	});
+
 	it('cabe em 375 px', async () => {
 		await page.viewport(375, 800);
 		const { container } = await render(ListFilters, {

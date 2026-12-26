@@ -8,7 +8,7 @@
 	import { Field } from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
-	import type { ListFilter } from './list-query.js';
+	import { clearedHref, type ListFilter } from './list-query.js';
 
 	let {
 		address,
@@ -21,7 +21,8 @@
 		address: string;
 		label: string;
 		placeholder: string;
-		kinds: readonly { value: string; label: string }[];
+		/** Sem isto, a lista não tem tipos. */
+		kinds?: readonly { value: string; label: string }[];
 		/** O que está aplicado. */
 		query: ListFilter;
 	} = $props();
@@ -69,19 +70,21 @@
 			{/snippet}
 		</Field>
 	</div>
-	<div class="grow sm:w-36 sm:grow-0">
-		<Field label="Tipo">
-			{#snippet children(control)}
-				<NativeSelect
-					{...control}
-					name="tipo"
-					options={[{ value: '', label: 'Todos' }, ...kinds]}
-					onchange={apply}
-					bind:value={kind}
-				/>
-			{/snippet}
-		</Field>
-	</div>
+	{#if kinds}
+		<div class="grow sm:w-36 sm:grow-0">
+			<Field label="Tipo">
+				{#snippet children(control)}
+					<NativeSelect
+						{...control}
+						name="tipo"
+						options={[{ value: '', label: 'Todos' }, ...kinds]}
+						onchange={apply}
+						bind:value={kind}
+					/>
+				{/snippet}
+			</Field>
+		</div>
+	{/if}
 	<div class="grow sm:w-36 sm:grow-0">
 		<Field label="Situação">
 			{#snippet children(control)}
@@ -98,9 +101,16 @@
 			{/snippet}
 		</Field>
 	</div>
+	{#if query.customer}<input type="hidden" name="cliente" value={query.customer} />{/if}
 	<Button type="submit">Buscar</Button>
 	{#if filtered}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a href={address} class={buttonVariants({ variant: 'ghost' })} onclick={clear}>Limpar</a>
+		<a
+			href={clearedHref(address, query)}
+			class={buttonVariants({ variant: 'ghost' })}
+			onclick={clear}
+		>
+			Limpar
+		</a>
 	{/if}
 </form>

@@ -14,14 +14,20 @@ import type { Actions, PageServerLoad } from './$types';
 const NEW_CONTACT = 'novo-contato';
 
 export const load: PageServerLoad = async (event) => {
-	const [{ tenant }, result] = await Promise.all([
+	const api = apiFor(event);
+	const { slug, id } = event.params;
+	const [{ tenant }, result, budgets] = await Promise.all([
 		event.parent(),
-		apiFor(event).GET('/v1/t/{slug}/customers/{id}', { params: { path: event.params } })
+		api.GET('/v1/t/{slug}/customers/{id}', { params: { path: { slug, id } } }),
+		api.GET('/v1/t/{slug}/budgets', { params: { path: { slug }, query: { customer: id } } })
 	]);
 	if (!result.data) failLoad(event, result);
+	if (!budgets.data) failLoad(event, budgets);
 	const editable = tenant.permissions.includes('customers.write') ? result.data.contacts : [];
 	return {
 		customer: result.data,
+		/** Os mais novos, sem os arquivados. */
+		budgets: budgets.data,
 		contactForms: await Promise.all(
 			editable.map((contact) =>
 				superValidate<ContactData, FormMessage>(toContactForm(contact), zod4(contactSchema), {

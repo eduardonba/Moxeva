@@ -9,7 +9,7 @@
 	import { EmptyState } from '#lib/components/ui/empty-state/index.js';
 	import type { IconComponent } from '#lib/components/ui/icon/index.js';
 	import { Pagination } from '#lib/components/ui/pagination/index.js';
-	import { listHref, type ListFilter } from './list-query.js';
+	import { clearedHref, listHref, type ListFilter } from './list-query.js';
 
 	let {
 		records,
@@ -66,5 +66,5 @@
 {/if}
 
 {#snippet clear()}
-	<Button href={address}>Limpar a busca</Button>
+	<Button href={clearedHref(address, query)}>Limpar a busca</Button>
 {/snippet}

@@ -44,3 +44,29 @@ export function formatDecimal(amount: string): string {
 	}
 	return decimalFormatter.format(amount as `${number}`);
 }
+
+const TIME_ZONE = 'America/Sao_Paulo';
+const dayMonthYear = new Intl.DateTimeFormat('pt-BR', {
+	day: '2-digit',
+	month: '2-digit',
+	year: 'numeric',
+	timeZone: TIME_ZONE
+});
+const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
+	day: '2-digit',
+	month: '2-digit',
+	year: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+	timeZone: TIME_ZONE
+});
+
+/** Dia de um instante, em São Paulo. Ex.: "2026-12-26T01:30:00Z" → "25/12/2026". */
+export const formatDate = (instant: string): string => dayMonthYear.format(Date.parse(instant));
+
+/** Dia e hora de um instante, em São Paulo. */
+export const formatDateTime = (instant: string): string =>
+	dateTimeFormatter.format(Date.parse(instant));
+
+/** Dia sem horário, que não muda com o fuso. Ex.: "2027-01-31" → "31/01/2027". */
+export const formatDay = (day: string): string => day.split('-').reverse().join('/');

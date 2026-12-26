@@ -36,7 +36,7 @@
 </svelte:head>
 
 {#snippet actions()}
-	<ArchiveActions archived={item.archived} {...deletion} {onresult} />
+	<ArchiveActions archived={item.archived} inUse={item.in_use} {...deletion} {onresult} />
 {/snippet}
 
 <Breadcrumbs

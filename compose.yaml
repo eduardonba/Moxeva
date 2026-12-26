@@ -99,6 +99,8 @@ services:
       # Obrigatório com https. Sem proxy fica vazio, porque o visitante poderia inventar o valor.
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-1}
+      # O padrão, 512 KB, recusaria um orçamento de 200 itens. A API tem o próprio limite.
+      BODY_SIZE_LIMIT: 1M
     ports:
       - "127.0.0.1:3000:3000"
     tmpfs: [/tmp]

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { tabDraft } from '#lib/utils/tab-draft.js';
 import UserMenu from './UserMenu.svelte';
 
 const renderMenu = () => render(UserMenu, { name: 'Ana', email: 'ana@exemplo.com' });
@@ -32,5 +33,19 @@ describe('UserMenu', () => {
 		await open();
 		await page.getByRole('menuitem', { name: 'Sair' }).click();
 		expect(submitted).toHaveBeenCalledOnce();
+	});
+
+	it('sair apaga antes o que foi digitado nesta aba', async () => {
+		const draft = tabDraft('orcamento:1', 'ana@exemplo.com');
+		draft.write('Reforma');
+		const { container } = await renderMenu();
+		let kept: unknown = 'não enviou';
+		container.querySelector('form')!.addEventListener('submit', (event) => {
+			event.preventDefault();
+			kept = draft.read();
+		});
+		await open();
+		await page.getByRole('menuitem', { name: 'Sair' }).click();
+		expect(kept).toBeUndefined();
 	});
 });

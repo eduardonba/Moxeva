@@ -6,6 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
+	import BudgetTable from '#lib/features/budgets/BudgetTable.svelte';
 	import ContactLinks from '#lib/features/customers/ContactLinks.svelte';
 	import ContactList from '#lib/features/customers/ContactList.svelte';
 	import { addressLines, DOCUMENT_LABEL, KIND_LABEL } from '#lib/features/customers/customer.js';
@@ -21,6 +22,14 @@
 	const customer = $derived(data.customer);
 	const slug = $derived(data.tenant.slug);
 	const canWrite = $derived(data.tenant.permissions.includes('customers.write'));
+	const canBudget = $derived(
+		data.tenant.permissions.includes('budgets.write') && !customer.archived
+	);
+	const budgetsHref = $derived(
+		`${resolve('/(app)/t/[slug=slug]/orcamentos', { slug })}?cliente=${customer.id}`
+	);
+	const budgetHref = (id: string) =>
+		resolve('/(app)/t/[slug=slug]/orcamentos/[id=uuid]', { slug, id });
 	const lines = $derived(customer.address ? addressLines(customer.address) : []);
 	const answer = $derived(result && 'notice' in result ? result : undefined);
 
@@ -48,7 +57,7 @@
 	>
 		Editar
 	</Button>
-	<ArchiveActions archived={customer.archived} {...deletion} {onresult} />
+	<ArchiveActions archived={customer.archived} inUse={customer.in_use} {...deletion} {onresult} />
 {/snippet}
 
 <Breadcrumbs
@@ -88,6 +97,35 @@
 		{/if}
 	</dl>
 </div>
+
+<section aria-labelledby="orcamentos" class="flex flex-col gap-4">
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<h2 id="orcamentos" class="font-semibold">Orçamentos</h2>
+		{#if canBudget}
+			<Button
+				href="{resolve('/(app)/t/[slug=slug]/orcamentos/novo', { slug })}?cliente={customer.id}"
+			>
+				Novo orçamento
+			</Button>
+		{/if}
+	</div>
+	{#if data.budgets.total > 0}
+		<BudgetTable budgets={data.budgets.items} href={budgetHref} showCustomer={false} />
+	{:else}
+		<p class="text-sm text-fg-muted">Nenhum orçamento ativo.</p>
+	{/if}
+	<p class="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+		{#if data.budgets.total > data.budgets.page_size}
+			<span class="text-fg-muted">
+				Os {data.budgets.page_size} mais novos de {data.budgets.total.toLocaleString('pt-BR')}.
+			</span>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+			<a href={budgetsHref} class="underline underline-offset-2">Ver todos</a>
+		{/if}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+		<a href="{budgetsHref}&arquivados=1" class="underline underline-offset-2">Arquivados</a>
+	</p>
+</section>
 
 <section aria-labelledby="contatos" class="flex max-w-3xl flex-col gap-4">
 	<h2 id="contatos" tabindex="-1" bind:this={contacts} class="font-semibold">Contatos</h2>

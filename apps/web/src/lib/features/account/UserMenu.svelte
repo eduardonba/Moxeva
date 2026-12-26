@@ -6,13 +6,21 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Icon } from '#lib/components/ui/icon/index.js';
+	import { clearTabDrafts } from '#lib/utils/tab-draft.js';
 
 	let { name, email }: { name: string; email: string } = $props();
 
 	let signOutForm: HTMLFormElement;
 </script>
 
-<form method="POST" action={resolve('/sair')} bind:this={signOutForm} class="contents">
+<!-- O que ficou por salvar nesta aba não pode ficar para quem entrar depois. -->
+<form
+	method="POST"
+	action={resolve('/sair')}
+	bind:this={signOutForm}
+	onsubmit={clearTabDrafts}
+	class="contents"
+>
 	<!-- Sem JavaScript o menu não abre; sair precisa funcionar mesmo assim. -->
 	<noscript><Button type="submit" variant="ghost">Sair</Button></noscript>
 </form>

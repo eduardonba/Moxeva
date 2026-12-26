@@ -12,6 +12,7 @@
 	let { data }: PageProps = $props();
 
 	const slug = $derived(data.tenant.slug);
+	const canBudget = $derived(data.tenant.permissions.includes('budgets.write'));
 	const canAddCustomer = $derived(data.tenant.permissions.includes('customers.write'));
 	const canInvite = $derived(data.tenant.permissions.includes('members.manage'));
 </script>
@@ -27,8 +28,13 @@
 
 {#snippet start()}
 	<div class="flex flex-wrap justify-center gap-3">
+		{#if canBudget}
+			<Button variant="primary" href={resolve('/(app)/t/[slug=slug]/orcamentos/novo', { slug })}>
+				Novo orçamento
+			</Button>
+		{/if}
 		{#if canAddCustomer}
-			<Button variant="primary" href={resolve('/(app)/t/[slug=slug]/clientes/novo', { slug })}>
+			<Button href={resolve('/(app)/t/[slug=slug]/clientes/novo', { slug })}>
 				Cadastrar cliente
 			</Button>
 		{/if}
@@ -42,6 +48,6 @@
 	icon={Buildings}
 	level={2}
 	title="Sua empresa está pronta"
-	description="Clientes e catálogo estão no menu. Orçamentos e propostas chegam em seguida."
-	action={canAddCustomer || canInvite ? start : undefined}
+	description="Clientes, catálogo e orçamentos estão no menu. As propostas chegam em seguida."
+	action={canBudget || canAddCustomer || canInvite ? start : undefined}
 />

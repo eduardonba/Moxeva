@@ -52,7 +52,10 @@ describe('readProblem', () => {
 		[409, 'invitation-other-email', 'Este convite é para outro e-mail.'],
 		[409, 'customer-limit', 'A empresa já tem 10.000 clientes, o máximo por enquanto.'],
 		[409, 'catalog-limit', 'O catálogo já tem 5.000 itens, o máximo por enquanto.'],
-		[409, 'contact-limit', 'Este cliente já tem 10 contatos, o máximo por enquanto.']
+		[409, 'contact-limit', 'Este cliente já tem 10 contatos, o máximo por enquanto.'],
+		[409, 'budget-limit', 'A empresa já tem 20.000 orçamentos, o máximo por enquanto.'],
+		[409, 'customer-archived', 'O cliente está arquivado. Desarquive-o antes de duplicar.'],
+		[409, 'in-use', 'Já está em um orçamento, então só pode ser arquivado.']
 	])('%i %s explica o motivo', (status, type, message) => {
 		expect(read(status, { type })).toEqual({ status, fields: {}, message });
 	});

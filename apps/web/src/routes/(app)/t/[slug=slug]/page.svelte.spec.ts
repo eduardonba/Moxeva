@@ -4,8 +4,9 @@ import { render } from 'vitest-browser-svelte';
 import { tenantData } from '../../../../test/page-data.js';
 import Page from './+page.svelte';
 
-const renderPage = (permissions: ('members.manage' | 'customers.write')[] = ['members.manage']) =>
-	render(Page, { data: tenantData(permissions), params: { slug: 'atelie-lume' } });
+const renderPage = (
+	permissions: ('members.manage' | 'customers.write' | 'budgets.write')[] = ['members.manage']
+) => render(Page, { data: tenantData(permissions), params: { slug: 'atelie-lume' } });
 
 const invite = () => page.getByRole('link', { name: 'Convidar pessoas' });
 const addCustomer = () => page.getByRole('link', { name: 'Cadastrar cliente' });
@@ -32,6 +33,14 @@ describe('início da empresa', () => {
 		expect(invite().query()).toBeNull();
 		await rerender({ data: tenantData([]) });
 		await expect.element(addCustomer()).not.toBeInTheDocument();
+	});
+
+	it('oferece começar um orçamento só a quem pode', async () => {
+		const { rerender } = await renderPage(['budgets.write']);
+		const add = page.getByRole('link', { name: 'Novo orçamento' });
+		await expect.element(add).toHaveAttribute('href', '/t/atelie-lume/orcamentos/novo');
+		await rerender({ data: tenantData([]) });
+		await expect.element(add).not.toBeInTheDocument();
 	});
 
 	it('oferece convidar pessoas só a quem pode', async () => {

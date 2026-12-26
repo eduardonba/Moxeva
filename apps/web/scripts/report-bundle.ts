@@ -41,6 +41,9 @@ const ROUTES: Record<string, string[]> = {
 	'/t/[slug]/catalogo': inTenant('catalogo'),
 	'/t/[slug]/catalogo/novo': inTenant('catalogo/novo'),
 	'/t/[slug]/catalogo/[id]': inTenant('catalogo/[id=uuid]'),
+	'/t/[slug]/orcamentos': inTenant('orcamentos'),
+	'/t/[slug]/orcamentos/novo': inTenant('orcamentos/novo'),
+	'/t/[slug]/orcamentos/[id]': inTenant('orcamentos/[id=uuid]'),
 	'/t/[slug]/membros': inTenant('membros'),
 	'/t/[slug]/configuracoes': inTenant('configuracoes'),
 	'/dev/ui': [ROOT, 'src/routes/dev/ui/+page.svelte']

@@ -11,6 +11,7 @@ const item: CatalogItem = {
 	unit_price: '1234.50',
 	revision: 3,
 	archived: false,
+	in_use: false,
 	created_at: '2026-12-24T12:00:00Z',
 	updated_at: '2026-12-24T12:00:00Z'
 };

@@ -18,6 +18,6 @@ export const ROLE_HINT: Record<Role, string> = {
 	owner: 'Pode tudo, inclusive convidar e remover outros Donos.',
 	admin: 'Muda os dados da empresa e cuida dos membros, menos dos Donos.',
 	sales:
-		'Cuida dos clientes e usa o catálogo, sem mudar os preços dele. Não vê a lista de membros.',
+		'Cuida dos clientes e dos orçamentos, e usa o catálogo, sem mudar os preços dele. Não vê a lista de membros.',
 	viewer: 'Só consulta, sem mudar nada. Não vê a lista de membros.'
 };

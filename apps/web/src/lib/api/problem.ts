@@ -1,0 +1,82 @@
+/** O que a pessoa lê em cada recusa da API. Vale no servidor do site e no navegador. */
+import { FORBIDDEN_MESSAGE, NOT_FOUND_MESSAGE, UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
+import type { components } from './schema.js';
+
+export type Problem = components['schemas']['Problem'];
+
+export interface FormProblem {
+	/** Status HTTP da resposta do formulário. */
+	status: number;
+	/** Mensagens por campo, já em português. */
+	fields: Record<string, string>;
+	/** Mensagem geral, quando o problema não é de um campo. */
+	message?: string;
+}
+
+function waitMessage(retryAfter: string | null): string {
+	const seconds = Number(retryAfter);
+	const minutes = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds / 60) : 1;
+	return `Tentativas demais. Tente de novo em ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`;
+}
+
+/** Uma resposta que não está aqui é defeito, e não uma recusa. */
+const KNOWN = new Map([
+	['invalid-credentials', { status: 401, message: 'E-mail ou senha incorretos.' }],
+	['forbidden', { status: 403, message: FORBIDDEN_MESSAGE }],
+	['not-found', { status: 404, message: NOT_FOUND_MESSAGE }],
+	[
+		'tenant-limit',
+		{ status: 409, message: 'Você já é Dono de 5 empresas, o máximo por enquanto.' }
+	],
+	// Só acontece com quem sai: para mudar ou remover um Dono é preciso ser outro.
+	[
+		'last-owner',
+		{ status: 409, message: 'Você é o único Dono. Torne outra pessoa Dono antes de sair.' }
+	],
+	[
+		'invitation-limit',
+		{
+			status: 409,
+			message: 'Já há 50 convites em aberto. Cancele algum antes de enviar outro.'
+		}
+	],
+	['invitation-other-email', { status: 409, message: 'Este convite é para outro e-mail.' }],
+	[
+		'customer-limit',
+		{ status: 409, message: 'A empresa já tem 10.000 clientes, o máximo por enquanto.' }
+	],
+	[
+		'catalog-limit',
+		{ status: 409, message: 'O catálogo já tem 5.000 itens, o máximo por enquanto.' }
+	],
+	[
+		'contact-limit',
+		{ status: 409, message: 'Este cliente já tem 10 contatos, o máximo por enquanto.' }
+	],
+	[
+		'budget-limit',
+		{ status: 409, message: 'A empresa já tem 20.000 orçamentos, o máximo por enquanto.' }
+	],
+	[
+		'customer-archived',
+		{ status: 409, message: 'O cliente está arquivado. Desarquive-o antes de duplicar.' }
+	],
+	['in-use', { status: 409, message: 'Já está em um orçamento, então só pode ser arquivado.' }]
+]);
+
+export function describeProblem(response: Response, problem: Problem | undefined): FormProblem {
+	const { status } = response;
+	const ofField = status === 422 || (status === 409 && problem?.type === 'duplicate');
+	if (ofField && problem?.errors?.length) {
+		return {
+			status,
+			fields: Object.fromEntries(problem.errors.map(({ field, message }) => [field, message]))
+		};
+	}
+	if (response.status === 429) {
+		return { status: 429, fields: {}, message: waitMessage(response.headers.get('retry-after')) };
+	}
+	const known = KNOWN.get(problem?.type ?? '');
+	if (known && known.status === response.status) return { fields: {}, ...known };
+	return { status: 503, fields: {}, message: UNAVAILABLE_MESSAGE };
+}

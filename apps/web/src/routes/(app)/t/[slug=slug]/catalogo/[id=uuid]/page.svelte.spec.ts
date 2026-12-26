@@ -20,6 +20,7 @@ const item: CatalogItem = {
 	unit_price: '1234.50',
 	revision: 1,
 	archived: false,
+	in_use: false,
 	created_at: '2026-12-24T12:00:00Z',
 	updated_at: '2026-12-24T12:00:00Z'
 };
@@ -53,6 +54,15 @@ describe('/t/[slug]/catalogo/[id]', () => {
 		for (const name of ['Salvar', 'Arquivar', 'Excluir']) {
 			await expect.element(button(name)).toBeVisible();
 		}
+	});
+
+	it('em um orçamento, explica por que não dá para excluir', async () => {
+		await show(true, { in_use: true });
+		await expect
+			.element(page.getByText('Já está em um orçamento, então só pode ser arquivado.'))
+			.toBeVisible();
+		await expect.element(button('Arquivar')).toBeVisible();
+		expect(button('Excluir').query()).toBeNull();
 	});
 
 	it('quem só lê vê os dados, sem nenhuma ação', async () => {

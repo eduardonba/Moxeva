@@ -31,6 +31,32 @@ describe('readListQuery', () => {
 	});
 });
 
+describe('lista sem tipos, com filtro por cliente', () => {
+	const customer = '01a29fd5-236a-75ed-9575-d0b687496ed2';
+	const readBudgets = (search: string) =>
+		readListQuery(new URL(`https://app.exemplo/t/lume/orcamentos${search}`));
+
+	it('lê o cliente e ignora o tipo', () => {
+		expect(readBudgets(`?cliente=${customer}&tipo=person`)).toEqual({
+			q: '',
+			kind: undefined,
+			customer,
+			archived: false,
+			page: 1
+		});
+	});
+
+	it('um cliente malformado é ignorado', () => {
+		expect(readBudgets('?cliente=../x').customer).toBeUndefined();
+	});
+
+	it('o filtro continua ao mudar de página', () => {
+		expect(listHref('/orcamentos', readBudgets(`?cliente=${customer}`), 2)).toBe(
+			`/orcamentos?cliente=${customer}&pagina=2`
+		);
+	});
+});
+
 describe('listHref', () => {
 	it('leva só o que foi escolhido', () => {
 		const none = { q: '', kind: undefined, archived: false };

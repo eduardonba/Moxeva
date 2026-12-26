@@ -7,12 +7,15 @@
 
 	let {
 		archived,
+		inUse,
 		name,
 		warning,
 		confirmLabel,
 		onresult
 	}: {
 		archived: boolean;
+		/** Está em algum orçamento, e por isso não pode ser excluído. */
+		inUse: boolean;
 		name: string;
 		/** O que se perde ao excluir. */
 		warning: string;
@@ -27,11 +30,17 @@
 		<Button type="submit" loading={pending}>{archived ? 'Desarquivar' : 'Arquivar'}</Button>
 	{/snippet}
 </ActionForm>
-<ConfirmForm
-	action="?/excluir"
-	label="Excluir"
-	title="Excluir {name}?"
-	description={warning}
-	{confirmLabel}
-	{onresult}
-/>
+{#if inUse}
+	<p class="max-w-52 text-xs text-fg-muted">
+		Já está em um orçamento, então só pode ser arquivado.
+	</p>
+{:else}
+	<ConfirmForm
+		action="?/excluir"
+		label="Excluir"
+		title="Excluir {name}?"
+		description={warning}
+		{confirmLabel}
+		{onresult}
+	/>
+{/if}

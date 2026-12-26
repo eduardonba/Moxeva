@@ -10,9 +10,12 @@
 
 	let {
 		message,
+		subject = 'este cadastro',
 		href
 	}: {
 		message: FormMessage | undefined;
+		/** O que estava sendo editado. */
+		subject?: string;
 		/** Endereço já resolvido (resolve() de $app/paths) de um cadastro do mesmo tipo. */
 		href: (id: string) => string;
 	} = $props();
@@ -21,7 +24,7 @@
 {#if message?.kind === 'stale'}
 	{#key message}
 		<Alert.Root variant="danger" class="scroll-m-4" {@attach reveal}>
-			<Alert.Title>Alguém salvou este cadastro enquanto você editava</Alert.Title>
+			<Alert.Title>Alguém salvou {subject} enquanto você editava</Alert.Title>
 			<Alert.Description class="flex flex-col gap-2">
 				{#if message.changes.length}
 					<p>Isto é o que está salvo agora e é diferente do que está na tela:</p>

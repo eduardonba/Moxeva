@@ -9,12 +9,13 @@ const items = (permissions: Parameters<typeof tenantNav>[0]['permissions']) =>
 const HOME = ['Início', '/t/atelie-lume'];
 const CUSTOMERS = ['Clientes', '/t/atelie-lume/clientes'];
 const CATALOG = ['Catálogo', '/t/atelie-lume/catalogo'];
+const BUDGETS = ['Orçamentos', '/t/atelie-lume/orcamentos'];
 const MEMBERS = ['Membros', '/t/atelie-lume/membros'];
 const SETTINGS = ['Configurações', '/t/atelie-lume/configuracoes'];
 
 describe('tenantNav', () => {
 	it('mostra só o que a função da pessoa abre', () => {
-		const all = [HOME, CUSTOMERS, CATALOG];
+		const all = [HOME, CUSTOMERS, CATALOG, BUDGETS];
 		expect(items(['tenant.update', 'members.read'])).toEqual([...all, MEMBERS, SETTINGS]);
 		expect(items(['members.read'])).toEqual([...all, MEMBERS]);
 		expect(items(['tenant.update'])).toEqual([...all, SETTINGS]);

@@ -16,24 +16,40 @@ const ROUTE = `/customers/${RECORD_ID}`;
 const contact = { id: CONTACT_ID, name: 'Zeca', role: 'Compras', email: null, phone: null };
 const customer = { id: RECORD_ID, name: 'Ótica Central', contacts: [contact] };
 const canWrite = { permissions: ['customers.write'] };
+const budgets = { items: [], page: 1, page_size: 25, total: 0 };
+const answer = (request: Request) =>
+	Response.json(new URL(request.url).pathname.endsWith('/budgets') ? budgets : customer);
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('abrir um cliente', () => {
 	it('quem pode mudar recebe um formulário por contato, com o identificador dele', async () => {
-		const { event, sent } = serverEvent(PAGE, () => Response.json(customer), canWrite);
+		const { event, sent } = serverEvent(PAGE, answer, canWrite);
 		expect(await load(event)).toMatchObject({
 			customer,
+			budgets,
 			contactForms: [
 				{ id: CONTACT_ID, data: { name: 'Zeca', role: 'Compras', email: '', phone: '' } }
 			],
 			newContact: { data: { name: '' } }
 		});
-		expect(await sent()).toEqual([['GET', ROUTE, null]]);
+		expect(await sent()).toEqual([
+			['GET', ROUTE, null],
+			['GET', `/budgets?customer=${RECORD_ID}`, null]
+		]);
+	});
+
+	it('excluir quem ganhou um orçamento no meio do caminho explica que só dá para arquivar', async () => {
+		const { event } = serverEvent(PAGE, () => problem(409, 'in-use'), { body: CONFIRMED });
+		const result = await actions.excluir(event);
+		if (!isActionFailure(result)) return expect.unreachable();
+		expect(result.data).toMatchObject({
+			notice: { text: 'Já está em um orçamento, então só pode ser arquivado.' }
+		});
 	});
 
 	it('quem só lê não recebe formulários', async () => {
-		const { event } = serverEvent(PAGE, () => Response.json(customer));
+		const { event } = serverEvent(PAGE, answer);
 		expect(await load(event)).toMatchObject({ customer, contactForms: [] });
 	});
 

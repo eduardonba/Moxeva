@@ -3,6 +3,7 @@ import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import type { BudgetSummary } from '#lib/features/budgets/budget.js';
 import type { Customer } from '#lib/features/customers/customer.js';
 import { contactSchema, type ContactData } from '#lib/schemas/customer.js';
 import { CONFIRMED } from '#lib/utils/action.js';
@@ -31,15 +32,34 @@ const customer: Customer = {
 	notes: 'Paga em dia.\nLigar à tarde.',
 	revision: 1,
 	archived: false,
+	in_use: false,
 	contacts: [],
 	created_at: '2026-12-24T12:00:00Z',
 	updated_at: '2026-12-24T12:00:00Z'
 };
 
-const show = (changes: Partial<Customer> = {}, canWrite = true, result: object | null = null) =>
+const budget: BudgetSummary = {
+	id: '01a29fd5-236a-75ed-9575-d0b687496ed5',
+	number: 12,
+	title: 'Reforma da loja',
+	customer: { id: ID, name: 'Ótica Central', archived: false },
+	total: '74.03',
+	valid_until: null,
+	archived: false,
+	created_at: '2026-12-24T12:00:00Z'
+};
+
+const show = (
+	changes: Partial<Customer> = {},
+	canWrite = true,
+	result: object | null = null,
+	budgets: BudgetSummary[] = [],
+	total = budgets.length
+) =>
 	render(Page, {
 		data: {
-			...tenantData(canWrite ? ['customers.write'] : []),
+			...tenantData(canWrite ? ['customers.write', 'budgets.write'] : []),
+			budgets: { items: budgets, page: 1, page_size: 25, total },
 			customer: { ...customer, ...changes },
 			contactForms: [],
 			newContact: defaults<ContactData, FormMessage>(zod4(contactSchema), { id: 'novo-contato' })
@@ -105,6 +125,40 @@ describe('/t/[slug]/clientes/[id]', () => {
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(container.querySelector('form, button, details')).toBeNull();
 		expect(page.getByRole('link', { name: 'Editar' }).query()).toBeNull();
+	});
+
+	it('mostra os orçamentos do cliente, com o caminho para todos e para os arquivados', async () => {
+		await show({}, true, null, [budget], 40);
+		const section = page.getByRole('region', { name: 'Orçamentos' });
+		await expect
+			.element(section.getByRole('link', { name: 'Reforma da loja' }))
+			.toHaveAttribute('href', `/t/atelie-lume/orcamentos/${budget.id}`);
+		await expect.element(section.getByText(/^R\$\s74,03$/).first()).toBeInTheDocument();
+		await expect.element(section.getByText('Os 25 mais novos de 40.')).toBeVisible();
+		await expect
+			.element(section.getByRole('link', { name: 'Ver todos' }))
+			.toHaveAttribute('href', `/t/atelie-lume/orcamentos?cliente=${ID}`);
+		await expect
+			.element(section.getByRole('link', { name: 'Arquivados' }))
+			.toHaveAttribute('href', `/t/atelie-lume/orcamentos?cliente=${ID}&arquivados=1`);
+		await expect
+			.element(section.getByRole('link', { name: 'Novo orçamento' }))
+			.toHaveAttribute('href', `/t/atelie-lume/orcamentos/novo?cliente=${ID}`);
+	});
+
+	it('cliente arquivado não recebe orçamento novo', async () => {
+		await show({ archived: true });
+		await expect.element(page.getByText('Nenhum orçamento ativo.')).toBeVisible();
+		expect(page.getByRole('link', { name: 'Novo orçamento' }).query()).toBeNull();
+	});
+
+	it('com orçamento, explica por que não dá para excluir', async () => {
+		await show({ in_use: true });
+		await expect
+			.element(page.getByText('Já está em um orçamento, então só pode ser arquivado.'))
+			.toBeVisible();
+		await expect.element(button('Arquivar')).toBeVisible();
+		expect(button('Excluir').query()).toBeNull();
 	});
 
 	it('uma recusa aparece na parte da página em que a pessoa mexeu', async () => {
