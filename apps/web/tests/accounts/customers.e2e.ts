@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+	addBudget,
 	addCustomer,
 	addItem,
 	createTenant,
@@ -186,6 +187,30 @@ test('um cliente não abre pelo endereço de outra empresa', async ({ page }) =>
 	}
 	await page.goto(`${other}/clientes`);
 	await expect(page.getByText('Nenhum cliente ainda')).toBeVisible();
+});
+
+test('cliente com orçamento só pode ser arquivado', async ({ page }) => {
+	const address = await owner(page);
+	const customer = await addCustomer(page, address, { Nome: 'Bruno' });
+	await expect(button(page, 'Excluir')).toBeVisible();
+	const budget = await addBudget(page, customer, 'Óculos');
+	await page.goto(customer);
+	await expect(button(page, 'Arquivar')).toBeVisible();
+	await expect(button(page, 'Excluir')).toHaveCount(0);
+	await expect(page.getByText('Já está em um orçamento')).toBeVisible();
+	await button(page, 'Arquivar').click();
+	await expect(button(page, 'Desarquivar')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Novo orçamento' })).toHaveCount(0);
+
+	// O orçamento continua valendo, e só não dá para começar outro.
+	await page.goto(budget);
+	await button(page, 'Duplicar').click();
+	await expect(page.getByRole('alert')).toContainText('O cliente está arquivado');
+	await button(page, 'Excluir').click();
+	await button(page, 'Excluir orçamento').click();
+	await expect(page.getByText('Orçamento excluído')).toBeVisible();
+	await page.goto(customer);
+	await expect(button(page, 'Excluir')).toBeVisible();
 });
 
 test('só com o teclado, sem perder o foco', async ({ page }) => {

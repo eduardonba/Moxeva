@@ -1,12 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
+	addBudget,
 	addCustomer,
 	addItem,
 	createTenant,
 	expect,
+	fillBudget,
 	invite,
 	joinWithNewAccount,
+	looseItem,
 	newEmail,
 	newPerson,
 	readLink,
@@ -256,4 +259,90 @@ test('catálogo', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Desarquivar' })).toBeVisible();
 	await page.goto(`${list}?arquivados=1`);
 	await check(page, 'catálogo, arquivados');
+});
+
+test('orçamentos: listas e começo', async ({ page }) => {
+	test.slow(); // São 28 análises do axe: 7 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const list = `${address}/orcamentos`;
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	await page.goto(list);
+	await check(page, 'orçamentos, vazia');
+
+	await page.goto(`${list}/novo`);
+	await button('Continuar').click();
+	await expect(page.locator('[aria-invalid="true"]').first()).toBeFocused();
+	await check(page, 'novo orçamento com erro');
+	const customerField = page.getByRole('combobox', { name: 'Cliente' });
+	await customerField.fill('W'.repeat(120));
+	await expect(page.getByRole('option', { name: /^Cadastrar/ })).toBeVisible();
+	await check(page, 'busca de cliente sem resultado');
+	await page.getByRole('option', { name: /^Cadastrar/ }).click();
+	await expect(button('Pessoa')).toBeFocused();
+	await check(page, 'pessoa ou empresa');
+
+	const customer = await addCustomer(page, address, { Nome: 'W'.repeat(120) });
+	await addBudget(page, customer, 'W'.repeat(120));
+	await expect(button('Salvar')).toBeVisible();
+	await check(page, 'orçamento sem itens');
+	await page.goto(list);
+	await check(page, 'orçamentos');
+	await page.goto(customer);
+	await check(page, 'cliente com orçamento');
+});
+
+test('orçamentos: editor', async ({ page }) => {
+	test.slow(); // São 28 análises do axe: 7 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	const customer = await addCustomer(page, address, { Nome: 'W'.repeat(120) });
+	await addItem(page, address, { Nome: 'W'.repeat(120), Preço: '999.999.999.999,99' });
+	const budget = await addBudget(page, customer, 'W'.repeat(120));
+	const long = { description: 'W'.repeat(500), unit: 'W'.repeat(12) };
+	await fillBudget(
+		page,
+		budget,
+		[
+			looseItem('W'.repeat(120), { ...long, unit_price: '499999999999.99' }),
+			looseItem('Lente', { discount: { kind: 'percent', value: '10.00' } })
+		],
+		{ notes: 'W'.repeat(300), valid_until: '2020-01-31' }
+	);
+	await page.goto(budget);
+	await expect(page.getByLabel('Nome do item 2')).toHaveValue('Lente');
+	await check(page, 'orçamento');
+	await page.getByRole('combobox', { name: 'Adicionar do catálogo' }).click();
+	await expect(page.getByRole('option', { name: /^WWW/ })).toBeVisible();
+	await check(page, 'busca no catálogo');
+	await page.keyboard.press('Escape');
+
+	await page.getByLabel('Nome do item 2').fill('');
+	await button('Salvar').click();
+	await expect(page.getByRole('alert')).toContainText('Confira o item 2');
+	await check(page, 'orçamento com erro');
+	await page.setViewportSize({ width: 1280, height: 800 }); // No celular o menu fica fechado.
+	await page.getByRole('link', { name: 'Clientes', exact: true }).first().click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await check(page, 'sair sem salvar');
+	await button('Continuar editando').click();
+
+	// Alguém salva em outra aba.
+	const other = await page.context().newPage();
+	await other.goto(address);
+	await fillBudget(other, budget, [looseItem('Z'.repeat(120))], { notes: 'Z'.repeat(300) });
+	await other.close();
+	await page.getByLabel('Nome do item 2').fill('Lente fina');
+	await button('Salvar').click();
+	await expect(page.getByRole('alert')).toContainText('Alguém salvou este orçamento');
+	await check(page, 'orçamento que outra pessoa salvou');
+	page.on('dialog', (dialog) => void dialog.accept());
+	await page.goto(budget);
+	await expect(page.getByText('Recuperamos o que você não tinha salvado.')).toBeVisible();
+	await check(page, 'orçamento recuperado');
+	await button('Descartar').click();
+	await button('Excluir').click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await check(page, 'excluir orçamento');
 });

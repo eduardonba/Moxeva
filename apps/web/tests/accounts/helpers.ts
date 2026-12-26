@@ -144,6 +144,50 @@ export async function addItem(
 	await expect(page).toHaveURL(`${address}/catalogo?cadastrado=1`);
 }
 
+/** Começa um orçamento para um cliente que já existe e termina na página do orçamento. */
+export async function addBudget(page: Page, customer: string, title: string): Promise<string> {
+	const [address, id] = customer.split('/clientes/');
+	await page.goto(`${address}/orcamentos/novo?cliente=${id}`);
+	await page.getByLabel('Título').fill(title);
+	await page.getByRole('button', { name: 'Continuar' }).click();
+	await expect(page).toHaveURL(/\/orcamentos\/[0-9a-f-]{36}$/);
+	return new URL(page.url()).pathname;
+}
+
+/** Item avulso como a API o recebe. */
+export const looseItem = (name: string, changes: Record<string, unknown> = {}) => ({
+	catalog_item_id: null,
+	name,
+	description: null,
+	unit: 'un',
+	quantity: '1',
+	unit_price: '45.00',
+	discount: null,
+	...changes
+});
+
+/** Grava os itens pela API, com a sessão da página, para o cenário não depender do editor. */
+export async function fillBudget(
+	page: Page,
+	budget: string,
+	items: ReturnType<typeof looseItem>[],
+	changes: Record<string, unknown> = {}
+): Promise<void> {
+	const [address, id] = budget.split('/orcamentos/');
+	const url = `/api/v1${address}/budgets/${id}`;
+	const { customer, title, revision } = (await (await page.request.get(url)).json()) as {
+		customer: { id: string };
+		title: string;
+		revision: number;
+	};
+	const fields = { customer_id: customer.id, title, notes: null, valid_until: null };
+	const response = await page.request.put(url, {
+		headers: { origin: new URL(page.url()).origin },
+		data: { revision, budget: { ...fields, discount: null, items, ...changes } }
+	});
+	expect(response.status(), await response.text()).toBe(200);
+}
+
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
 	await page.getByLabel('E-mail').fill(email);
 	await page.getByLabel('Senha', { exact: true }).fill(password);

@@ -63,7 +63,7 @@ test('convidar quem não tem conta', async ({ page, browser }) => {
 	await joinWithNewAccount(guest);
 	await expect(guest).toHaveURL(address);
 	await expect(guest.getByText('Ateliê Lume · Vendas')).toBeVisible();
-	await expect(menu(guest)).toHaveText(['Início', 'Clientes', 'Catálogo']);
+	await expect(menu(guest)).toHaveText(['Início', 'Clientes', 'Catálogo', 'Orçamentos']);
 	await expect(guest.getByRole('link', { name: 'Convidar pessoas' })).toHaveCount(0);
 
 	await page.reload();
@@ -168,7 +168,7 @@ test('removido com a página aberta', async ({ page, browser }) => {
 test('função mudada com a página aberta', async ({ page, browser }) => {
 	const guest = await newPerson(browser);
 	const { address, email } = await team(page, guest, 'Leitura');
-	await expect(menu(guest)).toHaveText(['Início', 'Clientes', 'Catálogo']);
+	await expect(menu(guest)).toHaveText(['Início', 'Clientes', 'Catálogo', 'Orçamentos']);
 	await changeRole(page, email, 'Administrador');
 	await expect(row(page, email)).toContainText('Administrador');
 
@@ -177,6 +177,7 @@ test('função mudada com a página aberta', async ({ page, browser }) => {
 		'Início',
 		'Clientes',
 		'Catálogo',
+		'Orçamentos',
 		'Membros',
 		'Configurações'
 	]);
