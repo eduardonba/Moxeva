@@ -101,6 +101,11 @@
 		ask(text);
 	}
 
+	/** Enter antes de os resultados chegarem fecharia a lista e apagaria o que foi digitado. */
+	function hold(event: KeyboardEvent) {
+		if (event.key === 'Enter' && open && result === undefined) event.preventDefault();
+	}
+
 	async function choose(picked: string) {
 		if (!picked) return;
 		const typed = query;
@@ -139,6 +144,7 @@
 		autocomplete="off"
 		class={cn(fieldControlClass, 'h-9', className)}
 		oninput={type}
+		onkeydown={hold}
 		onclick={() => !open && setOpen(true)}
 		{...rest}
 	/>

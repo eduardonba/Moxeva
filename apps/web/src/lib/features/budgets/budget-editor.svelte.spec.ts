@@ -1,5 +1,5 @@
 import type { BeforeNavigate } from '$app/navigation';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { answerApi, refusalOf, type ApiRequest } from '../../../test/api.js';
@@ -156,6 +156,7 @@ describe('BudgetEditor', () => {
 		await expect.element(page.getByText('Complete o item 1 para atualizar o total.')).toBeVisible();
 		await userEvent.tab();
 		await expect.element(quantity).toHaveAccessibleDescription('Use vírgula: 1,5.');
+		await expect.element(quantity).toHaveAttribute('aria-invalid', 'true');
 	});
 
 	it('edição simultânea mostra o que está salvo de diferente', async () => {
@@ -209,6 +210,28 @@ describe('BudgetEditor', () => {
 			.element(field('Observações'))
 			.toHaveAccessibleDescription('Vão aparecer no PDF do orçamento.');
 	});
+
+	// Com a barra lateral e o resumo ao lado, sobram uns 400 px para os itens.
+	it.each([
+		[1024, 720],
+		[1280, 976],
+		[375, 343]
+	])(
+		'numa tela de %i px, preço e desconto do item mostram o que se digita',
+		async (width, area) => {
+			await page.viewport(width, 800);
+			document.body.style.width = `${area}px`;
+			onTestFinished(() => void document.body.removeAttribute('style'));
+			await show();
+			for (const name of ['Preço', 'Desconto']) {
+				const input = row(1).getByRole('textbox', { name }).element();
+				const { paddingLeft, paddingRight } = getComputedStyle(input);
+				const { width: outer } = input.getBoundingClientRect();
+				const room = outer - parseFloat(paddingLeft) - parseFloat(paddingRight);
+				expect(room, name).toBeGreaterThanOrEqual(75);
+			}
+		}
+	);
 
 	it('cabe em 375 px com os maiores textos e valores', async () => {
 		await page.viewport(375, 800);

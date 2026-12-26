@@ -14,6 +14,7 @@
 	import { completeSignupSchema } from '#lib/schemas/auth.js';
 	import { keepQuery } from '#lib/utils/action.js';
 	import { apiForm } from '#lib/utils/api-form.js';
+	import { clearTabDrafts } from '#lib/utils/tab-draft.js';
 	import type { PageProps } from './$types';
 
 	let { data, form: result }: PageProps = $props();
@@ -56,7 +57,13 @@
 				{/snippet}
 			</ActionForm>
 		{:else if data.account}
-			<form method="POST" action={resolve('/sair')} class="flex flex-col gap-4">
+			<!-- O que ficou por salvar nesta aba não pode ficar para quem entrar depois. -->
+			<form
+				method="POST"
+				action={resolve('/sair')}
+				onsubmit={clearTabDrafts}
+				class="flex flex-col gap-4"
+			>
 				<p class="text-sm break-words">
 					O convite é para <strong class="font-medium">{invitation.email}</strong>, e você entrou
 					como

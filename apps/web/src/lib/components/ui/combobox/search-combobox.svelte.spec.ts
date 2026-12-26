@@ -25,6 +25,15 @@ describe('SearchCombobox', () => {
 		await expect.element(page.getByRole('option')).not.toBeInTheDocument();
 	});
 
+	it('Enter antes de os resultados chegarem espera, sem apagar o que foi digitado', async () => {
+		const search = () => new Promise<SearchResult>(() => {});
+		await render(ComboboxHarness, { search });
+		await input().fill('tinta');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(input()).toHaveValue('tinta');
+		await expect.element(page.getByRole('status')).toHaveTextContent('Buscando…');
+	});
+
 	it('Esc fecha sem escolher', async () => {
 		const onselect = vi.fn();
 		await render(ComboboxHarness, { search: () => Promise.resolve(found(NAMES)), onselect });

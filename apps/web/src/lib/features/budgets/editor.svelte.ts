@@ -42,9 +42,12 @@ interface Refusal {
 }
 
 interface Draft {
+	/** A versão em que a edição se baseou. Uma mais nova quer dizer que outra pessoa salvou. */
 	revision: number;
 	customer: string;
 	data: BudgetData;
+	/** O último envio que ficou sem resposta: pode ter sido gravado. */
+	unanswered?: BudgetData;
 }
 
 const ITEM_FIELDS = [
@@ -78,19 +81,27 @@ const headingOf = (data: BudgetData): Heading => ({
 /** A cópia na aba pode ser de uma versão antiga do site, ou ter sido mexida. */
 function isDraft(value: unknown): value is Draft {
 	const draft = value as Partial<Draft> | undefined;
-	const data = draft?.data as Record<string, unknown> | undefined;
 	const allText = (object: Record<string, unknown>, fields: readonly string[]) =>
 		fields.every(
 			(field) =>
 				typeof object[field] === 'string' || (field === 'catalog_item_id' && object[field] === null)
 		);
+	const isData = (value: unknown) => {
+		const data = value as Record<string, unknown> | undefined;
+		return (
+			!!data &&
+			allText(data, HEADING_FIELDS) &&
+			Array.isArray(data.items) &&
+			data.items.every(
+				(item: Record<string, unknown> | null) => !!item && allText(item, ITEM_FIELDS)
+			)
+		);
+	};
 	return (
 		typeof draft?.revision === 'number' &&
 		typeof draft.customer === 'string' &&
-		!!data &&
-		allText(data, HEADING_FIELDS) &&
-		Array.isArray(data.items) &&
-		data.items.every((item: Record<string, unknown> | null) => !!item && allText(item, ITEM_FIELDS))
+		isData(draft.data) &&
+		(draft.unanswered === undefined || isData(draft.unanswered))
 	);
 }
 
@@ -105,6 +116,9 @@ export function createEditor(
 	/** O que está salvo, como nos campos. */
 	let base = $state.raw(toBudgetForm(saved));
 	let current = $state.raw(saved);
+	/** Só avança quando esta tela salva ou descarta, para o aviso de conflito voltar ao recarregar. */
+	let basis = saved.revision;
+	let unanswered: BudgetData | undefined;
 	let nextKey = 0;
 	const toRow = (item: BudgetItemData): Row => ({ ...item, key: nextKey++ });
 
@@ -153,7 +167,7 @@ export function createEditor(
 	let sums = $state.raw<Omit<Totals, 'lines'>>(saved);
 	/** Os números a que os totais na tela correspondem. */
 	let priced = $state('');
-	let previewFailed = $state(false);
+	let previewFailed = $state<'unavailable' | 'signed-out'>();
 
 	const numbersOf = (keys: number[], data: BudgetData) => {
 		const preview = previewBody(data);
@@ -168,9 +182,10 @@ export function createEditor(
 				? 'Complete o desconto para atualizar o total.'
 				: `Complete o item ${pricing.incomplete + 1} para atualizar o total.`;
 		}
-		return previewFailed && !fresh
-			? 'Não foi possível atualizar o total agora. Dá para salvar mesmo assim.'
-			: '';
+		if (fresh || !previewFailed) return error('total') ?? '';
+		return previewFailed === 'signed-out'
+			? 'Sua sessão terminou. Salve para entrar de novo: o que você digitou não se perde.'
+			: 'Não foi possível atualizar o total agora. Dá para salvar mesmo assim.';
 	});
 
 	function price(asked: string, keys: number[], totals: Totals) {
@@ -191,7 +206,7 @@ export function createEditor(
 			if (result.ok) price(asked.numbers, asked.keys, result.data);
 			else if (Object.keys(result.fields).length) {
 				previewRefusals = collect(result.fields, asked.keys).found;
-			} else previewFailed = true;
+			} else previewFailed = result.reason === 'signed-out' ? 'signed-out' : 'unavailable';
 		},
 		WAIT_MS
 	);
@@ -199,7 +214,7 @@ export function createEditor(
 	function askPreview() {
 		previews.cancel();
 		previewRefusals = [];
-		previewFailed = false;
+		previewFailed = undefined;
 		if (fresh || !('body' in pricing)) return;
 		previews.ask({ numbers, keys: keysOf(), body: pricing.body });
 	}
@@ -272,6 +287,8 @@ export function createEditor(
 	function accept(budget: BudgetDetails, keys: number[], sent: BudgetData) {
 		current = budget;
 		base = toBudgetForm(budget);
+		basis = budget.revision;
+		unanswered = undefined;
 		for (const field of HEADING_FIELDS) {
 			if (form[field] === sent[field]) Object.assign(form, { [field]: base[field] });
 		}
@@ -292,14 +309,26 @@ export function createEditor(
 		onsaved?.();
 	}
 
-	async function stale(keys: number[], sent: BudgetData) {
+	/** Devolve true se quem salvou foi esta tela, num envio que ficou sem resposta. */
+	async function stale(keys: number[], sent: BudgetData, before: BudgetData | undefined) {
 		const result = await callApi<BudgetDetails>(`${path}/${saved.id}`);
-		if (!result.ok) return fail(result, keys);
-		// A gravação anterior deu certo e só a resposta se perdeu.
-		if (sameBudget(sent, toBudgetForm(result.data))) return accept(result.data, keys, sent);
+		if (!result.ok) {
+			fail(result, keys);
+			return false;
+		}
+		const theirs = toBudgetForm(result.data);
+		if (sameBudget(sent, theirs)) {
+			accept(result.data, keys, sent);
+			return false;
+		}
 		current = result.data;
-		base = toBudgetForm(result.data);
+		base = theirs;
+		if (before && sameBudget(before, theirs)) {
+			basis = current.revision;
+			return true;
+		}
 		message = { kind: 'stale', changes: describeChanges(result.data, typed()) };
+		return false;
 	}
 
 	function fail(failure: ApiFailure, keys: number[]) {
@@ -310,20 +339,38 @@ export function createEditor(
 
 	async function save(): Promise<void> {
 		if (saving) return;
+		if (await send()) await send();
+	}
+
+	/** Devolve true se é preciso enviar de novo, agora sobre a versão que esta tela já tinha gravado. */
+	async function send(): Promise<boolean> {
 		const keys = keysOf();
 		const sent = typed();
 		const { data, errors } = checkBudget(sent);
-		if (!data) return refuse(errors, keys);
+		if (!data) {
+			refuse(errors, keys);
+			return false;
+		}
 		saving = true;
 		message = undefined;
+		const before = unanswered;
+		unanswered = sent;
+		keep();
 		const result = await callApi<BudgetDetails>(`${path}/${saved.id}`, {
 			method: 'PUT',
 			body: { revision: current.revision, budget: toBudgetBody(data) }
 		});
+		let again = false;
 		if (result.ok) accept(result.data, keys, sent);
-		else if (result.problem?.type === 'stale') await stale(keys, sent);
-		else fail(result, keys);
+		else {
+			// Recusado não foi gravado: volta a valer a dúvida que havia antes.
+			if (result.reason !== 'unavailable') unanswered = before;
+			if (result.problem?.type === 'stale') again = await stale(keys, sent, before);
+			else fail(result, keys);
+			keep();
+		}
 		saving = false;
+		return again;
 	}
 
 	// ---- Cópia na aba ----
@@ -340,7 +387,7 @@ export function createEditor(
 		clearTimeout(pending);
 		pending = undefined;
 		kept = { text, saved: current };
-		if (dirty) draft.write({ revision: current.revision, customer, data: typed() });
+		if (dirty) draft.write({ revision: basis, customer, data: typed(), unanswered });
 		else draft.clear();
 	}
 	/** Só grava o que falta: ao sair da conta, as cópias são apagadas e não podem voltar. */
@@ -358,7 +405,9 @@ export function createEditor(
 	if (isDraft(found) && !sameBudget(found.data, base)) {
 		show(found.data, found.customer);
 		recovered = true;
-		if (found.revision < saved.revision) {
+		unanswered = found.unanswered;
+		if (found.revision < saved.revision && !(unanswered && sameBudget(unanswered, base))) {
+			basis = found.revision;
 			message = { kind: 'stale', changes: describeChanges(saved, typed()) };
 		}
 	} else draft.clear();
@@ -458,6 +507,8 @@ export function createEditor(
 			refusals = [];
 			message = undefined;
 			recovered = false;
+			basis = current.revision;
+			unanswered = undefined;
 			keep();
 		},
 		destroy: () => {

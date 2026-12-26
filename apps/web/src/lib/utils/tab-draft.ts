@@ -5,6 +5,9 @@
  */
 const PREFIX = 'rascunho:';
 
+/** Entre sair da conta e a página fechar, uma gravação atrasada traria a cópia de volta. */
+let leaving = false;
+
 /** O navegador pode proibir ou estar cheio. A tela continua funcionando, só sem a cópia. */
 function attempt<T>(action: () => T): T | undefined {
 	try {
@@ -33,6 +36,7 @@ export function tabDraft<T>(key: string, owner: string): TabDraft<T> {
 			return undefined;
 		},
 		write(value) {
+			if (leaving) return;
 			attempt(() => sessionStorage.setItem(name, JSON.stringify({ owner, value })));
 		},
 		clear
@@ -46,5 +50,8 @@ export function clearTabDrafts(): void {
 			sessionStorage.key(index)
 		);
 		for (const name of names) if (name?.startsWith(PREFIX)) sessionStorage.removeItem(name);
+		// Quem desiste de sair, na pergunta do navegador, continua na página e volta a digitar.
+		window.addEventListener('input', () => (leaving = false), { once: true, capture: true });
+		leaving = true;
 	});
 }

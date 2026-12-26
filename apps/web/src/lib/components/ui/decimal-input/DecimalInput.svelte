@@ -24,6 +24,7 @@
 		onblur,
 		oninput,
 		'aria-describedby': describedBy,
+		'aria-invalid': invalid,
 		...rest
 	}: Omit<HTMLInputAttributes, 'value' | 'type'> & {
 		value?: string;
@@ -64,7 +65,7 @@
 			class={cn(fieldControlClass, 'h-9 text-right tabular-nums', suffix && 'pr-8', className)}
 			onblur={leave}
 			oninput={type}
-			aria-invalid={message ? 'true' : undefined}
+			aria-invalid={message ? 'true' : invalid}
 			aria-describedby={[describedBy, message && errorId].filter(Boolean).join(' ') || undefined}
 			{...rest}
 		/>

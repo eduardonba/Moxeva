@@ -5,6 +5,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { completeSignupSchema } from '#lib/schemas/auth.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
+import { tabDraft } from '#lib/utils/tab-draft.js';
 import Page from './+page.svelte';
 
 const TOKEN = 'b2'.repeat(32);
@@ -115,6 +116,16 @@ describe('/convite', () => {
 			expect(page.getByRole('button', { name: 'Aceitar convite' }).query()).toBeNull();
 		}
 	);
+
+	it('sair por aqui também apaga o que ficou por salvar nesta aba', async () => {
+		tabDraft('orcamento:1', 'caio@exemplo.com').write('x');
+		const { container } = await renderPage({
+			account: { email: 'caio@exemplo.com', invited: false }
+		});
+		container.addEventListener('submit', (event) => event.preventDefault());
+		await page.getByRole('button', { name: 'Sair e usar o e-mail convidado' }).click();
+		expect(sessionStorage).toHaveLength(0);
+	});
 
 	it.each([
 		['ao abrir', { invitation: null }],

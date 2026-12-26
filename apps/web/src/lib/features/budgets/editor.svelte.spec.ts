@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { tabDraft } from '#lib/utils/tab-draft.js';
+import { clearTabDrafts, tabDraft } from '#lib/utils/tab-draft.js';
 import { answerApi, refusalOf, type ApiRequest } from '../../../test/api.js';
 import { BUDGET_ID, budget, CATALOG_ID, item } from './budget.fixture.js';
 import type { BudgetDetails } from './budget.js';
@@ -145,12 +145,12 @@ describe('totais', () => {
 			return totals(items.map(({ quantity }) => (quantity === '2' ? '90.00' : '45.00')));
 		});
 		const editor = edit(three());
+		const seen = () => editor.rows.map((row) => [row.name, editor.lineTotal(row.key)]);
 		const { key } = editor.rows[0];
 		editor.rows[0].quantity = '2';
 		await expect.poll(() => requests.length).toBe(1);
 		editor.move(key, 1);
 		first.release(totals(['90.00', '45.00', '45.00']));
-		const seen = () => editor.rows.map((row) => [row.name, editor.lineTotal(row.key)]);
 		// Enquanto isso, só vale o total certo ou nenhum.
 		expect(seen()).not.toContainEqual(['B', '90.00']);
 		await expect.poll(() => editor.totals.fresh).toBe(true);
@@ -159,6 +159,38 @@ describe('totais', () => {
 			['A', '90.00'],
 			['C', '45.00']
 		]);
+	});
+
+	it('mover leva junto o total que já estava na tela', () => {
+		const items = ['10.00', '20.00', '30.00'].map((total) =>
+			item({ name: `De ${total}`, unit_price: total, total })
+		);
+		const editor = edit(budget({ items, subtotal: '60.00', total: '60.00' }));
+		editor.move(editor.rows[0].key, 1);
+		expect(editor.rows.map((row) => [row.name, editor.lineTotal(row.key)])).toEqual([
+			['De 20.00', '20.00'],
+			['De 10.00', '10.00'],
+			['De 30.00', '30.00']
+		]);
+	});
+
+	it('total acima do limite: diz por que não há total', async () => {
+		const message = 'O total passa do limite.';
+		answerApi(() =>
+			refusalOf(422, 'validation', [{ field: 'total', code: 'total_too_large', message }])
+		);
+		const editor = edit();
+		editor.rows[0].quantity = '2';
+		await expect.poll(() => editor.totals.note).toBe(message);
+	});
+
+	it('com a sessão vencida, a prévia não promete que dá para salvar', async () => {
+		answerApi(() => refusalOf(401, 'unauthenticated'));
+		const editor = edit();
+		editor.rows[0].quantity = '2';
+		await expect
+			.poll(() => editor.totals.note)
+			.toBe('Sua sessão terminou. Salve para entrar de novo: o que você digitou não se perde.');
 	});
 
 	it('desconto maior que o subtotal: o erro fica no desconto, e corrigir o tira', async () => {
@@ -357,6 +389,30 @@ describe('salvar', () => {
 		expect(editor.onsaved).toHaveBeenCalledOnce();
 	});
 
+	it('a resposta se perdeu e a pessoa continuou digitando: não acusa ninguém e salva tudo', async () => {
+		const puts: { revision: number; budget: { title: string } }[] = [];
+		let stored = budget();
+		answerApi(({ method, body }) => {
+			if (method === 'GET') return stored;
+			const put = body as (typeof puts)[number];
+			puts.push(put);
+			if (put.revision !== stored.revision) return refusalOf(409, 'stale');
+			stored = budget({ title: put.budget.title, revision: stored.revision + 1 });
+			if (puts.length === 1) throw new TypeError('sem internet');
+			return stored;
+		});
+		const editor = edit();
+		editor.form.title = 'Primeiro';
+		await editor.save();
+		expect(editor.message).toMatchObject({ kind: 'error' });
+		editor.form.title = 'Segundo';
+		await editor.save();
+		expect(editor.message).toBeUndefined();
+		expect(editor.dirty).toBe(false);
+		expect(stored).toMatchObject({ title: 'Segundo', revision: 5 });
+		expect(editor.onsaved).toHaveBeenCalledOnce();
+	});
+
 	it.each([
 		[() => refusalOf(401, 'unauthenticated'), { kind: 'signed-out' }],
 		[() => Promise.reject(new TypeError('sem internet')), { kind: 'error' }]
@@ -408,6 +464,45 @@ describe('cópia na aba', () => {
 		});
 	});
 
+	it('recarregar depois do aviso de conflito não apaga o aviso', async () => {
+		const theirs = budget({ title: 'Deles', revision: 7 });
+		answerApi(({ method }) => (method === 'GET' ? theirs : refusalOf(409, 'stale')));
+		const warning = { kind: 'stale', changes: [{ label: 'Título', value: 'Deles' }] };
+		const first = edit();
+		first.form.title = 'Meu';
+		await first.save();
+		expect(first.message).toEqual(warning);
+		first.destroy();
+
+		const second = edit(theirs);
+		expect(second.message).toEqual(warning);
+		second.form.title = 'Meu, corrigido';
+		second.destroy();
+
+		const third = edit(theirs);
+		expect(third.form.title).toBe('Meu, corrigido');
+		expect(third.message).toEqual(warning);
+		third.discard();
+		third.form.title = 'Outro começo';
+		third.destroy();
+		expect(edit(theirs).message).toBeUndefined();
+	});
+
+	it('gravou, a resposta se perdeu e a página recarregou: não acusa ninguém', async () => {
+		answerApi(() => Promise.reject(new TypeError('sem internet')));
+		const editor = edit();
+		editor.form.title = 'Primeiro';
+		await editor.save();
+		editor.form.title = 'Segundo';
+		editor.destroy();
+		const again = edit(budget({ title: 'Primeiro', revision: 4 }));
+		expect([again.form.title, again.recovered, again.message]).toEqual([
+			'Segundo',
+			true,
+			undefined
+		]);
+	});
+
 	it('com outra conta, nada volta, e a cópia some', async () => {
 		await typeAndLeave();
 		const editor = edit(budget(), 'bia@exemplo.com');
@@ -417,6 +512,20 @@ describe('cópia na aba', () => {
 	it('esconder a página guarda na hora', () => {
 		const editor = edit();
 		editor.form.title = 'Meu';
+		window.dispatchEvent(new PageTransitionEvent('pagehide'));
+		expect(stored()).toBe(1);
+	});
+
+	it('sair da conta logo depois de digitar não deixa cópia; desistir de sair volta a guardar', () => {
+		const editor = edit();
+		editor.form.title = 'Meu';
+		clearTabDrafts();
+		window.dispatchEvent(new PageTransitionEvent('pagehide'));
+		expect(stored()).toBe(0);
+
+		// A pergunta do navegador deixa ficar na página.
+		window.dispatchEvent(new InputEvent('input'));
+		editor.form.title = 'Meu de novo';
 		window.dispatchEvent(new PageTransitionEvent('pagehide'));
 		expect(stored()).toBe(1);
 	});

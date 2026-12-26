@@ -111,7 +111,7 @@ describe('StartForm', () => {
 		await show(undefined, false);
 		await picker().fill('Ana');
 		await expect
-			.element(page.getByRole('listbox').getByText('Nenhum cliente encontrado'))
+			.element(page.getByRole('listbox').getByText('Nenhum cliente ativo encontrado'))
 			.toBeVisible();
 		expect(page.getByRole('option').query()).toBeNull();
 	});

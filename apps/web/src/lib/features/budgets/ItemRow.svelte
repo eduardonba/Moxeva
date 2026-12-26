@@ -37,7 +37,8 @@
 	const focusName = (field: string) => `${row.key}.${field}`;
 </script>
 
-<li>
+<!-- As colunas seguem o espaço dos itens, e não o da tela: o resumo e o menu ficam ao lado. -->
+<li class="@container">
 	<div
 		role="group"
 		aria-label="Item {position}: {name}"
@@ -98,7 +99,9 @@
 				/>
 			{/snippet}
 		</Field>
-		<div class="grid grid-cols-2 items-start gap-3 sm:grid-cols-[6rem_5rem_1fr_1fr]">
+		<div
+			class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-3 @lg:grid-cols-[6rem_5rem_1fr_1fr]"
+		>
 			<Field label="Quantidade" required>
 				{#snippet children(control)}
 					<DecimalInput

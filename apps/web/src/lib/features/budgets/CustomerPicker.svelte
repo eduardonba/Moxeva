@@ -40,6 +40,6 @@
 	placeholder="Nome, documento, e-mail ou telefone"
 	{search}
 	onselect={({ value, label }: SearchOption) => onselect({ id: value, name: label })}
-	emptyText="Nenhum cliente encontrado"
+	emptyText="Nenhum cliente ativo encontrado"
 	{...rest}
 />
