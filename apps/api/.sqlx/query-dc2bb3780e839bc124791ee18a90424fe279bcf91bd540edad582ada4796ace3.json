@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\"\n           FROM proposals p\n           JOIN budgets b ON b.tenant_id = p.tenant_id AND b.id = p.budget_id\n           JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id\n           WHERE p.tenant_id = $1\n             AND ($2::text[] IS NULL\n                  OR proposal_state(p.status, p.valid_until, p.first_viewed_at) = ANY ($2))\n             AND ($3::text IS NULL OR b.number = $5::integer\n                  OR strpos(b.search_text, $3) > 0 OR strpos(c.search_text, $3) > 0\n                  OR strpos(c.search_text, $4::text) > 0)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "dc2bb3780e839bc124791ee18a90424fe279bcf91bd540edad582ada4796ace3"
+}

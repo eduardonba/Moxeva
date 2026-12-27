@@ -1,5 +1,10 @@
 /** O que a pessoa lê em cada recusa da API. Vale no servidor do site e no navegador. */
-import { FORBIDDEN_MESSAGE, NOT_FOUND_MESSAGE, UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
+import {
+	FORBIDDEN_MESSAGE,
+	IN_USE_MESSAGE,
+	NOT_FOUND_MESSAGE,
+	UNAVAILABLE_MESSAGE
+} from '#lib/config/messages.js';
 import type { components } from './schema.js';
 
 export type Problem = components['schemas']['Problem'];
@@ -18,6 +23,9 @@ function waitMessage(retryAfter: string | null): string {
 	const minutes = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds / 60) : 1;
 	return `Tentativas demais. Tente de novo em ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`;
 }
+
+export const ALREADY_APPROVED =
+	'Uma proposta deste orçamento já foi aprovada. Para mudar algo, duplique o orçamento.';
 
 /** Uma resposta que não está aqui é defeito, e não uma recusa. */
 const KNOWN = new Map([
@@ -61,7 +69,44 @@ const KNOWN = new Map([
 		'customer-archived',
 		{ status: 409, message: 'O cliente está arquivado. Desarquive-o antes de duplicar.' }
 	],
-	['in-use', { status: 409, message: 'Já está em um orçamento, então só pode ser arquivado.' }]
+	['in-use', { status: 409, message: IN_USE_MESSAGE }],
+	['draft-exists', { status: 409, message: 'Este orçamento já tem um rascunho de proposta.' }],
+	[
+		'already-approved',
+		{
+			status: 409,
+			message: ALREADY_APPROVED
+		}
+	],
+	[
+		'proposal-limit',
+		{
+			status: 409,
+			message: 'Este orçamento já tem 20 versões, o máximo por enquanto. Duplique-o para continuar.'
+		}
+	],
+	['not-draft', { status: 409, message: 'Esta proposta já foi enviada e não muda mais.' }],
+	['proposal-closed', { status: 409, message: 'Esta proposta não está mais em aberto.' }],
+	['budget-archived', { status: 409, message: 'O orçamento está arquivado. Desarquive-o antes.' }],
+	[
+		'proposal-sent',
+		{
+			status: 409,
+			message: 'Há uma proposta esperando resposta. Cancele-a antes de arquivar.'
+		}
+	],
+	[
+		'has-proposals',
+		{ status: 409, message: 'Este orçamento tem proposta, então só pode ser arquivado.' }
+	],
+	[
+		'link-key-changed',
+		{
+			status: 409,
+			message:
+				'Este link continua funcionando para o cliente, mas não dá mais para copiá-lo. Troque o link para ter um novo.'
+		}
+	]
 ]);
 
 export function describeProblem(response: Response, problem: Problem | undefined): FormProblem {

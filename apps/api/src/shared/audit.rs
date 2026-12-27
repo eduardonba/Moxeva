@@ -62,7 +62,7 @@ pub async fn record(
 }
 
 /// Com chave porque um hash simples de IPv4 se reverte testando todos os endereços.
-fn hash_ip(key: &Secret, ip: IpAddr) -> Result<[u8; 32], AppError> {
+pub(crate) fn hash_ip(key: &Secret, ip: IpAddr) -> Result<[u8; 32], AppError> {
     let mut mac = Hmac::<Sha256>::new_from_slice(key.expose().as_bytes())
         .map_err(|_| AppError::Internal("chave de auditoria inválida"))?;
     mac.update(ip.to_string().as_bytes());

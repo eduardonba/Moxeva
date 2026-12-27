@@ -38,6 +38,15 @@ describe('/t/[slug]/orcamentos', () => {
 		expect(page.getByRole('combobox', { name: 'Tipo' }).query()).toBeNull();
 	});
 
+	it('filtra pela situação da proposta, e pelos arquivados', async () => {
+		await show();
+		const state = page.getByRole('combobox', { name: 'Situação' });
+		const labels = [...state.element().querySelectorAll('option')].map((option) => option.label);
+		expect(labels).toHaveLength(10);
+		expect(labels.slice(0, 3)).toEqual(['Todas', 'Sem proposta', 'Aguardando resposta']);
+		await expect.element(page.getByRole('combobox', { name: 'Mostrar' })).toHaveValue('');
+	});
+
 	it('quem só lê não vê como criar', async () => {
 		await show({ canWrite: false });
 		await expect.element(page.getByText('Nenhum orçamento ainda')).toBeVisible();

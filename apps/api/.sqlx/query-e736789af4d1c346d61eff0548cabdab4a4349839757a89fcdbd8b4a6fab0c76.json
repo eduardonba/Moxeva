@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.number, b.title, b.valid_until, b.created_at, b.archived AS \"archived!\",\n                  s.state AS \"state?\",\n                  CASE WHEN s.state = 'approved' THEN s.total ELSE b.total END AS \"total!\",\n                  b.customer_id, b.customer_name, b.customer_archived AS \"customer_archived!\"\n           FROM (\n             SELECT b.id, b.tenant_id, b.number, b.title, b.total, b.valid_until, b.created_at,\n                    b.archived_at IS NOT NULL AS archived, c.id AS customer_id,\n                    c.name AS customer_name, c.archived_at IS NOT NULL AS customer_archived\n             FROM budgets b\n             JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id\n             LEFT JOIN (\n               SELECT DISTINCT ON (p.budget_id) p.budget_id,\n                      CASE WHEN p.status <> 'sent' THEN p.status\n                           WHEN p.valid_until < (SELECT app_today()) THEN 'expired'\n                           WHEN p.first_viewed_at IS NOT NULL THEN 'viewed'\n                           ELSE 'sent' END AS state\n               FROM proposals p\n               WHERE p.tenant_id = $1 AND $9::text[] IS NOT NULL\n               ORDER BY p.budget_id,\n                        CASE WHEN p.status = 'approved' THEN 0\n                             WHEN p.status = 'sent' AND p.valid_until >= (SELECT app_today()) THEN 1\n                             WHEN p.status = 'draft' THEN 2 ELSE 3 END,\n                        p.version DESC\n             ) f ON f.budget_id = b.id\n             WHERE b.tenant_id = $1 AND (b.archived_at IS NOT NULL) = $2\n               AND ($3::uuid IS NULL OR b.customer_id = $3)\n               AND ($9::text[] IS NULL OR coalesce(f.state, 'none') = ANY ($9))\n               AND ($4::text IS NULL OR b.number = $6::integer\n                    OR strpos(b.search_text, $4) > 0 OR strpos(c.search_text, $4) > 0\n                    OR strpos(c.search_text, $5::text) > 0)\n             ORDER BY (b.number = $6::integer) DESC NULLS LAST, b.number DESC\n             LIMIT $7 OFFSET $8\n           ) b\n           LEFT JOIN LATERAL (\n             SELECT v.state, v.total\n             FROM (SELECT p.version, p.total,\n                          proposal_state(p.status, p.valid_until, p.first_viewed_at) AS state\n                   FROM proposals p\n                   WHERE p.tenant_id = b.tenant_id AND p.budget_id = b.id) v\n             ORDER BY CASE v.state WHEN 'approved' THEN 0 WHEN 'sent' THEN 1 WHEN 'viewed' THEN 1\n                                   WHEN 'draft' THEN 2 ELSE 3 END, v.version DESC\n             LIMIT 1\n           ) s ON true\n           ORDER BY (b.number = $6::integer) DESC NULLS LAST, b.number DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "valid_until",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "valid_until"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "budgets",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "state?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "total!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "customer_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "customer_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "customer_archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Int8",
+        "Int8",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      null,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "e736789af4d1c346d61eff0548cabdab4a4349839757a89fcdbd8b4a6fab0c76"
+}

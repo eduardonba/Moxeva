@@ -27,7 +27,7 @@ fn tenant_routes() -> Vec<(Method, String, String)> {
         .filter_map(|(method, path, access)| Some((method, path, access?)))
         .filter(|(_, _, access)| !matches!(access.as_str(), "public" | "session"))
         .collect();
-    assert!(routes.len() >= 37, "{}", routes.len());
+    assert!(routes.len() >= 49, "{}", routes.len());
     routes
 }
 
@@ -38,13 +38,36 @@ fn concrete(path: &str, slug: &str) -> String {
         .replace("{slug}", slug)
 }
 
+/// Toda referência do contrato existe. Um tipo que só aparece numa consulta não entra sozinho.
+#[test]
+fn contrato_sem_referencia_solta() {
+    fn walk<'a>(value: &'a Value, found: &mut Vec<&'a str>) {
+        match value {
+            Value::Object(fields) => {
+                found.extend(fields.get("$ref").and_then(Value::as_str));
+                fields.values().for_each(|value| walk(value, found));
+            }
+            Value::Array(items) => items.iter().for_each(|value| walk(value, found)),
+            _ => {}
+        }
+    }
+    let spec = serde_json::to_value(api::openapi::spec()).unwrap();
+    let mut found = Vec::new();
+    walk(&spec, &mut found);
+    assert!(found.len() > 100);
+    for reference in found {
+        let pointer = reference.trim_start_matches('#');
+        assert!(spec.pointer(pointer).is_some(), "{reference}");
+    }
+}
+
 #[test]
 fn toda_rota_v1_declara_o_acesso() {
     let v1: Vec<_> = declared_routes()
         .into_iter()
         .filter(|(_, path, _)| path.starts_with("/v1/"))
         .collect();
-    assert!(v1.len() >= 55, "{}", v1.len());
+    assert!(v1.len() >= 70, "{}", v1.len());
     for (method, path, access) in v1 {
         let access = access.unwrap_or_default();
         let inside_tenant = access == "member" || MATRIX[0].1.contains(&access.as_str());

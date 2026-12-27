@@ -34,6 +34,7 @@ pub const ORIGIN: &str = "https://app.teste.example";
 pub const PASSWORD: &str = "uma frase bem longa";
 pub const COOKIE: &str = "__Host-sid";
 pub const AUDIT_IP_KEY: &str = "chave de auditoria dos testes";
+pub const SHARE_LINK_KEY: &str = "chave dos links nos testes, com 32";
 
 /// Alguém de uma empresa: a conta, o vínculo e uma sessão aberta.
 pub struct Person {
@@ -66,6 +67,7 @@ impl TestApp {
             settings: Arc::new(Settings {
                 app_origin: ORIGIN.into(),
                 audit_ip_key: Secret::new(AUDIT_IP_KEY),
+                share_link_key: Secret::new(SHARE_LINK_KEY),
             }),
         };
         change(&mut state);
@@ -96,6 +98,7 @@ impl TestApp {
             body,
             cookie: None,
             ip: "203.0.113.10".to_owned(),
+            origin: ORIGIN.to_owned(),
         }
     }
 
@@ -218,12 +221,19 @@ pub struct Call {
     body: Option<Value>,
     cookie: Option<String>,
     ip: String,
+    origin: String,
 }
 
 impl Call {
     /// Token da sessão que vai no cookie.
     pub fn session(mut self, token: &str) -> Self {
         self.cookie = Some(format!("{COOKIE}={token}"));
+        self
+    }
+
+    /// Como se o pedido saísse da página de outro site.
+    pub fn with_origin(mut self, origin: &str) -> Self {
+        origin.clone_into(&mut self.origin);
         self
     }
 
@@ -242,7 +252,7 @@ impl IntoFuture for Call {
             let mut request = Request::builder()
                 .method(self.method)
                 .uri(&self.path)
-                .header(header::ORIGIN, ORIGIN)
+                .header(header::ORIGIN, &self.origin)
                 .header(header::USER_AGENT, "Navegador de teste")
                 .header("x-forwarded-for", &self.ip);
             if let Some(cookie) = &self.cookie {

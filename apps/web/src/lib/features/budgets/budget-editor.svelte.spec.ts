@@ -31,9 +31,9 @@ const named = (...names: string[]) => names.map((name) => item({ name }));
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const field = (name: string) => page.getByRole('textbox', { name, exact: true });
 const row = (position: number) =>
-	page.getByRole('group', { name: new RegExp(`^Item ${position}:`) });
+	page.getByRole('group', { name: `Item ${position}:`, exact: false });
 const summary = () => page.getByRole('region', { name: 'Total e salvar' });
-const reais = (value: string) => new RegExp(`^R\\$\\s${value.replaceAll('.', '\\.')}$`);
+const reais = (value: string) => `R$ ${value}`;
 const isPreview = ({ url }: ApiRequest) => url.endsWith('/preview');
 
 beforeEach(() => sessionStorage.clear());
@@ -53,9 +53,9 @@ describe('BudgetEditor', () => {
 		await show(budget({ items: named('A', 'B', 'C') }));
 		await summary().getByRole('textbox', { name: 'Desconto geral' }).fill('7,5');
 		for (const value of ['80,03', '6,00', '74,03']) {
-			await expect.element(summary().getByText(reais(value))).toBeVisible();
+			await expect.element(summary().getByText(reais(value), { exact: true })).toBeVisible();
 		}
-		await expect.element(row(3).getByText(reais('0,13'))).toBeVisible();
+		await expect.element(row(3).getByText(reais('0,13'), { exact: true })).toBeVisible();
 	});
 
 	it('adiciona do catálogo e avulso, e o foco vai para o que falta preencher', async () => {
@@ -192,6 +192,15 @@ describe('BudgetEditor', () => {
 		await button('Descartar').click();
 		await expect.element(field('Título')).toHaveValue('Reforma da loja');
 		await expect.element(button('Descartar')).not.toBeInTheDocument();
+	});
+
+	it('depois do primeiro envio, o cliente vira texto e diz por quê', async () => {
+		await show(budget({ customer_locked: true }));
+		await expect.element(page.getByText('Ótica Central')).toBeVisible();
+		await expect
+			.element(page.getByText('O cliente não muda depois do primeiro envio.'))
+			.toBeVisible();
+		expect(page.getByRole('combobox', { name: 'Cliente' }).query()).toBeNull();
 	});
 
 	it('data passada avisa, sem impedir de salvar', async () => {

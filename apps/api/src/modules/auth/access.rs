@@ -31,6 +31,39 @@ impl FromRequestParts<AppState> for PublicRequest {
     }
 }
 
+/// Quem abre uma página pública que alguém da empresa também pode abrir. Um cookie que não vale é
+/// o mesmo que nenhum: o cliente pode ter um antigo, e não pode ser barrado por isso.
+pub struct Visitor {
+    pub context: RequestContext,
+    pub user_id: Option<Uuid>,
+}
+
+impl FromRequestParts<AppState> for Visitor {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let PublicRequest(context) = PublicRequest::from_request_parts(parts, state).await?;
+        let user_id = match session::token_from(&parts.headers) {
+            Some(token) => {
+                let token_hash = token.hash();
+                sqlx::query_scalar!(
+                    "SELECT user_id FROM user_sessions
+                     WHERE token_hash = $1
+                       AND idle_expires_at > now() AND absolute_expires_at > now()",
+                    token_hash.as_slice(),
+                )
+                .fetch_optional(&state.db)
+                .await?
+            }
+            None => None,
+        };
+        Ok(Self { context, user_id })
+    }
+}
+
 /// Rota que exige sessão válida, com limite de chamadas por pessoa.
 pub struct CurrentSession {
     pub session_id: Uuid,

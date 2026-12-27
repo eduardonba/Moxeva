@@ -45,6 +45,7 @@ const budget: BudgetSummary = {
 	customer: { id: ID, name: 'Ótica Central', archived: false },
 	total: '74.03',
 	valid_until: null,
+	state: 'none',
 	archived: false,
 	created_at: '2026-12-24T12:00:00Z'
 };
@@ -159,6 +160,13 @@ describe('/t/[slug]/clientes/[id]', () => {
 			.toBeVisible();
 		await expect.element(button('Arquivar')).toBeVisible();
 		expect(button('Excluir').query()).toBeNull();
+	});
+
+	it('os orçamentos trazem a situação', async () => {
+		await page.viewport(1280, 800);
+		await show({}, true, null, [{ ...budget, state: 'approved', total: '1500.00' }]);
+		await expect.element(page.getByRole('cell', { name: 'Aprovada' })).toBeVisible();
+		await expect.element(page.getByRole('cell', { name: /1\.500,00/ })).toBeVisible();
 	});
 
 	it('uma recusa aparece na parte da página em que a pessoa mexeu', async () => {

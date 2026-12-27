@@ -37,7 +37,7 @@ impl DiscountKind {
 }
 
 /// Desconto já conferido e maior que zero.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, ToSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
 pub struct Discount {
     pub kind: DiscountKind,
     /// Percentual ou valor em reais, sempre com 2 casas depois do ponto.

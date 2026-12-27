@@ -9,8 +9,8 @@ use uuid::Uuid;
 use super::{
     calc::Totals,
     dto::{
-        BudgetDetails, BudgetQuery, BudgetSummary, BudgetUpdate, HistoryEvent, NewBudget,
-        PreviewInput,
+        BudgetDetails, BudgetFilter, BudgetQuery, BudgetSummary, BudgetUpdate, HistoryEvent,
+        NewBudget, PreviewInput,
     },
     service,
 };
@@ -53,6 +53,7 @@ fn record_id(path: RecordPath) -> Result<Uuid, AppError> {
         ("slug" = String, Path, description = "Endereço da empresa"),
         ("q" = Option<String>, Query, description = "Número, parte do título, ou nome, documento, e-mail ou telefone do cliente", max_length = 120),
         ("customer" = Option<Uuid>, Query, description = "Só os deste cliente"),
+        ("state" = Option<BudgetFilter>, Query, description = "Só os que estão nesta situação"),
         ("archived" = Option<bool>, Query, description = "Só os arquivados. Sem isto, só os ativos"),
         PageQuery
     ),
@@ -163,8 +164,8 @@ async fn read_budget(
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Empresa ou orçamento inexistente", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "Já mudou desde a `revision` enviada (`stale`)", body = Problem, content_type = "application/problem+json"),
-        (status = 422, description = "Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity`", body = Problem, content_type = "application/problem+json")
+        (status = 409, description = "Já mudou desde a `revision` enviada (`stale`), ou uma proposta foi aprovada (`already-approved`)", body = Problem, content_type = "application/problem+json"),
+        (status = 422, description = "Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity`. O cliente não muda depois do primeiro envio (`locked`)", body = Problem, content_type = "application/problem+json")
     )
 )]
 async fn update_budget(
@@ -192,7 +193,8 @@ async fn update_budget(
         (status = 204, description = "Excluído"),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
-        (status = 404, description = "Empresa ou orçamento inexistente", body = Problem, content_type = "application/problem+json")
+        (status = 404, description = "Empresa ou orçamento inexistente", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "Tem proposta, mesmo que só um rascunho (`has-proposals`)", body = Problem, content_type = "application/problem+json")
     )
 )]
 async fn delete_budget(
@@ -245,7 +247,8 @@ async fn duplicate_budget(
         (status = 204, description = "Arquivado"),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
-        (status = 404, description = "Empresa ou orçamento inexistente", body = Problem, content_type = "application/problem+json")
+        (status = 404, description = "Empresa ou orçamento inexistente", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "Há uma proposta esperando resposta (`proposal-sent`)", body = Problem, content_type = "application/problem+json")
     )
 )]
 async fn archive_budget(

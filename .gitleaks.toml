@@ -1,0 +1,11 @@
+# Regras do Gitleaks: as padrão, menos as chaves de exemplo dos testes de configuração da API
+# (`apps/api/src/shared/config.rs`). A exceção vale para o valor exato, e não para o arquivo.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Chaves de exemplo dos testes"
+regexes = [
+    "^0123456789abcdef0123456789abcdef$",
+    "^fedcba9876543210fedcba9876543210?$",
+]

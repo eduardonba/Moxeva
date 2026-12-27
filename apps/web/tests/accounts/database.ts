@@ -1,0 +1,39 @@
+/** O banco só destes testes, `app_e2e`. As credenciais vêm do `.env` da raiz ou do ambiente (CI). */
+import { spawnSync } from 'node:child_process';
+import { existsSync, globSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const root = fileURLToPath(new URL('../../../../', import.meta.url));
+if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
+
+/** Troca o banco da URL. Recusa qualquer servidor que não seja o desta máquina. */
+export function e2eDatabase(variable: string): URL {
+	const url = new URL(process.env[variable] ?? '');
+	if (!['localhost', '127.0.0.1'].includes(url.hostname)) {
+		throw new Error(`${variable} precisa apontar para um PostgreSQL local`);
+	}
+	url.pathname = '/app_e2e';
+	return url;
+}
+
+/** O instalador do Windows não põe o `psql` no PATH. */
+const psql = [
+	'psql',
+	...globSync('C:/Program Files/PostgreSQL/*/bin/psql.exe').toSorted().reverse()
+];
+
+/**
+ * Executa SQL como dono das tabelas, para montar o que a tela não consegue, como uma proposta que já
+ * venceu. Usa o `psql` desta máquina.
+ */
+export function runSql(sql: string): void {
+	const { href } = e2eDatabase('MIGRATION_DATABASE_URL');
+	const args = [href, '-v', 'ON_ERROR_STOP=1', '-q', '-1', '-f', '-'];
+	for (const program of psql) {
+		const result = spawnSync(program, args, { input: sql, encoding: 'utf8' });
+		if (result.error) continue;
+		if (result.status !== 0) throw new Error(result.stderr);
+		return;
+	}
+	throw new Error('psql não encontrado. Ele vem com o PostgreSQL ("Command Line Tools").');
+}

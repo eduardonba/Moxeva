@@ -29,6 +29,25 @@ describe('abrir um orçamento', () => {
 		]);
 	});
 
+	it('aprovado, traz de quem é a resposta', async () => {
+		const answer = { decision: 'approved', by_client: false, name: 'Ana Lima' };
+		const proposals = [
+			{ id: COPY_ID, state: 'approved' },
+			{ id: RECORD_ID, state: 'canceled' }
+		];
+		const { event, sent } = serverEvent(PAGE, (request) =>
+			Response.json(
+				request.url.includes('/proposals/')
+					? { answer }
+					: request.url.includes('/history')
+						? { items: [] }
+						: { id: RECORD_ID, locked: true, proposals }
+			)
+		);
+		expect(await load(event)).toHaveProperty('approval', answer);
+		expect(await sent()).toContainEqual(['GET', `/proposals/${COPY_ID}`, null]);
+	});
+
 	it('o que não existe, ou é de outra empresa, é página não encontrada', async () => {
 		const { event } = serverEvent(PAGE, () => problem(404, 'not-found'));
 		expect(isHttpError(await thrown(load(event)), 404)).toBe(true);
@@ -67,6 +86,19 @@ describe('ações do orçamento', () => {
 		expect(result.data).toMatchObject({
 			notice: { text: 'O cliente está arquivado. Desarquive-o antes de duplicar.' }
 		});
+	});
+
+	it.each([
+		['cria', () => Response.json({ id: COPY_ID }, { status: 201 })],
+		['já existe', () => problem(409, 'draft-exists', { existing: { id: COPY_ID } })]
+	])('proposta (%s): abre o rascunho', async (_, respond) => {
+		const { event, sent } = serverEvent(PAGE, respond);
+		const outcome = await thrown(actions.proposta(event));
+		expect(isRedirect(outcome) && [outcome.status, outcome.location]).toEqual([
+			303,
+			`/t/atelie-lume/propostas/${COPY_ID}`
+		]);
+		expect(await sent()).toEqual([['POST', `${ROUTE}/proposals`, null]]);
 	});
 
 	// O botão enviado antes de o JavaScript carregar não passou pela janela que pergunta.

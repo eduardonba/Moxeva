@@ -85,10 +85,17 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 ### 3.4 Propostas públicas por link
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
-| S/I | Adivinhar link | Token de 256 bits (CSPRNG), só o hash no banco, rate limit | Plan. (5) |
-| I | Usar link expirado ou revogado | Contexto de link no RLS, como o do convite (ADR-0018); resposta idêntica para inválido/expirado/revogado | Plan. (5) |
-| R | Cliente nega ter aprovado | Evento imutável com data, nome informado, hash do IP, UA e snapshot da versão aprovada | Plan. (5) |
-| I | Indexação por buscadores | `noindex`, `Referrer-Policy` | Plan. (5) |
+| S/I | Adivinhar link | Token de 256 bits; no banco, só o hash e um identificador que não serve sem a chave da API; limite de pedidos por IP | **Impl.** (`proposal_link.rs`, `proposals_schema.rs`) |
+| I | Usar link trocado, cancelado ou substituído | Contexto de link no RLS (ADR-0018); a mesma resposta para esses e para um inventado | **Impl.** (`proposal_link.rs`, `proposals.e2e.ts`) |
+| I | Ler os valores por um link vencido | Vencida, a proposta só diz a empresa, o número e a data: o documento nem sai do banco. É diferente da resposta de um link inventado de propósito, para o cliente saber que deve pedir outra | **Impl.** (`proposal_link.rs`, `proposals.e2e.ts`) |
+| E | Usar o link para ler ou mudar outra coisa da empresa | Direto no banco, o contexto do link só lê a própria proposta, marca a visita e responde uma vez, no prazo | **Impl.** (`proposals_schema.rs`) |
+| T | Mudar o que o cliente recebeu ou aprovou | Documento congelado no envio; um gatilho recusa a mudança até para a dona das tabelas | **Impl.** (`proposals_schema.rs`, `proposal_changes.rs`) |
+| S | A empresa se passar pelo cliente | A resposta que a empresa registra não tem nome de cliente e aparece como dela, também para ele; quem é da empresa não responde pelo link | **Impl.** (`proposals_schema.rs`, `proposal_link.rs`) |
+| T | Responder duas vezes, ou enquanto sai outra versão | Uma só atualização no banco, que confere de novo situação e prazo depois da espera | **Impl.** (`proposal_link.rs`) |
+| I | O link vazar por logs, auditoria, `Referer`, erros ou prévia de mensagem | Token no corpo dos pedidos à API; `Referrer-Policy: strict-origin`; prévia só com o nome da empresa. **Falta na Etapa 7:** o proxy de produção não pode gravar o caminho de `/p/` nos logs de acesso | **Impl.**, menos o proxy (`tests/logs.rs`, `proposals.e2e.ts`) |
+| I | O link repassado mostrar dados pessoais | CPF pela metade; observações e motivo da recusa só para a equipe | **Impl.** (`document.rs`, `proposal_link.rs`) |
+| R | Cliente nega ter aprovado | Evento imutável com data, nome informado, hash do IP, UA e o documento aprovado. É um aceite comercial, e a página diz isso | **Impl.** (`proposal_link.rs`) |
+| I | Indexação por buscadores | `noindex` na página e no header | **Impl.** (`hooks.server.spec.ts`) |
 
 ### 3.5 Área administrativa
 | STRIDE | Ameaça | Mitigação | Status |

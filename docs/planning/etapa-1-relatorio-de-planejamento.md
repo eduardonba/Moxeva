@@ -636,7 +636,7 @@ Referências: OWASP Top 10:2025, **ASVS 5.0.0 nível 2**, API Security Top 10:20
 | Autenticação | Spoofing por credential stuffing | Argon2id, rate limit, backoff, mensagens genéricas, MFA futuro |
 | Multi-tenancy | Information disclosure entre empresas | 3 barreiras + testes automatizados |
 | Permissões | Elevation of privilege (auto-promoção) | Regras anti-escalonamento + auditoria |
-| Proposta pública | Spoofing / Info disclosure por adivinhação de link | Token de 256 bits, hash no banco, expiração, revogação, rate limit, `noindex`, resposta idêntica para inválido/expirado/revogado |
+| Proposta pública | Spoofing / Info disclosure por adivinhação de link | Token de 256 bits, hash no banco, expiração, revogação, rate limit, `noindex`, resposta idêntica para inválido e revogado (o vencido diz que venceu, sem os valores: mudou na Etapa 5) |
 | Proposta pública | Repudiation da aprovação | Evento imutável com data, nome informado, IP (hash), UA e versão do documento aprovado (snapshot) |
 | Admin | Elevation of privilege | `platform_admins` só via CLI, pool/role separados, sessões curtas, auditoria, MFA prioritário |
 | Exportação PDF | Info disclosure / DoS | Autorização antes de gerar, PDF nunca salvo em diretório público, semáforo + timeout |

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT link_id, link_hash FROM proposals WHERE tenant_id = $1 AND id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "link_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "link_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "link_hash",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "link_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "781eeb62f9f79a964507449b48e39903e2c1268773aae4ec61aff6adee52f999"
+}

@@ -191,6 +191,19 @@ pub async fn reference(tx: &mut TenantTx, id: Uuid) -> Result<Option<CustomerRef
     Ok(found)
 }
 
+/// CPF ou CNPJ de um cliente que existe.
+pub async fn tax_document(tx: &mut TenantTx, id: Uuid) -> Result<Option<String>, AppError> {
+    let tenant_id = tx.tenant_id();
+    let document = sqlx::query_scalar!(
+        "SELECT document FROM customers WHERE tenant_id = $1 AND id = $2",
+        tenant_id,
+        id,
+    )
+    .fetch_one(tx.conn())
+    .await?;
+    Ok(document)
+}
+
 /// Prende o cliente até o fim da transação e o lê já com o que outra pessoa acabou de gravar.
 pub async fn lock(tx: &mut TenantTx, id: Uuid) -> Result<Option<CustomerRow>, AppError> {
     let tenant_id = tx.tenant_id();

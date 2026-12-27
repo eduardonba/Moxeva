@@ -9,11 +9,16 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { StatusPill } from '#lib/components/ui/status-pill/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
 	import BudgetEditor from '#lib/features/budgets/BudgetEditor.svelte';
 	import BudgetHistory from '#lib/features/budgets/BudgetHistory.svelte';
+	import { budgetDraft } from '#lib/features/budgets/editor.svelte.js';
 	import BudgetView from '#lib/features/budgets/BudgetView.svelte';
+	import BudgetProposals from '#lib/features/proposals/BudgetProposals.svelte';
+	import { describeApproval } from '#lib/features/proposals/proposal.js';
+	import { NO_PROPOSAL_LABEL } from '#lib/features/proposals/status.js';
 	import ArchiveActions from '#lib/features/records/ArchiveActions.svelte';
 	import DeleteQuestion from '#lib/features/records/DeleteQuestion.svelte';
 	import { announce } from '#lib/utils/announce.js';
@@ -24,6 +29,9 @@
 	const budget = $derived(data.budget);
 	const slug = $derived(data.tenant.slug);
 	const canWrite = $derived(data.tenant.permissions.includes('budgets.write'));
+	const canPropose = $derived(data.tenant.permissions.includes('proposals.write'));
+	const proposalHref = (id: string) =>
+		resolve('/(app)/t/[slug=slug]/propostas/[id=uuid]', { slug, id });
 	const budgetHref = $derived(
 		resolve('/(app)/t/[slug=slug]/orcamentos/[id=uuid]', { slug, id: budget.id })
 	);
@@ -40,6 +48,13 @@
 		confirmLabel: 'Excluir orçamento'
 	});
 
+	const blocked = $derived.by(() => {
+		if (!budget.proposals.length) return undefined;
+		return budget.proposals.every(({ state }) => state === 'draft')
+			? 'Exclua o rascunho da proposta antes.'
+			: 'Este orçamento tem proposta, então só pode ser arquivado.';
+	});
+
 	// O editor só funciona com JavaScript. Até ele carregar, a página mostra o orçamento para ler.
 	let mounted = $state(false);
 	onMount(() => {
@@ -47,6 +62,23 @@
 	});
 
 	let dirty = $state(false);
+	// Aprovado com o editor aberto, o que foi digitado continua na tela até a pessoa pedir para ver o
+	// que o cliente aprovou.
+	const editing = $derived(canWrite && mounted && (!budget.locked || dirty));
+	/** O orçamento em que a pessoa já descartou a cópia. */
+	let discarded = $state<string>();
+	/** Aprovado, o orçamento não abre no editor, e o que ficou por salvar na aba não apareceria. */
+	const leftover = $derived.by(() => {
+		if (!canWrite || !mounted || editing || !budget.locked || discarded === budget.id)
+			return undefined;
+		const copy = budgetDraft(budget.id, data.me.email);
+		return copy.read() && copy;
+	});
+	function discard() {
+		leftover?.clear();
+		discarded = budget.id;
+		heading?.focus();
+	}
 	let heading = $state<HTMLElement>();
 	const onresult = (outcome: ActionResult) => announce(outcome, heading);
 </script>
@@ -69,7 +101,7 @@
 				</Button>
 			{/snippet}
 		</ActionForm>
-		<ArchiveActions archived={budget.archived} inUse={false} {...deletion} {onresult} />
+		<ArchiveActions archived={budget.archived} {blocked} {...deletion} {onresult} />
 		{#if dirty}
 			<p id="salvar-antes" class="basis-full text-xs text-fg-muted">Salve antes de duplicar.</p>
 		{/if}
@@ -91,9 +123,16 @@
 {#if result && 'confirming' in result}
 	<DeleteQuestion {...deletion} cancelHref={budgetHref} {onresult} />
 {/if}
-{#if budget.archived}<Badge class="self-start">Arquivado</Badge>{/if}
+<div class="flex flex-wrap items-center gap-3 text-sm">
+	{#if budget.state === 'none'}
+		<span class="text-xs text-fg-muted">{NO_PROPOSAL_LABEL}</span>
+	{:else}
+		<StatusPill status={budget.state} />
+	{/if}
+	{#if budget.archived}<Badge>Arquivado</Badge>{/if}
+</div>
 
-{#if canWrite && mounted}
+{#if editing}
 	{#key budget.id}
 		<BudgetEditor
 			{budget}
@@ -102,17 +141,35 @@
 			{signInHref}
 			bind:dirty
 			onsaved={() => void invalidateAll()}
+			onreview={() => invalidateAll()}
 		/>
 	{/key}
 {:else}
-	{#if canWrite}
+	{#if budget.locked && data.approval}
+		<Alert.Root variant="info">
+			<Alert.Description>
+				{describeApproval(data.approval)} Para mudar algo, duplique o orçamento.
+			</Alert.Description>
+		</Alert.Root>
+	{:else if canWrite}
 		<noscript>
 			<Alert.Root variant="warning">
 				<Alert.Description>Para editar, o navegador precisa de JavaScript.</Alert.Description>
 			</Alert.Root>
 		</noscript>
 	{/if}
+	{#if leftover}
+		<Alert.Root variant="warning">
+			<Alert.Description>
+				Esta aba ainda guarda mudanças que você não salvou. O orçamento foi aprovado, e elas não
+				podem mais entrar nele.
+			</Alert.Description>
+			<Button size="sm" class="mt-2 self-start" onclick={discard}>Descartar</Button>
+		</Alert.Root>
+	{/if}
 	<BudgetView {budget} {customerHref} />
 {/if}
+
+<BudgetProposals {budget} href={proposalHref} canWrite={canPropose} {dirty} {onresult} />
 
 <BudgetHistory history={data.history} href={(page: number) => `${budgetHref}?pagina=${page}`} />

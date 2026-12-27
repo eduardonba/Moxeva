@@ -5,6 +5,7 @@
 	import { Breadcrumbs, PageHeader } from '#lib/components/layout/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
+	import { IN_USE_MESSAGE } from '#lib/config/messages.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
 	import CatalogForm from '#lib/features/catalog/CatalogForm.svelte';
 	import { KIND_LABEL } from '#lib/features/catalog/item.js';
@@ -36,7 +37,12 @@
 </svelte:head>
 
 {#snippet actions()}
-	<ArchiveActions archived={item.archived} inUse={item.in_use} {...deletion} {onresult} />
+	<ArchiveActions
+		archived={item.archived}
+		blocked={item.in_use ? IN_USE_MESSAGE : undefined}
+		{...deletion}
+		{onresult}
+	/>
 {/snippet}
 
 <Breadcrumbs

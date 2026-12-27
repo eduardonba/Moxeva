@@ -4,7 +4,15 @@
  */
 export type TokenPair = { fg: string; bg: string; min: 3 | 4.5; label: string };
 
-const STATUSES = ['draft', 'sent', 'viewed', 'approved', 'rejected', 'expired'] as const;
+const STATUSES = [
+	'draft',
+	'sent',
+	'viewed',
+	'approved',
+	'rejected',
+	'expired',
+	'canceled'
+] as const;
 const CHARTS = [1, 2, 3, 4] as const;
 
 export const TOKEN_PAIRS: readonly TokenPair[] = [

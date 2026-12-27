@@ -115,6 +115,18 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | A auditoria guarda os campos que mudaram e o total, sem o conteúdo | `modules/budgets/service.rs` | `budget_changes.rs`, `budget_history.rs` |
 | O que ficou por salvar fica só na aba, só volta para a mesma conta e some ao sair; sessão e senha nunca ficam ali | `lib/utils/tab-draft.ts` | `tab-draft.spec.ts`, `budgets.e2e.ts` |
 
+### Propostas por link (Etapa 5, bloco 3)
+| Controle | Onde | Verificação |
+|---|---|---|
+| Toda a equipe lê; criar, enviar, copiar o link e encerrar pedem `proposals.write` (Dono, Administrador e Vendas) | `modules/proposals/routes.rs` | `access.rs`, `proposal_changes.rs`, `proposals.e2e.ts` |
+| Link com 256 bits, refeito a partir de uma chave que só a API tem; no banco, o hash. Quem tem o banco sem a chave não refaz nenhum link | `shared/token.rs`, `modules/proposals/service.rs` | `proposal_changes.rs`, `proposals_schema.rs` |
+| Quem tem o link só lê, marca a visita e responde a própria proposta, por políticas do banco | `modules/tenants/proposal_link.rs`, migration | `proposals_schema.rs`, `tenant_isolation.rs` |
+| Documento congelado e situações finais garantidos por gatilho | migration | `proposals_schema.rs` |
+| Link trocado, cancelado, substituído, malformado ou inventado: a mesma resposta. Vencido: sem valores | `modules/proposals/public.rs` | `proposal_link.rs`, `proposals.e2e.ts` |
+| Resposta pública montada campo a campo, com CPF pela metade; e-mail de aviso sem texto do cliente | `modules/proposals/public.rs`, `document.rs` | `proposal_link.rs`, testes unitários |
+| Até 10 respostas em 15 minutos por link, além do limite por IP | `shared/rate_limit.rs` | `proposal_link.rs` |
+| Página do cliente sem cache, sem busca, sem `Referer` com o link e sem a sessão de quem abre | `src/hooks.server.ts`, `src/routes/p/[token]` | `hooks.server.spec.ts`, `proposals.e2e.ts` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|
@@ -147,10 +159,9 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 
 | Etapa | Controle |
 |---|---|
-| 5 — Propostas públicas | Token de 256 bits com hash no banco, expiração, revogação, rate limit, `noindex`, resposta idêntica para inválido/expirado/revogado |
 | 5 — PDF | Autorização antes de gerar; Typst sem acesso a rede ou arquivos; semáforo e timeout (ADR-0007) |
 | 6 — Auditoria | Tela de consulta e política de retenção |
-| 7 — Produção | TLS e HSTS no Caddy, Docker secrets, imagens por digest, backups com teste de restauração, OWASP ZAP contra o ambiente de homologação |
+| 7 — Produção | Logs de acesso do proxy sem o caminho de `/p/`, que contém o link da proposta; TLS e HSTS no Caddy, Docker secrets, imagens por digest, backups com teste de restauração, OWASP ZAP contra o ambiente de homologação |
 
 ## 4. Princípios
 

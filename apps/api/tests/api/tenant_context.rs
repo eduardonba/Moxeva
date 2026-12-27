@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::common::{
     MATRIX, TestDb, TestTenant,
-    app::{AUDIT_IP_KEY, ORIGIN},
+    app::{AUDIT_IP_KEY, ORIGIN, SHARE_LINK_KEY},
     app_pool,
 };
 
@@ -38,6 +38,7 @@ async fn record(conn: &mut PgConnection, entity: Uuid, changes: Option<Value>) {
     let settings = Settings {
         app_origin: ORIGIN.into(),
         audit_ip_key: Secret::new(AUDIT_IP_KEY),
+        share_link_key: Secret::new(SHARE_LINK_KEY),
     };
     let request = RequestContext {
         ip: [203, 0, 113, 10].into(),
@@ -237,4 +238,16 @@ fn chave_do_json_e_a_do_banco() {
     }
     assert_eq!(Role::parse("Owner"), None);
     assert_eq!(Permission::parse("tenant.delete"), None);
+}
+
+#[tokio::test]
+async fn pessoa_sabe_se_participa_da_empresa() {
+    let db = TestDb::new().await;
+    let (ana, bia) = (db.user().await, db.user().await);
+    let tenant = db.tenant(ana).await;
+    let mut tx = UserTx::begin(&db.app, ana).await.unwrap();
+    assert_eq!(tx.belongs_to(tenant.id).await.unwrap(), Some(tenant.slug));
+    assert_eq!(tx.belongs_to(Uuid::now_v7()).await.unwrap(), None);
+    let mut tx = UserTx::begin(&db.app, bia).await.unwrap();
+    assert_eq!(tx.belongs_to(tenant.id).await.unwrap(), None);
 }

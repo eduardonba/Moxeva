@@ -31,7 +31,8 @@ services:
       - db-data:/var/lib/postgresql
       - ./database/init/01-roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB:-app}"]
+      # Por TCP: durante a criação do banco, o servidor provisório só atende pelo socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ${POSTGRES_DB:-app}"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -65,9 +66,11 @@ services:
       RUST_LOG: ${RUST_LOG:-info}
       DATABASE_URL: postgres://app_user:${APP_USER_PASSWORD}@db:5432/${POSTGRES_DB:-app}
       DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-10}
-      # Em produção a API não inicia sem estas: origem https, chave da auditoria e SMTP.
+      # Em produção a API não inicia sem estas: origem https, chave da auditoria, chave dos links e
+      # SMTP.
       PUBLIC_APP_ORIGIN: ${PUBLIC_APP_ORIGIN:-http://localhost:3000}
       AUDIT_IP_KEY: ${AUDIT_IP_KEY:-}
+      SHARE_LINK_KEY: ${SHARE_LINK_KEY:-}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
       MAIL_DIR: /tmp/mail
       SMTP_HOST: ${SMTP_HOST:-}

@@ -100,8 +100,13 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Orçamentos: totais calculados só pela API, sem ponto flutuante — `budget_preview.rs`, `budget_changes.rs`
 - [x] Orçamentos: edição simultânea recusada e leitura sem mistura — `budget_changes.rs`, `budgets.e2e.ts`
 - [x] Orçamentos: cópia na aba presa à conta e apagada ao sair — `tab-draft.spec.ts`, `budgets.e2e.ts`
-- [ ] Propostas: checklist geral completo
-- [ ] Link público: token de 256 bits, hash, expiração, revogação, rate limit, `noindex`, resposta uniforme
+- [x] Propostas: RLS nas duas tabelas, também no contexto do link — `tenant_isolation.rs`, `proposals_schema.rs`
+- [x] Propostas: Leitura vê e não muda, e não recebe o link — `access.rs`, `proposals.rs`, `proposal_changes.rs`, `proposals.e2e.ts`
+- [x] Propostas: o que foi enviado não muda, nem direto no banco — `proposals_schema.rs`, `proposal_changes.rs`
+- [x] Propostas: aprovar junto com outra resposta ou outro envio tem um só resultado — `proposal_link.rs`
+- [x] Link público: token de 256 bits, hash, validade, revogação, limites, `noindex` e a mesma resposta para o que não vale — `proposal_link.rs`, `hooks.server.spec.ts`, `proposals.e2e.ts`
+- [x] Link público: fora de logs, auditoria, eventos e `Referer` — `tests/logs.rs`, `proposal_link.rs`, `proposals.e2e.ts`
+- [ ] Link público: proxy de produção sem gravar o caminho de `/p/` nos logs de acesso (Etapa 7)
 - [ ] PDF: autorização antes de gerar, Typst sem rede/arquivos, semáforo e timeout
 
 ### Administração, planos e auditoria (Etapa 6)

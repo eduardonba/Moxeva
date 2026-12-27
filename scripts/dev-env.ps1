@@ -14,4 +14,24 @@ foreach ($line in Get-Content $envFile) {
     $value = $trimmed.Substring($separator + 1).Trim().Trim('"')
     [Environment]::SetEnvironmentVariable($name, $value, 'Process')
 }
+# A chave dos links de proposta precisa ser sempre a mesma. Se faltar, sorteia uma e a guarda.
+if (-not $env:SHARE_LINK_KEY) {
+    $bytes = New-Object byte[] 32
+    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $random.GetBytes($bytes)
+    $random.Dispose()
+    $env:SHARE_LINK_KEY = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+    # Latin-1 devolve cada byte como estava: os acentos do arquivo nao mudam.
+    $latin1 = [Text.Encoding]::GetEncoding(28591)
+    $path = (Resolve-Path $envFile).Path
+    $text = [IO.File]::ReadAllText($path, $latin1)
+    $entry = "SHARE_LINK_KEY=$env:SHARE_LINK_KEY"
+    if ($text -match '(?m)^[ \t]*SHARE_LINK_KEY[ \t]*=[^\r\n]*') {
+        $text = $text.Replace($Matches[0], $entry)
+    } else {
+        $text = $text.TrimEnd() + "`r`n" + $entry + "`r`n"
+    }
+    [IO.File]::WriteAllText($path, $text, $latin1)
+    Write-Host "SHARE_LINK_KEY criada e guardada no .env."
+}
 Write-Host "Variaveis do .env carregadas nesta sessao."

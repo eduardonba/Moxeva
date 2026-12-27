@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants\n         SET legal_name = $2, document = $3, email = $4::text::citext, phone = $5,\n             address = $6::text::jsonb, proposal_terms = $7\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4af4868b8122ad4592b0bb6d2e56fc42482ebdb963f7c81587ef70e0835818fc"
+}

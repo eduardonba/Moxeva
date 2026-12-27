@@ -1,11 +1,15 @@
 //! Dispositivos conectados e limpeza do que venceu.
 use crate::common::{
-    app::{PASSWORD, TestApp},
+    app::{COOKIE, PASSWORD, TestApp},
     unique_email,
 };
-use api::modules::auth::session::cleanup;
-use axum::http::{Method, StatusCode};
+use api::modules::auth::{access::Visitor, session::cleanup};
+use axum::{
+    extract::{ConnectInfo, FromRequestParts},
+    http::{Method, Request, StatusCode, header},
+};
 use serde_json::{Value, json};
+use std::net::SocketAddr;
 use uuid::Uuid;
 
 const SESSIONS: &str = "/v1/me/sessions";
@@ -168,4 +172,40 @@ async fn limpeza_apaga_so_o_que_venceu() {
             .await
             .unwrap();
     assert_eq!(links, [valid_link]);
+}
+
+/// Quem as páginas públicas de proposta enxergam com este cookie.
+async fn visitor(app: &TestApp, cookie: &str) -> Option<Uuid> {
+    let (mut parts, ()) = Request::builder()
+        .header(header::COOKIE, cookie)
+        .extension(ConnectInfo(SocketAddr::from(([203, 0, 113, 10], 50_000))))
+        .body(())
+        .unwrap()
+        .into_parts();
+    let visitor = Visitor::from_request_parts(&mut parts, &app.state).await;
+    visitor.unwrap_or_else(|error| panic!("{error}")).user_id
+}
+
+#[tokio::test]
+async fn visitante_com_cookie_estranho() {
+    let app = TestApp::new().await;
+    let ana = app.db.user().await;
+    let valid = app.session_for(ana).await;
+    let expired = app.session_for(ana).await;
+    let id: Uuid = current_id(&app, &expired).await.parse().unwrap();
+    sqlx::query("UPDATE user_sessions SET idle_expires_at = now() WHERE id = $1")
+        .bind(id)
+        .execute(&app.db.owner)
+        .await
+        .unwrap();
+    assert_eq!(visitor(&app, &format!("{COOKIE}={valid}")).await, Some(ana));
+    for strange in [
+        format!("{COOKIE}={expired}"),
+        format!("{COOKIE}={}", "a".repeat(64)),
+        format!("{COOKIE}=abc"),
+        format!("{COOKIE}="),
+        "outro=1".to_owned(),
+    ] {
+        assert_eq!(visitor(&app, &strange).await, None, "{strange}");
+    }
 }

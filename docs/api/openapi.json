@@ -930,6 +930,185 @@
         "x-access": "session"
       }
     },
+    "/v1/public/proposals/answer": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Aprova ou recusa pelo link. Só vale a primeira resposta.",
+        "operationId": "answer_proposal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Proposta já respondida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProposal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Quem é da empresa não responde pelo cliente (`member-view`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já respondida (`already-answered`) ou vencida (`proposal-expired`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "public"
+      }
+    },
+    "/v1/public/proposals/open": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Mostra a proposta a quem tem o link. Não conta como visita.",
+        "operationId": "open_proposal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Proposta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProposal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "public"
+      }
+    },
+    "/v1/public/proposals/viewed": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Marca que o cliente viu a proposta. Não muda nada se ela já foi respondida ou venceu, nem para\nquem é da empresa.",
+        "operationId": "mark_proposal_viewed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Recebido, mesmo sem efeito"
+          },
+          "404": {
+            "description": "Link trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "public"
+      }
+    },
     "/v1/t/{slug}": {
       "get": {
         "tags": [
@@ -1099,6 +1278,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Só os que estão nesta situação",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BudgetFilter"
             }
           },
           {
@@ -1482,7 +1670,7 @@
             }
           },
           "409": {
-            "description": "Já mudou desde a `revision` enviada (`stale`)",
+            "description": "Já mudou desde a `revision` enviada (`stale`), ou uma proposta foi aprovada (`already-approved`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1492,7 +1680,7 @@
             }
           },
           "422": {
-            "description": "Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity`",
+            "description": "Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity`. O cliente não muda depois do primeiro envio (`locked`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1564,6 +1752,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Tem proposta, mesmo que só um rascunho (`has-proposals`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         },
         "x-access": "budgets.write"
@@ -1623,6 +1821,16 @@
           },
           "404": {
             "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Há uma proposta esperando resposta (`proposal-sent`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1800,6 +2008,89 @@
           }
         },
         "x-access": "member"
+      }
+    },
+    "/v1/t/{slug}/budgets/{id}/proposals": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Cria o rascunho da próxima versão da proposta de um orçamento.",
+        "operationId": "create_proposal",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Rascunho criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já há um rascunho (`draft-exists`, com `existing`) ou uma aprovada (`already-approved`), o orçamento está arquivado (`budget-archived`) ou já tem 20 versões (`proposal-limit`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
       }
     },
     "/v1/t/{slug}/budgets/{id}/restore": {
@@ -3910,6 +4201,910 @@
         "x-access": "members.manage"
       }
     },
+    "/v1/t/{slug}/profile": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Dados da empresa que aparecem nas propostas.",
+        "operationId": "read_profile",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dados da empresa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      },
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Troca os dados da empresa. As propostas já enviadas continuam como foram.",
+        "operationId": "save_profile",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Dados gravados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campo recusado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "tenant.update"
+      }
+    },
+    "/v1/t/{slug}/proposals": {
+      "get": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Lista da mais nova para a mais antiga, com busca e filtro. Quem busca um número vê primeiro as\npropostas do orçamento que tem esse número.",
+        "operationId": "list_proposals",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Número ou parte do título do orçamento, ou nome, documento, e-mail ou telefone do cliente",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Só as que estão nesta situação",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProposalFilter"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Começa em 1. Além da última, a resposta traz a última.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de 25",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ProposalSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Busca, filtro ou página inválida",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/v1/t/{slug}/proposals/{id}": {
+      "get": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Uma versão da proposta, com a folha e a história. O link não vem aqui.",
+        "operationId": "read_proposal",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dados da proposta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      },
+      "put": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Salva os textos de um rascunho. Ele pode ficar incompleto até o envio.",
+        "operationId": "update_proposal",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Rascunho como ficou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Outra pessoa salvou antes (`stale`), a proposta já foi enviada (`not-draft`) ou outra versão foi aprovada (`already-approved`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
+      },
+      "delete": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Exclui um rascunho. O que já foi enviado não se exclui.",
+        "operationId": "delete_proposal",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Excluído"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A proposta já foi enviada (`not-draft`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
+      }
+    },
+    "/v1/t/{slug}/proposals/{id}/answer": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Registra a resposta que o cliente deu por outro meio.",
+        "operationId": "register_proposal_answer",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Registrada"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A proposta não está mais em aberto (`proposal-closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
+      }
+    },
+    "/v1/t/{slug}/proposals/{id}/cancel": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Cancela uma proposta em aberto. O link para de abrir.",
+        "operationId": "cancel_proposal",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelada"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A proposta não está mais em aberto (`proposal-closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
+      }
+    },
+    "/v1/t/{slug}/proposals/{id}/link": {
+      "get": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "O link que o cliente já tem, para copiar de novo.",
+        "operationId": "read_proposal_link",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Link do cliente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A proposta não tem link que funcione (`proposal-closed`) ou o link foi feito com outra chave (`link-key-changed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
+      },
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Troca o link. O antigo para de abrir na hora, e o conteúdo é o mesmo.",
+        "operationId": "replace_proposal_link",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Link novo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A proposta não tem link que funcione (`proposal-closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
+      }
+    },
+    "/v1/t/{slug}/proposals/{id}/send": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Congela a folha e devolve o link do cliente. A versão que estava em aberto deixa de valer.",
+        "operationId": "send_proposal",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendProposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Enviada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) ou o orçamento está arquivado (`budget-archived`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Falta algo para enviar: `items` ou `valid_until`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "proposals.write"
+      }
+    },
     "/v1/tenants": {
       "post": {
         "tags": [
@@ -4085,6 +5280,37 @@
         },
         "additionalProperties": false
       },
+      "AnswerRequest": {
+        "type": "object",
+        "description": "Resposta do cliente. Fica assinada com o nome que ele digitar.",
+        "required": [
+          "token",
+          "decision",
+          "name",
+          "note"
+        ],
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo, só numa recusa.",
+            "maxLength": 1000
+          },
+          "token": {
+            "$ref": "#/components/schemas/Secret"
+          }
+        },
+        "additionalProperties": false
+      },
       "BudgetDetails": {
         "type": "object",
         "description": "Orçamento completo.",
@@ -4101,6 +5327,10 @@
           "discount_total",
           "total",
           "revision",
+          "state",
+          "locked",
+          "customer_locked",
+          "proposals",
           "archived",
           "created_at",
           "updated_at"
@@ -4115,6 +5345,10 @@
           },
           "customer": {
             "$ref": "#/components/schemas/CustomerRef"
+          },
+          "customer_locked": {
+            "type": "boolean",
+            "description": "Alguma proposta já foi enviada: o cliente não se troca mais."
           },
           "discount": {
             "oneOf": [
@@ -4141,6 +5375,10 @@
               "$ref": "#/components/schemas/BudgetItem"
             }
           },
+          "locked": {
+            "type": "boolean",
+            "description": "Há uma proposta aprovada: o conteúdo é o dela, e não se edita mais."
+          },
           "notes": {
             "type": [
               "string",
@@ -4152,10 +5390,20 @@
             "format": "int32",
             "description": "Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta."
           },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetProposal"
+            },
+            "description": "Da versão mais nova para a mais antiga."
+          },
           "revision": {
             "type": "integer",
             "format": "int32",
             "description": "Sobe a cada edição."
+          },
+          "state": {
+            "$ref": "#/components/schemas/BudgetState"
           },
           "subtotal": {
             "type": "string",
@@ -4181,6 +5429,21 @@
             "format": "date"
           }
         }
+      },
+      "BudgetFilter": {
+        "type": "string",
+        "description": "`none`, uma das situações da proposta ou `open`: enviada e ainda no prazo, vista ou não.",
+        "enum": [
+          "none",
+          "draft",
+          "sent",
+          "viewed",
+          "approved",
+          "rejected",
+          "expired",
+          "canceled",
+          "open"
+        ]
       },
       "BudgetInput": {
         "type": "object",
@@ -4373,6 +5636,68 @@
         },
         "additionalProperties": false
       },
+      "BudgetProposal": {
+        "type": "object",
+        "description": "Versão da proposta na página do orçamento.",
+        "required": [
+          "id",
+          "version",
+          "state",
+          "total",
+          "sent_at",
+          "closed_at"
+        ],
+        "properties": {
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Quando foi respondida, venceu ou foi cancelada."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProposalState"
+          },
+          "total": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que foi enviado. Num rascunho, o total do orçamento agora, ou nulo se outra versão já foi\naprovada: o orçamento pode ter mudado depois dela.",
+            "example": "45.00"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BudgetState": {
+        "type": "string",
+        "description": "Situação de um orçamento: a da proposta que mais importa nele. Na ordem: aprovada, em aberto,\nrascunho e, por fim, a encerrada mais nova.",
+        "enum": [
+          "none",
+          "draft",
+          "sent",
+          "viewed",
+          "approved",
+          "rejected",
+          "expired",
+          "canceled"
+        ]
+      },
       "BudgetSummary": {
         "type": "object",
         "description": "Orçamento numa lista.",
@@ -4383,6 +5708,7 @@
           "customer",
           "total",
           "valid_until",
+          "state",
           "archived",
           "created_at"
         ],
@@ -4406,11 +5732,15 @@
             "format": "int32",
             "description": "Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta."
           },
+          "state": {
+            "$ref": "#/components/schemas/BudgetState"
+          },
           "title": {
             "type": "string"
           },
           "total": {
             "type": "string",
+            "description": "Se há uma proposta aprovada, o total dela.",
             "example": "1234.50"
           },
           "valid_until": {
@@ -4918,6 +6248,14 @@
         },
         "additionalProperties": false
       },
+      "Decision": {
+        "type": "string",
+        "description": "Resposta a uma proposta.",
+        "enum": [
+          "approved",
+          "rejected"
+        ]
+      },
       "Discount": {
         "type": "object",
         "description": "Desconto já conferido e maior que zero.",
@@ -4962,6 +6300,126 @@
           "amount"
         ]
       },
+      "DocumentCompany": {
+        "type": "object",
+        "description": "Dados da empresa na folha.",
+        "required": [
+          "name",
+          "legal_name",
+          "document",
+          "email",
+          "phone",
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Até duas linhas."
+          },
+          "document": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Com o tipo na frente.",
+            "example": "CNPJ 12.345.678/0001-95"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legal_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DocumentCustomer": {
+        "type": "object",
+        "description": "Do cliente, só o que identifica a proposta. O link pode ser repassado.",
+        "required": [
+          "name",
+          "document"
+        ],
+        "properties": {
+          "document": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "CNPJ inteiro ou CPF pela metade.",
+            "example": "CPF ***.982.247-**"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DocumentItem": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "unit",
+          "quantity",
+          "unit_price",
+          "discount",
+          "total"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "1.5"
+          },
+          "total": {
+            "type": "string",
+            "description": "Com o desconto do item.",
+            "example": "45.00"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "string",
+            "example": "33.33"
+          }
+        }
+      },
       "EmailRequest": {
         "type": "object",
         "required": [
@@ -4976,7 +6434,7 @@
       },
       "Existing": {
         "type": "object",
-        "description": "Cadastro que já usa o valor enviado.",
+        "description": "Cadastro que já usa o valor enviado, ou que já ocupa a única vaga.",
         "required": [
           "id",
           "archived"
@@ -5189,6 +6647,23 @@
           }
         }
       },
+      "LiveProposal": {
+        "type": "object",
+        "description": "Outra proposta do mesmo orçamento.",
+        "required": [
+          "version",
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ProposalState"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "required": [
@@ -5331,6 +6806,7 @@
                 "customer",
                 "total",
                 "valid_until",
+                "state",
                 "archived",
                 "created_at"
               ],
@@ -5354,11 +6830,15 @@
                   "format": "int32",
                   "description": "Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta."
                 },
+                "state": {
+                  "$ref": "#/components/schemas/BudgetState"
+                },
                 "title": {
                   "type": "string"
                 },
                 "total": {
                   "type": "string",
+                  "description": "Se há uma proposta aprovada, o total dela.",
                   "example": "1234.50"
                 },
                 "valid_until": {
@@ -5684,6 +7164,109 @@
           }
         }
       },
+      "Page_ProposalSummary": {
+        "type": "object",
+        "description": "Uma página da lista.",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Linha da lista de propostas.",
+              "required": [
+                "id",
+                "budget_id",
+                "number",
+                "version",
+                "title",
+                "customer",
+                "state",
+                "total",
+                "valid_until",
+                "sent_at",
+                "created_at",
+                "budget_archived"
+              ],
+              "properties": {
+                "budget_archived": {
+                  "type": "boolean"
+                },
+                "budget_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "customer": {
+                  "$ref": "#/components/schemas/CustomerRef"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "number": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Número do orçamento."
+                },
+                "sent_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "state": {
+                  "$ref": "#/components/schemas/ProposalState"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "O que foi enviado. Num rascunho, o total do orçamento agora, ou nulo se outra versão já foi\naprovada: o orçamento pode ter mudado depois dela.",
+                  "example": "45.00"
+                },
+                "valid_until": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date"
+                },
+                "version": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Itens em todas as páginas."
+          }
+        }
+      },
       "Permission": {
         "type": "string",
         "description": "O que uma função permite fazer.",
@@ -5694,7 +7277,8 @@
           "owners.manage",
           "customers.write",
           "catalog.write",
-          "budgets.write"
+          "budgets.write",
+          "proposals.write"
         ]
       },
       "PreviewInput": {
@@ -5776,7 +7360,7 @@
           },
           "existing": {
             "$ref": "#/components/schemas/Existing",
-            "description": "O outro cadastro, quando o erro é de valor repetido."
+            "description": "O outro cadastro, quando o valor é repetido ou só cabe um."
           },
           "status": {
             "type": "integer",
@@ -5793,6 +7377,626 @@
             "description": "Identificador do tipo de erro."
           }
         }
+      },
+      "ProposalAnswer": {
+        "type": "object",
+        "description": "A resposta, como a empresa a vê.",
+        "required": [
+          "decision",
+          "by_client",
+          "name",
+          "note",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by_client": {
+            "type": "boolean",
+            "description": "Falso se foi alguém da empresa que registrou."
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que o cliente digitou, ou o nome de quem registrou. `null` se a conta não existe mais."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ProposalDetails": {
+        "type": "object",
+        "description": "Uma versão da proposta, como a empresa a vê. Não traz o link: ele tem uma rota própria.",
+        "required": [
+          "id",
+          "budget_id",
+          "number",
+          "version",
+          "state",
+          "customer",
+          "title",
+          "intro",
+          "terms",
+          "valid_until",
+          "revision",
+          "budget_revision",
+          "budget_archived",
+          "document",
+          "live",
+          "sent_at",
+          "first_viewed_at",
+          "last_viewed_at",
+          "closed_at",
+          "answer",
+          "events",
+          "created_at"
+        ],
+        "properties": {
+          "answer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProposalAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget_archived": {
+            "type": "boolean"
+          },
+          "budget_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "budget_revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "A do orçamento, que também vai no envio."
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Quando foi respondida, venceu ou foi cancelada."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerRef"
+          },
+          "document": {
+            "$ref": "#/components/schemas/ProposalDocument",
+            "description": "Num rascunho, montado com o orçamento de agora. Depois do envio, o que foi enviado."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalEvent"
+            },
+            "description": "Os 100 mais novos, do mais novo para o mais antigo."
+          },
+          "first_viewed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intro": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_viewed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "live": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LiveProposal",
+                "description": "A outra versão que está valendo: enviada no prazo ou aprovada."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Número do orçamento."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Vai de volta na edição e no envio."
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProposalState"
+          },
+          "terms": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProposalDocument": {
+        "type": "object",
+        "description": "O que aparece na folha. É também o que o cliente recebe.",
+        "required": [
+          "format",
+          "number",
+          "version",
+          "title",
+          "intro",
+          "terms",
+          "sent_on",
+          "valid_until",
+          "company",
+          "customer",
+          "items",
+          "subtotal",
+          "discount",
+          "discount_total",
+          "total"
+        ],
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/DocumentCompany"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/DocumentCustomer"
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount",
+                "description": "Desconto geral."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount_total": {
+            "type": "string",
+            "example": "0.00"
+          },
+          "format": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "intro": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Apresentação, em várias linhas."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentItem"
+            }
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Número do orçamento."
+          },
+          "sent_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Dia do envio. `null` num rascunho."
+          },
+          "subtotal": {
+            "type": "string",
+            "example": "45.00"
+          },
+          "terms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Condições, em várias linhas."
+          },
+          "title": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string",
+            "example": "45.00"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Último dia em que a proposta vale."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProposalEvent": {
+        "type": "object",
+        "required": [
+          "type",
+          "by",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome de quem é da empresa. `null` para o cliente, ou se a conta não existe mais."
+          },
+          "type": {
+            "$ref": "#/components/schemas/ProposalEventKind"
+          }
+        }
+      },
+      "ProposalEventKind": {
+        "type": "string",
+        "enum": [
+          "sent",
+          "link_replaced",
+          "viewed",
+          "approved",
+          "rejected",
+          "canceled",
+          "superseded",
+          "expired"
+        ]
+      },
+      "ProposalFilter": {
+        "type": "string",
+        "description": "Uma das situações, ou `open`: enviada e ainda no prazo, vista ou não.",
+        "enum": [
+          "draft",
+          "sent",
+          "viewed",
+          "approved",
+          "rejected",
+          "expired",
+          "canceled",
+          "open"
+        ]
+      },
+      "ProposalInput": {
+        "type": "object",
+        "description": "O que se escreve numa proposta. Itens e valores vêm do orçamento. Todo campo precisa ser\nenviado: `null` ou vazio diz que ele não tem valor.",
+        "required": [
+          "title",
+          "intro",
+          "terms",
+          "valid_until"
+        ],
+        "properties": {
+          "intro": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Apresentação, em várias linhas.",
+            "maxLength": 5000
+          },
+          "terms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Condições, em várias linhas.",
+            "maxLength": 10000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Último dia em que vale, como `2027-01-31`. Num rascunho pode faltar ou já ter passado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProposalLink": {
+        "type": "object",
+        "description": "Endereço que o cliente abre. Quem o tem vê a proposta e pode respondê-la.",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://app.exemplo.com.br/p/<token>"
+          }
+        }
+      },
+      "ProposalState": {
+        "type": "string",
+        "description": "Situação mostrada. Quem a calcula é o banco (`proposal_state`), para lista, filtro e página\nconcordarem.",
+        "enum": [
+          "draft",
+          "sent",
+          "viewed",
+          "approved",
+          "rejected",
+          "expired",
+          "canceled"
+        ]
+      },
+      "ProposalSummary": {
+        "type": "object",
+        "description": "Linha da lista de propostas.",
+        "required": [
+          "id",
+          "budget_id",
+          "number",
+          "version",
+          "title",
+          "customer",
+          "state",
+          "total",
+          "valid_until",
+          "sent_at",
+          "created_at",
+          "budget_archived"
+        ],
+        "properties": {
+          "budget_archived": {
+            "type": "boolean"
+          },
+          "budget_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerRef"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Número do orçamento."
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProposalState"
+          },
+          "title": {
+            "type": "string"
+          },
+          "total": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que foi enviado. Num rascunho, o total do orçamento agora, ou nulo se outra versão já foi\naprovada: o orçamento pode ter mudado depois dela.",
+            "example": "45.00"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProposalUpdate": {
+        "type": "object",
+        "description": "Edição: os textos e a revisão em que se baseia.",
+        "required": [
+          "revision",
+          "proposal"
+        ],
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/ProposalInput"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "A `revision` que veio com a proposta. Se ela já mudou, a edição é recusada."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicAnswer": {
+        "type": "object",
+        "description": "A resposta, como o cliente a vê. O motivo não volta: o link pode ser repassado.",
+        "required": [
+          "decision",
+          "by_client",
+          "name",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by_client": {
+            "type": "boolean",
+            "description": "Falso se foi a empresa que registrou."
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "name": {
+            "type": "string",
+            "description": "O que o cliente digitou ou, se a empresa registrou, o nome dela."
+          }
+        }
+      },
+      "PublicProposal": {
+        "type": "object",
+        "description": "O que o link mostra. Vencida, a proposta não mostra nem os valores.",
+        "required": [
+          "state",
+          "company",
+          "number",
+          "valid_until",
+          "document",
+          "answer",
+          "viewing_as_member"
+        ],
+        "properties": {
+          "answer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "company": {
+            "type": "string"
+          },
+          "document": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProposalDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Número do orçamento."
+          },
+          "state": {
+            "$ref": "#/components/schemas/PublicState"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date"
+          },
+          "viewing_as_member": {
+            "type": "boolean",
+            "description": "Quem abriu é da empresa: a visita não conta, e não dá para responder."
+          }
+        }
+      },
+      "PublicState": {
+        "type": "string",
+        "description": "Situação para o cliente. Ele não fica sabendo que a empresa vê quando ele abre.",
+        "enum": [
+          "sent",
+          "approved",
+          "rejected",
+          "expired"
+        ]
+      },
+      "RegisterAnswer": {
+        "type": "object",
+        "description": "Resposta que o cliente deu por outro meio, registrada por alguém da empresa.",
+        "required": [
+          "decision",
+          "note"
+        ],
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Observação, em várias linhas. Só a empresa vê.",
+            "maxLength": 1000
+          }
+        },
+        "additionalProperties": false
       },
       "Role": {
         "type": "string",
@@ -5820,6 +8024,27 @@
         "type": "string",
         "format": "password",
         "description": "Senha, chave ou URL com credenciais. O conteúdo só sai por [`Secret::expose`]."
+      },
+      "SendProposal": {
+        "type": "object",
+        "description": "Envio: as revisões do que a pessoa conferiu na tela.",
+        "required": [
+          "revision",
+          "budget_revision"
+        ],
+        "properties": {
+          "budget_revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "A `budget_revision` da proposta."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "A `revision` da proposta."
+          }
+        },
+        "additionalProperties": false
       },
       "SessionInfo": {
         "type": "object",
@@ -5928,6 +8153,69 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TenantProfile": {
+        "type": "object",
+        "description": "Dados da empresa nas propostas. Nenhum é obrigatório, mas todo campo precisa ser enviado: `null`\nou vazio diz que ele não tem valor.",
+        "required": [
+          "legal_name",
+          "document",
+          "email",
+          "phone",
+          "address",
+          "proposal_terms"
+        ],
+        "properties": {
+          "address": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "CPF ou CNPJ, com ou sem pontuação. Volta só com letras e números."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 254
+          },
+          "legal_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Razão social.",
+            "maxLength": 120
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Como a pessoa escreve, até com ramal. Pelo menos 8 números.",
+            "maxLength": 30
+          },
+          "proposal_terms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Condições com que toda proposta nova começa.",
+            "maxLength": 10000
           }
         },
         "additionalProperties": false
@@ -6069,6 +8357,10 @@
     {
       "name": "budgets",
       "description": "Orçamentos, com itens, descontos e histórico"
+    },
+    {
+      "name": "proposals",
+      "description": "Propostas enviadas ao cliente por link"
     }
   ]
 }

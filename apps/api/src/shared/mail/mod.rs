@@ -162,6 +162,8 @@ mod tests {
 
     #[tokio::test]
     async fn arquivo_e_gravado_dentro_da_pasta() {
+        // O nome é sorteado, e só este teste usa a pasta.
+        // nosemgrep: rust.lang.security.temp-dir.temp-dir
         let dir = std::env::temp_dir().join(format!("moxeva-mail-{}", Uuid::now_v7().simple()));
         Mailer::file(dir.clone())
             .send(&mail("../../a@x.com"))

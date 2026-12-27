@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Tabelas que existem hoje, depois do bloco 2 da Etapa 5 (orçamentos). As de propostas entram aqui quando forem criadas. A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
+Tabelas que existem hoje, depois do bloco 3 da Etapa 5 (propostas por link). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
 
 ```mermaid
 erDiagram
@@ -23,6 +23,9 @@ erDiagram
     users |o--o{ budgets : "criou"
     budgets ||--o{ budget_items : "é feito de"
     catalog_items |o--o{ budget_items : "foi copiado para"
+    budgets ||--o{ proposals : "é enviado em"
+    users |o--o{ proposals : "criou e enviou"
+    proposals ||--o{ proposal_events : "tem na história"
 
     users {
         uuid id PK
@@ -55,6 +58,12 @@ erDiagram
         uuid id PK
         text slug UK "não muda"
         text name
+        text legal_name "sai na proposta, como os seguintes"
+        text document "CPF ou CNPJ"
+        citext email
+        text phone
+        jsonb address
+        text proposal_terms "condições da primeira versão"
     }
     tenant_memberships {
         uuid id PK
@@ -146,6 +155,40 @@ erDiagram
         numeric discount_value
         numeric line_total
     }
+    proposals {
+        uuid id PK "único com tenant_id"
+        uuid tenant_id FK "com budget_id"
+        uuid budget_id FK
+        smallint version "1 a 20, única no orçamento"
+        text status "draft, sent, approved, rejected, expired, canceled"
+        text title
+        text intro
+        text terms
+        date valid_until "obrigatória ao enviar"
+        jsonb document "o que o cliente recebeu, congelado"
+        numeric total "do documento"
+        uuid link_id "refaz o link, com a chave da API"
+        bytea link_hash UK "nunca o link"
+        uuid sent_by FK "nulo se a conta sumiu"
+        timestamptz sent_at
+        timestamptz first_viewed_at
+        timestamptz last_viewed_at
+        timestamptz closed_at
+        text decision_name "só se o cliente respondeu"
+        text decision_note "só a equipe vê"
+        uuid created_by FK "nulo se a conta sumiu"
+        integer revision
+    }
+    proposal_events {
+        uuid id PK
+        uuid tenant_id FK "com proposal_id"
+        uuid proposal_id FK
+        text type "enviada, vista, respondida, cancelada…"
+        uuid actor_user_id "nulo se foi pelo link; sem chave"
+        bytea ip_hash
+        text user_agent
+        timestamptz created_at
+    }
     roles {
         text key PK
         text name
@@ -178,12 +221,12 @@ O diagrama omite `created_at` e `updated_at` onde só registram a data da linha.
 
 A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de três variáveis, nunca em duas ao mesmo tempo ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
 
-| Contexto da transação | `tenants` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `audit_logs` |
-|---|---|---|---|---|---|
-| Empresa (`app.tenant_id`) | só a própria | só os dela | só os dela | só os dela | lê e grava só os dela |
-| Pessoa (`app.user_id`) | lê as de que participa | lê os próprios vínculos | nada | nada | grava eventos sem empresa |
-| Link (`app.token_hash`) | nada | nada | lê só o convite daquele link | nada | grava eventos sem empresa |
-| Nenhum | nada | nada | nada | nada | grava eventos sem empresa |
+| Contexto da transação | `tenants` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `proposals` | `proposal_events` | `audit_logs` |
+|---|---|---|---|---|---|---|---|
+| Empresa (`app.tenant_id`) | só a própria | só os dela | só os dela | só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela |
+| Pessoa (`app.user_id`) | lê as de que participa | lê os próprios vínculos | nada | nada | nada | nada | grava eventos sem empresa |
+| Link (`app.token_hash`) | nada | nada | lê só o convite daquele link | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa |
+| Nenhum | nada | nada | nada | nada | nada | nada | grava eventos sem empresa |
 
 Tabelas sem RLS, e por quê:
 
@@ -206,3 +249,8 @@ Tabelas sem RLS, e por quê:
 - **Os totais são gravados, e não recalculados na leitura.** A API calcula com decimais exatos, e o banco confere que o total é o subtotal menos o desconto.
 - **Cliente e item em uso não podem ser excluídos.** Quem recusa é a chave estrangeira, `NO ACTION`, que ainda permite excluir a empresa inteira.
 - **O histórico de um orçamento é lido da auditoria**, por um índice próprio. Ela guarda quais campos mudaram e o total antes e depois, sem o conteúdo.
+- **Uma proposta enviada guarda o documento inteiro**, e não aponta para o orçamento ([ADR-0019](../decisions/0019-proposta-congelada-e-link-recopiavel.md)). Um gatilho recusa mudar o conteúdo, sair de uma situação final ou excluir o que foi enviado, até para a dona das tabelas. Uma coluna nova já nasce congelada, porque o gatilho lista o que pode mudar, e não o que não pode.
+- **A situação mostrada é calculada em `proposal_state`.** "Visualizada" e "Vencida" não são gravadas na hora em que acontecem: saem da data da primeira visita e da validade. `expired` só é gravado quando uma versão nova é enviada. O dia é sempre o de São Paulo (`app_today`).
+- **Cada orçamento tem no máximo um rascunho e uma proposta em vigor**, garantido por dois índices únicos parciais.
+- **Só quem tem o link assina a resposta.** `decision_name` vazio numa proposta aprovada ou recusada quer dizer que a empresa registrou. O gatilho não deixa a empresa preencher esse campo nem inventar uma visita.
+- **A história da proposta não tem chave para pessoas**, só aceita inserção e dura tanto quanto ela.

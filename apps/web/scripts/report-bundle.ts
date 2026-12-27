@@ -44,8 +44,11 @@ const ROUTES: Record<string, string[]> = {
 	'/t/[slug]/orcamentos': inTenant('orcamentos'),
 	'/t/[slug]/orcamentos/novo': inTenant('orcamentos/novo'),
 	'/t/[slug]/orcamentos/[id]': inTenant('orcamentos/[id=uuid]'),
+	'/t/[slug]/propostas': inTenant('propostas'),
+	'/t/[slug]/propostas/[id]': inTenant('propostas/[id=uuid]'),
 	'/t/[slug]/membros': inTenant('membros'),
 	'/t/[slug]/configuracoes': inTenant('configuracoes'),
+	'/p/[token]': [ROOT, 'src/routes/p/[token]/+page.svelte'],
 	'/dev/ui': [ROOT, 'src/routes/dev/ui/+page.svelte']
 };
 

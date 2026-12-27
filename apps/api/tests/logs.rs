@@ -12,7 +12,7 @@ use std::{
 use api::shared::token::Token;
 use axum::http::{Method, StatusCode};
 use common::{
-    app::{PASSWORD, TestApp},
+    app::{PASSWORD, SHARE_LINK_KEY, TestApp},
     unique_email,
 };
 use serde_json::json;
@@ -116,6 +116,68 @@ async fn logs_nao_contem_segredos() {
         .await;
     assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
     assert_eq!(found.body["total"], 1, "{:?}", found.body);
+    // Duas propostas pelo ciclo inteiro: enviar, copiar, trocar, abrir, ver e responder.
+    let mut shared = Vec::new();
+    for (decision, note) in [
+        ("approved", serde_json::Value::Null),
+        ("rejected", json!("Motivo sigiloso")),
+    ] {
+        let call = |method: Method, rest: String, body: Option<serde_json::Value>| {
+            app.call(method, &format!("{path}{rest}"), body)
+                .session(&fourth)
+        };
+        let body = json!({ "customer_id": added.body["id"], "title": "Título sigiloso" });
+        let budget = call(Method::POST, "/budgets".into(), Some(body)).await.body;
+        let one = format!("/budgets/{}", budget["id"].as_str().unwrap());
+        let body = json!({ "revision": 1, "budget": {
+            "customer_id": added.body["id"], "title": "Título sigiloso", "notes": null,
+            "valid_until": "2999-01-01", "discount": null,
+            "items": [{
+                "catalog_item_id": null, "name": "Item sigiloso", "description": null,
+                "unit": "un", "quantity": "1", "unit_price": "45.67", "discount": null,
+            }],
+        } });
+        let saved = call(Method::PUT, one.clone(), Some(body)).await;
+        assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
+        let draft = call(Method::POST, format!("{one}/proposals"), None).await;
+        assert_eq!(draft.status, StatusCode::CREATED, "{:?}", draft.body);
+        let one = format!("/proposals/{}", draft.body["id"].as_str().unwrap());
+        let today: String = sqlx::query_scalar("SELECT app_today()::text")
+            .fetch_one(&app.db.app)
+            .await
+            .unwrap();
+        let body = json!({ "revision": 1, "proposal": {
+            "title": "Título sigiloso", "intro": "Apresentação sigilosa", "terms": null,
+            "valid_until": today,
+        } });
+        let saved = call(Method::PUT, one.clone(), Some(body)).await;
+        assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
+        let body = json!({ "revision": 2, "budget_revision": 2 });
+        let link = format!("{one}/link");
+        for reply in [
+            call(Method::POST, format!("{one}/send"), Some(body)).await,
+            call(Method::GET, link.clone(), None).await,
+            call(Method::POST, link, None).await,
+        ] {
+            assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+            let url = reply.body["url"].as_str().unwrap();
+            shared.push(url.rsplit('/').next().unwrap().to_owned());
+        }
+        let token = json!(shared.last());
+        let body = json!({ "token": token });
+        for (action, status) in [("open", 200), ("viewed", 204)] {
+            let reply = app
+                .post(&format!("/v1/public/proposals/{action}"), body.clone())
+                .await;
+            assert_eq!(reply.status, status, "{:?}", reply.body);
+        }
+        let body = json!({
+            "token": token, "decision": decision, "name": "Cliente Assinante", "note": note,
+        });
+        let reply = app.post("/v1/public/proposals/answer", body).await;
+        assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    }
+    invited.extend(shared);
     let hashes: Vec<String> = invited
         .iter()
         .map(|link| {
@@ -145,10 +207,6 @@ async fn logs_nao_contem_segredos() {
         &unknown,
         &guest,
         &member,
-        &invited[0],
-        &invited[1],
-        &hashes[0],
-        &hashes[1],
         &joined.session(),
         &session,
         &accepted.session(),
@@ -162,7 +220,18 @@ async fn logs_nao_contem_segredos() {
         "52998224725",
         "98765",
         "Anotação sigilosa",
-    ] {
+        SHARE_LINK_KEY,
+        "/p/",
+        "Cliente Assinante",
+        "Motivo sigiloso",
+        "Título sigiloso",
+        "Item sigiloso",
+        "Apresentação sigilosa",
+        "45.67",
+    ]
+    .into_iter()
+    .chain(invited.iter().chain(&hashes).map(String::as_str))
+    {
         let line = logs.lines().find(|line| line.contains(secret));
         assert_eq!(line, None, "vazou: {secret}");
     }

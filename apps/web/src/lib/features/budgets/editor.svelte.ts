@@ -5,6 +5,7 @@
  */
 import { untrack } from 'svelte';
 import { callApi, type ApiFailure } from '#lib/api/browser.js';
+import { ALREADY_APPROVED } from '#lib/api/problem.js';
 import type { components } from '#lib/api/schema.js';
 import {
 	checkBudget,
@@ -31,7 +32,8 @@ const WAIT_MS = 300;
 
 export type Row = BudgetItemData & { key: number };
 type Heading = Omit<BudgetData, 'items'>;
-export type EditorMessage = FormMessage | { kind: 'signed-out' };
+export type EditorMessage =
+	FormMessage | { kind: 'signed-out' } | { kind: 'approved'; text: string };
 
 /** Recusa de um campo. Vale enquanto ele tiver o valor recusado. */
 interface Refusal {
@@ -105,13 +107,16 @@ function isDraft(value: unknown): value is Draft {
 	);
 }
 
+/** A cópia, na aba, do que a pessoa digitou neste orçamento e não salvou. */
+export const budgetDraft = (id: string, owner: string) => tabDraft<Draft>(`orcamento:${id}`, owner);
+
 export function createEditor(
 	saved: BudgetDetails,
 	owner: string,
 	{ slug, onsaved }: { slug: string; onsaved?: () => void }
 ) {
 	const path = `/t/${slug}/budgets`;
-	const draft = tabDraft<Draft>(`orcamento:${saved.id}`, owner);
+	const draft = budgetDraft(saved.id, owner);
 
 	/** O que está salvo, como nos campos. */
 	let base = $state.raw(toBudgetForm(saved));
@@ -334,7 +339,10 @@ export function createEditor(
 	function fail(failure: ApiFailure, keys: number[]) {
 		if (failure.reason === 'signed-out') message = { kind: 'signed-out' };
 		else if (Object.keys(failure.fields).length) refuse(failure.fields, keys);
-		else message = { kind: 'error', text: failure.message };
+		else {
+			const kind = failure.problem?.type === 'already-approved' ? 'approved' : 'error';
+			message = { kind, text: failure.message };
+		}
 	}
 
 	async function save(): Promise<void> {
@@ -361,7 +369,12 @@ export function createEditor(
 			body: { revision: current.revision, budget: toBudgetBody(data) }
 		});
 		let again = false;
-		if (result.ok) accept(result.data, keys, sent);
+		if (result.ok && result.data.locked) {
+			// Aprovado enquanto salvava: o que voltou é o que o cliente aprovou, e não esta edição.
+			unanswered = before;
+			message = { kind: 'approved', text: ALREADY_APPROVED };
+			keep();
+		} else if (result.ok) accept(result.data, keys, sent);
 		else {
 			// Recusado não foi gravado: volta a valer a dúvida que havia antes.
 			if (result.reason !== 'unavailable') unanswered = before;
@@ -402,6 +415,10 @@ export function createEditor(
 	}
 
 	const found: unknown = draft.read();
+	if (isDraft(found) && saved.customer_locked) {
+		found.customer = saved.customer.name;
+		found.data.customer_id = saved.customer.id;
+	}
 	if (isDraft(found) && !sameBudget(found.data, base)) {
 		show(found.data, found.customer);
 		recovered = true;
@@ -434,6 +451,10 @@ export function createEditor(
 		form,
 		get customer() {
 			return customer;
+		},
+		/** Depois do primeiro envio. Se a tela ainda tem outro cliente, é preciso poder desfazer. */
+		get customerLocked() {
+			return current.customer_locked && form.customer_id === current.customer.id;
 		},
 		chooseCustomer: (chosen: { id: string; name: string }) => {
 			form.customer_id = chosen.id;

@@ -2,17 +2,21 @@ use axum::{
     extract::{FromRequestParts, Query},
     http::request::Parts,
 };
-use serde::{Deserialize, Serialize, Serializer};
-use time::{Date, OffsetDateTime, macros::format_description};
+use serde::{Deserialize, Serialize};
+use time::{Date, OffsetDateTime};
 use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::{Validate, ValidationError};
 
 use super::calc::{Discount, DiscountKind, Line, Totals};
 use crate::{
-    modules::customers::CustomerRef,
+    modules::{
+        customers::CustomerRef,
+        proposals::{BudgetProposal, ProposalState},
+    },
     shared::{
         audit::changed_fields,
+        date,
         error::AppError,
         money::{Money, Quantity},
         pagination::{ListQuery, NoKind},
@@ -76,19 +80,6 @@ fn valid_quantity(typed: &str) -> Result<(), ValidationError> {
 
 fn valid_price(typed: &str) -> Result<(), ValidationError> {
     Money::parse(typed).map(drop)
-}
-
-fn parse_date(typed: &str) -> Option<Date> {
-    let date = Date::parse(typed, format_description!("[year]-[month]-[day]")).ok()?;
-    // Um ano como 0202 é erro de digitação.
-    (2000..=2999).contains(&date.year()).then_some(date)
-}
-
-/// Uma data que já passou vale: o orçamento pode ser reaberto meses depois.
-fn valid_date(typed: &str) -> Result<(), ValidationError> {
-    parse_date(typed)
-        .map(drop)
-        .ok_or_else(|| issue("invalid_date", "Informe uma data que exista."))
 }
 
 /// A regra fica na lista inteira, e não no campo: a biblioteca não aceita um erro da lista e outro
@@ -193,7 +184,7 @@ pub struct BudgetInput {
     pub notes: Option<String>,
     /// Até quando vale, como `2027-01-31`.
     #[serde(deserialize_with = "optional")]
-    #[validate(custom(function = "valid_date"))]
+    #[validate(custom(function = "date::valid"))]
     #[schema(required, nullable, format = Date)]
     pub valid_until: Option<String>,
     /// Desconto geral, sobre a soma dos itens.
@@ -311,7 +302,7 @@ impl TryFrom<BudgetInput> for BudgetData {
             title: input.title,
             notes: input.notes,
             valid_until: match input.valid_until {
-                Some(typed) => Some(parse_date(&typed).ok_or_else(unchecked)?),
+                Some(typed) => Some(date::parse(&typed).ok_or_else(unchecked)?),
                 None => None,
             },
             discount: exact_discount(input.discount.as_ref())?,
@@ -337,7 +328,7 @@ impl BudgetData {
         }
     }
 
-    pub(super) fn lines(&self) -> Vec<Line> {
+    pub(crate) fn lines(&self) -> Vec<Line> {
         self.items
             .iter()
             .map(|item| Line {
@@ -361,14 +352,6 @@ impl BudgetData {
     }
 }
 
-/// `2027-01-31`, sem horário.
-fn iso_date<S: Serializer>(date: &Option<Date>, serializer: S) -> Result<S::Ok, S::Error> {
-    match date {
-        Some(date) => serializer.collect_str(date),
-        None => serializer.serialize_none(),
-    }
-}
-
 /// Item de um orçamento gravado.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct BudgetItem {
@@ -379,6 +362,61 @@ pub struct BudgetItem {
     pub total: Money,
 }
 
+/// Situação de um orçamento: a da proposta que mais importa nele. Na ordem: aprovada, em aberto,
+/// rascunho e, por fim, a encerrada mais nova.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum BudgetState {
+    /// Ainda sem proposta.
+    None,
+    Draft,
+    Sent,
+    Viewed,
+    Approved,
+    Rejected,
+    Expired,
+    Canceled,
+}
+
+impl BudgetState {
+    /// `proposals` vem da mais nova para a mais antiga. As consultas da lista e do filtro repetem
+    /// esta regra em SQL, e um teste confere que as três concordam.
+    fn of(proposals: &[BudgetProposal]) -> Self {
+        let rank = |state: ProposalState| match state {
+            ProposalState::Approved => 0,
+            ProposalState::Sent | ProposalState::Viewed => 1,
+            ProposalState::Draft => 2,
+            _ => 3,
+        };
+        // Entre iguais, `min_by_key` fica com a primeira, que é a mais nova.
+        proposals
+            .iter()
+            .map(|proposal| proposal.state)
+            .min_by_key(|state| rank(*state))
+            .map_or(Self::None, Self::from)
+    }
+
+    /// Para o que veio do banco. Vazio: sem proposta.
+    pub(super) fn from_stored(key: Option<&str>) -> Result<Self, AppError> {
+        let state = key.map(ProposalState::from_stored).transpose()?;
+        Ok(state.map_or(Self::None, Self::from))
+    }
+}
+
+impl From<ProposalState> for BudgetState {
+    fn from(state: ProposalState) -> Self {
+        match state {
+            ProposalState::Draft => Self::Draft,
+            ProposalState::Sent => Self::Sent,
+            ProposalState::Viewed => Self::Viewed,
+            ProposalState::Approved => Self::Approved,
+            ProposalState::Rejected => Self::Rejected,
+            ProposalState::Expired => Self::Expired,
+            ProposalState::Canceled => Self::Canceled,
+        }
+    }
+}
+
 /// Orçamento numa lista.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct BudgetSummary {
@@ -387,11 +425,13 @@ pub struct BudgetSummary {
     pub number: i32,
     pub title: String,
     pub customer: CustomerRef,
+    /// Se há uma proposta aprovada, o total dela.
     #[schema(value_type = String, example = "1234.50")]
     pub total: Money,
-    #[serde(serialize_with = "iso_date")]
+    #[serde(with = "date::iso")]
     #[schema(required, nullable)]
     pub valid_until: Option<Date>,
+    pub state: BudgetState,
     pub archived: bool,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
@@ -407,7 +447,7 @@ pub struct BudgetDetails {
     pub customer: CustomerRef,
     #[schema(required, nullable)]
     pub notes: Option<String>,
-    #[serde(serialize_with = "iso_date")]
+    #[serde(with = "date::iso")]
     #[schema(required, nullable)]
     pub valid_until: Option<Date>,
     #[schema(required, nullable)]
@@ -423,6 +463,13 @@ pub struct BudgetDetails {
     pub total: Money,
     /// Sobe a cada edição.
     pub revision: i32,
+    pub state: BudgetState,
+    /// Há uma proposta aprovada: o conteúdo é o dela, e não se edita mais.
+    pub locked: bool,
+    /// Alguma proposta já foi enviada: o cliente não se troca mais.
+    pub customer_locked: bool,
+    /// Da versão mais nova para a mais antiga.
+    pub proposals: Vec<BudgetProposal>,
     pub archived: bool,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
@@ -444,8 +491,14 @@ pub struct BudgetRow {
     pub updated_at: OffsetDateTime,
 }
 
-impl From<BudgetRow> for BudgetDetails {
-    fn from(row: BudgetRow) -> Self {
+impl BudgetDetails {
+    /// Se há uma aprovada, `row` já traz o conteúdo dela.
+    pub(super) fn new(row: BudgetRow, proposals: Vec<BudgetProposal>) -> Self {
+        let any = |test: fn(ProposalState) -> bool| proposals.iter().any(|p| test(p.state));
+        let (locked, customer_locked) = (
+            any(|state| state == ProposalState::Approved),
+            any(|state| state != ProposalState::Draft),
+        );
         let items = row.data.items.into_iter().zip(row.totals.lines);
         Self {
             id: row.id,
@@ -462,6 +515,10 @@ impl From<BudgetRow> for BudgetDetails {
             discount_total: row.totals.discount_total,
             total: row.totals.total,
             revision: row.revision,
+            state: BudgetState::of(&proposals),
+            locked,
+            customer_locked,
+            proposals,
             archived: row.archived,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -474,22 +531,46 @@ impl From<BudgetRow> for BudgetDetails {
 pub struct BudgetQuery {
     pub list: ListQuery<NoKind>,
     pub customer: Option<Uuid>,
+    pub state: Option<BudgetFilter>,
+}
+
+/// `none`, uma das situações da proposta ou `open`: enviada e ainda no prazo, vista ou não.
+#[derive(Clone, Copy, Debug, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum BudgetFilter {
+    None,
+    Draft,
+    Sent,
+    Viewed,
+    Approved,
+    Rejected,
+    Expired,
+    Canceled,
+    Open,
+}
+
+impl BudgetFilter {
+    /// As situações que passam pelo filtro.
+    pub(super) fn states(self) -> Vec<String> {
+        let states: &[&str] = match self {
+            Self::None => &["none"],
+            Self::Draft => &["draft"],
+            Self::Sent => &["sent"],
+            Self::Viewed => &["viewed"],
+            Self::Approved => &["approved"],
+            Self::Rejected => &["rejected"],
+            Self::Expired => &["expired"],
+            Self::Canceled => &["canceled"],
+            Self::Open => &["sent", "viewed"],
+        };
+        states.iter().map(ToString::to_string).collect()
+    }
 }
 
 #[derive(Deserialize)]
-struct CustomerFilter {
+struct Filters {
     customer: Option<Uuid>,
-}
-
-impl BudgetQuery {
-    /// O número procurado, quando a busca é um: `12`, `#12` ou `nº 12`.
-    pub(super) fn number(&self) -> Option<i32> {
-        self.list
-            .text()?
-            .trim_start_matches(['#', 'n', 'º', '°', '.', ' '])
-            .parse()
-            .ok()
-    }
+    state: Option<BudgetFilter>,
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for BudgetQuery {
@@ -497,12 +578,13 @@ impl<S: Send + Sync> FromRequestParts<S> for BudgetQuery {
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         let list = ListQuery::from_request_parts(parts, state).await?;
-        let Query(filter) = Query::<CustomerFilter>::from_request_parts(parts, state)
+        let Query(filter) = Query::<Filters>::from_request_parts(parts, state)
             .await
             .map_err(|_| AppError::Validation(Vec::new()))?;
         Ok(Self {
             list,
             customer: filter.customer,
+            state: filter.state,
         })
     }
 }

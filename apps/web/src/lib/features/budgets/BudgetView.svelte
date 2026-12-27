@@ -3,8 +3,9 @@
 	import Detail from '#lib/features/records/Detail.svelte';
 	import { formatQuantity } from '#lib/utils/decimal.js';
 	import { formatCurrency, formatDay } from '#lib/utils/format.js';
-	import { formatDiscount, type BudgetDetails } from './budget.js';
+	import type { BudgetDetails } from './budget.js';
 	import BudgetTotals from './BudgetTotals.svelte';
+	import { formatDiscount } from './discount.js';
 
 	let {
 		budget,

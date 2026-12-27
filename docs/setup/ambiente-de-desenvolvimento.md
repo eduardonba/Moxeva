@@ -70,7 +70,9 @@ O `.env` é ignorado pelo Git e pelo Docker. `POSTGRES_SUPERUSER_PASSWORD` só �
 
 **E-mails.** Com `MAIL_TRANSPORT=file` (o padrão do exemplo), nada é enviado: cada mensagem vira um arquivo `.html` na pasta `.mail`, na raiz do projeto. Para confirmar um cadastro ou redefinir a senha, abra o arquivo mais recente no navegador e clique no link. A pasta fica fora do Git porque os links dão acesso à conta. Para enviar de verdade, use `MAIL_TRANSPORT=smtp` e preencha as variáveis `SMTP_*`.
 
-**`AUDIT_IP_KEY`.** Protege os endereços IP guardados na auditoria. Vazia, a API gera uma chave a cada execução, o que basta em desenvolvimento. Em produção é obrigatória, assim como `MAIL_TRANSPORT=smtp` e um `PUBLIC_APP_ORIGIN` com `https`; sem isso a API não inicia.
+**`AUDIT_IP_KEY`.** Protege os endereços IP guardados na auditoria. Vazia, a API gera uma chave a cada execução, o que basta em desenvolvimento. Em produção é obrigatória, assim como `SHARE_LINK_KEY`, `MAIL_TRANSPORT=smtp` e um `PUBLIC_APP_ORIGIN` com `https`; sem isso a API não inicia.
+
+**`SHARE_LINK_KEY`.** Refaz o link de uma proposta quando a empresa pede para copiá-lo de novo (ADR-0019). Se estiver vazia ou faltar no `.env`, o `dev-env.ps1` sorteia uma na primeira vez e a grava no arquivo. Se ela mudar, os links já enviados continuam abrindo, mas não podem mais ser copiados: é preciso trocar o link.
 
 **`ADDRESS_HEADER`.** Diz ao site de qual header vem o endereço do visitante quando há um proxy na frente, por exemplo `x-forwarded-for` (com `XFF_DEPTH` indicando quantos proxies existem). Com `ORIGIN` em `https`, o site não inicia sem ele. Sem proxy, como em desenvolvimento, deixe sem definir: qualquer visitante poderia escrever o header e fugir dos limites de tentativas.
 
@@ -136,7 +138,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo
 | Contas de ponta a ponta (navegador, web, API e banco) | `pnpm --filter web test:accounts` |
 | Web: tamanho do JavaScript inicial | `pnpm --filter web run build` e depois `pnpm --filter web run bundle:report` |
 
-**Bancos de teste.** Os testes da API usam o banco `app_test` e os de ponta a ponta o `app_e2e`. Os dois são criados na primeira execução, o que pode levar minutos num HD mecânico, e mantidos para as próximas. O banco de desenvolvimento `app` nunca é usado nos testes. Para recomeçar do zero, apague o banco de teste; ele é recriado sozinho.
+**Bancos de teste.** Os testes da API usam o banco `app_test` e os de ponta a ponta o `app_e2e`. Os dois são criados na primeira execução, o que pode levar minutos num HD mecânico, e mantidos para as próximas. O banco de desenvolvimento `app` nunca é usado nos testes. Os de ponta a ponta também chamam o `psql`, que vem com o PostgreSQL; no Windows, ele é encontrado mesmo fora do PATH. Para recomeçar do zero, apague o banco de teste; ele é recriado sozinho.
 
 **Consultas SQL.** O SQLx confere cada consulta com o banco durante a compilação. Para compilar sem banco (CI, Docker), o resultado fica gravado em `apps/api/.sqlx`, que vai para o Git. Depois de mudar uma migration ou uma consulta, rode `migrate` e em seguida `prepare`.
 

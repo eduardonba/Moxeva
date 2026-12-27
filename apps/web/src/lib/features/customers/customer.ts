@@ -1,5 +1,6 @@
 import type { components } from '#lib/api/schema.js';
 import { CUSTOMER_KINDS, type ContactData, type CustomerData } from '#lib/schemas/customer.js';
+import { toAddressForm } from '#lib/schemas/address.js';
 import type { DescribedField } from '#lib/utils/api-form.js';
 import { formatDocument, formatPostalCode, normalizeDocument } from '#lib/utils/document.js';
 
@@ -15,20 +16,13 @@ export const DOCUMENT_LABEL: Record<CustomerKind, string> = { person: 'CPF', com
 
 /** Cliente da API como nos campos da tela. */
 export function toCustomerForm(customer: Customer): CustomerData {
-	const { address } = customer;
 	return {
 		kind: customer.kind,
 		name: customer.name,
 		document: formatDocument(customer.document ?? ''),
 		email: customer.email ?? '',
 		phone: customer.phone ?? '',
-		postal_code: formatPostalCode(address?.postal_code ?? ''),
-		street: address?.street ?? '',
-		number: address?.number ?? '',
-		complement: address?.complement ?? '',
-		district: address?.district ?? '',
-		city: address?.city ?? '',
-		state: address?.state ?? '',
+		...toAddressForm(customer.address),
 		notes: customer.notes ?? '',
 		revision: customer.revision
 	};

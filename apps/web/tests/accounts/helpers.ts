@@ -188,6 +188,68 @@ export async function fillBudget(
 	expect(response.status(), await response.text()).toBe(200);
 }
 
+/** Chama a API com a sessão da página, e falha se ela recusar. `path` vem depois de `/v1`. */
+export async function callApi<T = unknown>(
+	page: Page,
+	method: 'GET' | 'POST' | 'PUT',
+	path: string,
+	data?: unknown
+): Promise<T> {
+	const response = await page.request.fetch(`/api/v1${path}`, {
+		method,
+		headers: { origin: new URL(page.url()).origin },
+		data
+	});
+	const text = await response.text();
+	expect(response.ok(), `${method} ${path}: ${text}`).toBe(true);
+	return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Daqui a tantos dias, como a API recebe uma data. */
+export const dayFromNow = (days: number): string =>
+	new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Cria e envia uma proposta pela API, com a sessão da página. Devolve o endereço dela para a empresa
+ * e o que o cliente recebe, `/p/…`.
+ */
+export async function sendProposal(
+	page: Page,
+	budget: string,
+	changes: Record<string, unknown> = {}
+): Promise<{ address: string; link: string }> {
+	type Draft = { id: string; title: string; revision: number; budget_revision: number };
+	const [address, id] = budget.split('/orcamentos/');
+	const draft = await callApi<Draft>(page, 'POST', `${address}/budgets/${id}/proposals`);
+	const path = `${address}/proposals/${draft.id}`;
+	const { revision, budget_revision } = await callApi<Draft>(page, 'PUT', path, {
+		revision: draft.revision,
+		proposal: {
+			title: draft.title,
+			intro: null,
+			terms: null,
+			valid_until: dayFromNow(30),
+			...changes
+		}
+	});
+	const { url } = await callApi<{ url: string }>(page, 'POST', `${path}/send`, {
+		revision,
+		budget_revision
+	});
+	return { address: `${address}/propostas/${draft.id}`, link: new URL(url).pathname };
+}
+
+/** O e-mail desse tipo para o endereço, quando chegar. */
+export async function readMail(email: string, kind: string): Promise<string> {
+	let content = '';
+	await expect(async () => {
+		const file = (await readdir(MAIL_DIR)).find((file) => file.endsWith(`-${kind}-${email}.html`));
+		expect(file, `e-mail ${kind}`).toBeDefined();
+		content = await readFile(join(MAIL_DIR, file!), 'utf8');
+	}).toPass({ timeout: 15_000 });
+	return content;
+}
+
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
 	await page.getByLabel('E-mail').fill(email);
 	await page.getByLabel('Senha', { exact: true }).fill(password);

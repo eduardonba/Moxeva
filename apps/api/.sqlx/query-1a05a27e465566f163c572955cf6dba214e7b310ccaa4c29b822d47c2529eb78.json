@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\"\n           FROM budgets b\n           JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id\n           LEFT JOIN (\n             SELECT DISTINCT ON (p.budget_id) p.budget_id,\n                    CASE WHEN p.status <> 'sent' THEN p.status\n                         WHEN p.valid_until < (SELECT app_today()) THEN 'expired'\n                         WHEN p.first_viewed_at IS NOT NULL THEN 'viewed'\n                         ELSE 'sent' END AS state\n             FROM proposals p\n             WHERE p.tenant_id = $1 AND $7::text[] IS NOT NULL\n             ORDER BY p.budget_id,\n                      CASE WHEN p.status = 'approved' THEN 0\n                           WHEN p.status = 'sent' AND p.valid_until >= (SELECT app_today()) THEN 1\n                           WHEN p.status = 'draft' THEN 2 ELSE 3 END,\n                      p.version DESC\n           ) f ON f.budget_id = b.id\n           WHERE b.tenant_id = $1 AND (b.archived_at IS NOT NULL) = $2\n             AND ($3::uuid IS NULL OR b.customer_id = $3)\n             AND ($7::text[] IS NULL OR coalesce(f.state, 'none') = ANY ($7))\n             AND ($4::text IS NULL OR b.number = $6::integer\n                  OR strpos(b.search_text, $4) > 0 OR strpos(c.search_text, $4) > 0\n                  OR strpos(c.search_text, $5::text) > 0)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1a05a27e465566f163c572955cf6dba214e7b310ccaa4c29b822d47c2529eb78"
+}

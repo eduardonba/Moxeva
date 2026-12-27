@@ -1,4 +1,4 @@
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -54,7 +54,7 @@ pub struct CustomerInput {
     pub name: String,
     /// CPF de uma pessoa ou CNPJ de uma empresa, com ou sem pontuação. Volta só com letras e
     /// números.
-    #[serde(deserialize_with = "document")]
+    #[serde(deserialize_with = "tax_id::optional")]
     #[schema(required, nullable)]
     pub document: Option<String>,
     #[serde(deserialize_with = "optional_email")]
@@ -105,14 +105,6 @@ impl CustomerInput {
     }
 }
 
-/// Só espaços é o mesmo que nada. Já `---` é um número errado, e não um campo vazio.
-fn document<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
-    let typed = Option::<String>::deserialize(deserializer)?;
-    Ok(typed
-        .filter(|typed| !typed.trim().is_empty())
-        .map(|typed| tax_id::normalize(&typed)))
-}
-
 fn document_fits_kind(input: &CustomerInput) -> Result<(), ValidationError> {
     let Some(document) = &input.document else {
         return Ok(());
@@ -127,10 +119,7 @@ fn document_fits_kind(input: &CustomerInput) -> Result<(), ValidationError> {
             "wrong_kind",
             "Este é um CNPJ. Para usá-lo, escolha Empresa.",
         ),
-        (None, _) => (
-            "invalid_document",
-            "Confira o número. Ele não é um CPF nem um CNPJ.",
-        ),
+        (None, _) => tax_id::INVALID,
     };
     Err(on_field("document", code, message))
 }

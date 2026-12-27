@@ -10,8 +10,8 @@ use uuid::Uuid;
 use super::{
     calc::{self, CalcError, Discount, Line, Totals},
     dto::{
-        BudgetData, BudgetDetails, BudgetQuery, BudgetSummary, BudgetUpdate, HistoryAction,
-        HistoryEvent, NewBudget, PreviewInput,
+        BudgetData, BudgetDetails, BudgetQuery, BudgetRow, BudgetSummary, BudgetUpdate,
+        HistoryAction, HistoryEvent, NewBudget, PreviewInput,
     },
     repo,
 };
@@ -20,6 +20,7 @@ use crate::{
     modules::{
         catalog,
         customers::{self, CustomerRef},
+        proposals::{self, BudgetProposal, ProposalState},
         tenants::{
             TenantTx,
             access::{Authorized, BudgetsWrite, Member},
@@ -57,8 +58,9 @@ pub async fn read(
 ) -> Result<BudgetDetails, AppError> {
     let mut tx = access.snapshot(&state.db).await?;
     let row = repo::find(&mut tx, id).await?.ok_or(AppError::NotFound)?;
+    let details = details(&mut tx, row).await?;
     tx.commit().await?;
-    Ok(row.into())
+    Ok(details)
 }
 
 /// A mesma conta do salvamento, sem gravar nada.
@@ -91,16 +93,26 @@ pub async fn update(
     let totals = totals_of(&data)?;
     let mut tx = access.begin(&state.db).await?;
     let current = repo::lock(&mut tx, id).await?.ok_or(AppError::NotFound)?;
+    // Um envio também prende o orçamento. Uma aprovação não, e pode chegar logo depois daqui: a
+    // página passa a mostrar o aprovado, e o que esta edição gravar não aparece.
+    let versions = proposals::repo::of_budget(&mut tx, id).await?;
+    let has = |test: fn(ProposalState) -> bool| versions.iter().any(|v| test(v.state));
+    if has(|state| state == ProposalState::Approved) {
+        return Err(AppError::AlreadyApproved);
+    }
     if current.revision != update.revision {
         return Err(AppError::Stale);
     }
     let fields = data.changed_from(&current.data);
     if !fields.is_empty() {
         // Continuar com o mesmo cliente vale até depois de ele ser arquivado.
-        if data.customer_id != current.data.customer_id
-            && usable_customer(&mut tx, data.customer_id).await?.archived
-        {
-            return Err(archived_customer());
+        if data.customer_id != current.data.customer_id {
+            if has(|state| state != ProposalState::Draft) {
+                return Err(locked_customer());
+            }
+            if usable_customer(&mut tx, data.customer_id).await?.archived {
+                return Err(archived_customer());
+            }
         }
         if data.items != current.data.items {
             known_catalog_items(&mut tx, &data).await?;
@@ -125,8 +137,8 @@ pub async fn update(
     finish(tx, id).await
 }
 
-/// Orçamento novo com o mesmo conteúdo. Os preços são os do original, e não os de hoje no
-/// catálogo.
+/// Orçamento novo com o mesmo conteúdo: o aprovado, se há um, ou o atual. Os preços são os do
+/// original, e não os de hoje no catálogo.
 pub async fn duplicate(
     state: &AppState,
     access: &Authorized<BudgetsWrite>,
@@ -141,9 +153,15 @@ pub async fn duplicate(
     {
         return Err(AppError::CustomerArchived);
     }
-    let copy = copy_of(&original.data);
-    // Eles existem, porque o original os usa. Aqui só ficam presos antes do contador.
-    known_catalog_items(&mut tx, &copy).await?;
+    let versions = proposals::repo::of_budget(&mut tx, id).await?;
+    let approved = approved_content(&mut tx, &versions, original.customer.id).await?;
+    let mut copy = copy_of(approved.as_ref().map_or(&original.data, |(data, _)| data));
+    // Os itens do orçamento existem no catálogo, porque ele os usa. Um que foi aprovado pode já
+    // não existir: fica como se tivesse sido digitado. Os outros ficam presos antes do contador.
+    let gone = missing_catalog_items(&mut tx, &copy).await?;
+    for item in &mut copy.items {
+        item.catalog_item_id = item.catalog_item_id.filter(|id| !gone.contains(id));
+    }
     insert(
         tx,
         state,
@@ -174,6 +192,10 @@ pub async fn set_archived(
     let mut tx = access.begin(&state.db).await?;
     let current = repo::lock(&mut tx, id).await?.ok_or(AppError::NotFound)?;
     if current.archived != archived {
+        let versions = proposals::repo::of_budget(&mut tx, id).await?;
+        if archived && versions.iter().any(|version| version.state.is_open()) {
+            return Err(AppError::ProposalSent);
+        }
         repo::set_archived(&mut tx, id, archived).await?;
         let action = if archived {
             HistoryAction::Archived
@@ -193,7 +215,14 @@ pub async fn delete(
 ) -> Result<(), AppError> {
     let mut tx = access.begin(&state.db).await?;
     let current = repo::lock(&mut tx, id).await?.ok_or(AppError::NotFound)?;
-    repo::delete(&mut tx, id).await?;
+    // Quem cria uma proposta também prende o orçamento, então nenhuma nasce no meio disto.
+    repo::delete(&mut tx, id).await.map_err(|error| {
+        if error.violates(repo::PROPOSALS_KEY) {
+            AppError::HasProposals
+        } else {
+            error
+        }
+    })?;
     let changes = json!({ "number": current.number, "total": current.totals.total });
     let context = &access.session.context;
     record(&mut tx, state, context, "budget.deleted", id, Some(changes)).await?;
@@ -236,6 +265,15 @@ async fn usable_customer(tx: &mut TenantTx, id: Uuid) -> Result<CustomerRef, App
     })
 }
 
+/// Uma proposta enviada diz o nome do cliente: outra versão não pode ser de outra pessoa.
+fn locked_customer() -> AppError {
+    AppError::Validation(vec![FieldError::new(
+        "customer_id",
+        "locked",
+        "O cliente não muda depois do primeiro envio.",
+    )])
+}
+
 fn archived_customer() -> AppError {
     AppError::Validation(vec![FieldError::new(
         "customer_id",
@@ -247,17 +285,7 @@ fn archived_customer() -> AppError {
 /// Todo item copiado do catálogo ainda existe nele, arquivado ou não. O preço não é comparado: a
 /// cópia pertence ao orçamento.
 async fn known_catalog_items(tx: &mut TenantTx, data: &BudgetData) -> Result<(), AppError> {
-    let mut wanted: Vec<Uuid> = data
-        .items
-        .iter()
-        .filter_map(|item| item.catalog_item_id)
-        .collect();
-    wanted.sort_unstable();
-    wanted.dedup();
-    if wanted.is_empty() {
-        return Ok(());
-    }
-    let missing = catalog::repo::missing(tx, &wanted).await?;
+    let missing = missing_catalog_items(tx, data).await?;
     if missing.is_empty() {
         return Ok(());
     }
@@ -274,6 +302,25 @@ async fn known_catalog_items(tx: &mut TenantTx, data: &BudgetData) -> Result<(),
             })
         });
     Err(AppError::Validation(errors.collect()))
+}
+
+/// Itens do catálogo que este conteúdo usa e não existem mais. Os outros ficam presos até o fim da
+/// transação.
+async fn missing_catalog_items(
+    tx: &mut TenantTx,
+    data: &BudgetData,
+) -> Result<Vec<Uuid>, AppError> {
+    let mut wanted: Vec<Uuid> = data
+        .items
+        .iter()
+        .filter_map(|item| item.catalog_item_id)
+        .collect();
+    wanted.sort_unstable();
+    wanted.dedup();
+    if wanted.is_empty() {
+        return Ok(Vec::new());
+    }
+    catalog::repo::missing(tx, &wanted).await
 }
 
 fn totals_of(data: &BudgetData) -> Result<Totals, AppError> {
@@ -324,13 +371,40 @@ async fn insert(
     finish(tx, id).await
 }
 
+/// O orçamento com as propostas dele. Depois de uma aprovação, o conteúdo é o que foi aprovado,
+/// mesmo que o orçamento tenha mudado entre o envio e a resposta.
+async fn details(tx: &mut TenantTx, mut row: BudgetRow) -> Result<BudgetDetails, AppError> {
+    let versions = proposals::repo::of_budget(tx, row.id).await?;
+    if let Some((data, totals)) = approved_content(tx, &versions, row.customer.id).await? {
+        (row.data, row.totals) = (data, totals);
+    }
+    Ok(BudgetDetails::new(row, versions))
+}
+
+/// O conteúdo da proposta aprovada, se há uma.
+async fn approved_content(
+    tx: &mut TenantTx,
+    versions: &[BudgetProposal],
+    customer_id: Uuid,
+) -> Result<Option<(BudgetData, Totals)>, AppError> {
+    let approved = versions
+        .iter()
+        .find(|version| version.state == ProposalState::Approved);
+    let Some(approved) = approved else {
+        return Ok(None);
+    };
+    let document = proposals::repo::document(tx, approved.id).await?;
+    Ok(Some(document.into_content(customer_id)))
+}
+
 /// Lê o orçamento como ficou e confirma a transação.
 async fn finish(mut tx: TenantTx, id: Uuid) -> Result<BudgetDetails, AppError> {
     let row = repo::find(&mut tx, id)
         .await?
         .ok_or(AppError::Internal("orçamento recém-gravado sumiu"))?;
+    let details = details(&mut tx, row).await?;
     tx.commit().await?;
-    Ok(row.into())
+    Ok(details)
 }
 
 async fn record(

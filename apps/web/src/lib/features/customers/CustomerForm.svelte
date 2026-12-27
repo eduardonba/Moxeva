@@ -7,7 +7,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import { STATES } from '#lib/config/states.js';
+	import AddressFields from '#lib/features/records/AddressFields.svelte';
 	import RecordAlert from '#lib/features/records/RecordAlert.svelte';
 	import { customerSchema, type CustomerData } from '#lib/schemas/customer.js';
 	import { apiForm, type FormMessage } from '#lib/utils/api-form.js';
@@ -37,14 +37,6 @@
 	onMount(() => {
 		mounted = true;
 	});
-
-	const ADDRESS_TEXT = [
-		{ name: 'street', label: 'Rua', class: 'sm:col-span-4' },
-		{ name: 'number', label: 'Número', class: 'sm:col-span-2' },
-		{ name: 'complement', label: 'Complemento', class: 'sm:col-span-3' },
-		{ name: 'district', label: 'Bairro', class: 'sm:col-span-3' },
-		{ name: 'city', label: 'Cidade', class: 'sm:col-span-4' }
-	] as const;
 </script>
 
 <!-- São dados de outra pessoa: o navegador não deve sugerir os de quem cadastra. -->
@@ -99,44 +91,7 @@
 		</div>
 	</div>
 
-	<fieldset class="flex flex-col gap-4">
-		<legend class="mb-4 font-semibold">Endereço</legend>
-		<div class="grid gap-4 sm:grid-cols-6">
-			<div class="sm:col-span-2">
-				<Field label="CEP" error={$errors.postal_code?.[0]}>
-					{#snippet children(control)}
-						<Input
-							{...control}
-							name="postal_code"
-							inputmode="numeric"
-							bind:value={$form.postal_code}
-						/>
-					{/snippet}
-				</Field>
-			</div>
-			{#each ADDRESS_TEXT as { name, label, class: span } (name)}
-				<div class={[span, name === 'street' && 'sm:col-start-3']}>
-					<Field {label} error={$errors[name]?.[0]}>
-						{#snippet children(control)}
-							<Input {...control} {name} bind:value={$form[name]} />
-						{/snippet}
-					</Field>
-				</div>
-			{/each}
-			<div class="sm:col-span-2">
-				<Field label="Estado" error={$errors.state?.[0]}>
-					{#snippet children(control)}
-						<NativeSelect
-							{...control}
-							name="state"
-							options={[{ value: '', label: 'Não informado' }, ...STATES]}
-							bind:value={$form.state}
-						/>
-					{/snippet}
-				</Field>
-			</div>
-		</div>
-	</fieldset>
+	<AddressFields {form} {errors} />
 
 	<Field label="Observações" description="Só a sua equipe vê." error={$errors.notes?.[0]}>
 		{#snippet children(control)}

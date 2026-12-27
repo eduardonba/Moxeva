@@ -93,6 +93,34 @@ describe('ListFilters', () => {
 		});
 	});
 
+	it('com situações, mudar uma aplica na hora e volta à primeira página', async () => {
+		const states = [
+			{ value: 'open', label: 'Aguardando resposta' },
+			{ value: 'draft', label: 'Rascunho' }
+		];
+		const { container, rerender } = await render(ListFilters, {
+			...props,
+			kinds: undefined,
+			states,
+			query: { ...props.query, state: 'open' }
+		});
+		const sent = capture(container);
+		await expect.element(status()).toHaveValue('open');
+		await expect.element(clear()).toHaveAttribute('href', '/t/lume/clientes');
+		await status().selectOptions('Rascunho');
+		expect(sent).toHaveBeenLastCalledWith({ busca: '', situacao: 'draft', arquivados: '' });
+		await page.getByRole('combobox', { name: 'Mostrar' }).selectOptions('Arquivados');
+		expect(sent).toHaveBeenLastCalledWith({ busca: '', situacao: 'draft', arquivados: '1' });
+
+		await rerender({ ...props, kinds: undefined, states, archivable: false });
+		await expect.element(status()).toHaveValue('');
+		expect(Object.fromEntries(new FormData(container.querySelector('form')!))).toEqual({
+			busca: '',
+			situacao: ''
+		});
+		expect(clear().query()).toBeNull();
+	});
+
 	it('cabe em 375 px', async () => {
 		await page.viewport(375, 800);
 		const { container } = await render(ListFilters, {

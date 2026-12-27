@@ -25,7 +25,11 @@ export const refusal = <P extends string>(place: P, status: number, text = UNAVA
 
 /** Antes de o JavaScript carregar, o botão envia direto, sem perguntar. A página pergunta então. */
 export const isConfirmed = async (request: Request): Promise<boolean> =>
-	(await request.formData()).get('confirmado') === CONFIRMED.confirmado;
+	hasConfirmed(await request.formData());
+
+/** O mesmo, quando o formulário traz outros campos. */
+export const hasConfirmed = (data: FormData): boolean =>
+	data.get('confirmado') === CONFIRMED.confirmado;
 
 /** Identificador enviado por um formulário. Vira parte do caminho da chamada à API. */
 export function idFrom(data: FormData): string | undefined {

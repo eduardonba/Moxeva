@@ -2,8 +2,9 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, concluído; bloco 2, orçamentos, em verificação final; próximo: propostas por link.
+> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, bloco 2, orçamentos, e bloco 3, propostas por link, concluídos; falta o bloco 4, PDF e painel, com o [plano](docs/planning/etapa-5-bloco-4-plano.md) à espera de aprovação.
 >
+> - Etapa 5, bloco 3: propostas em versões, enviadas por um link que o cliente abre sem cadastro para aprovar ou recusar; o que foi enviado fica congelado, garantido por gatilho no banco; o link guardado só como hash e refeito com uma chave da API; um contexto de Row Level Security em que o link só alcança a própria proposta; respostas simultâneas com um só resultado; histórico de quem viu e respondeu.
 > - Etapa 5, bloco 2: orçamentos com itens do catálogo ou avulsos, descontos e cálculo exato, feito só na API; numeração por empresa sem repetição, mesmo com pedidos simultâneos; o que não foi salvo sobrevive a recarregar a página e a entrar de novo; edição simultânea percebida; itens reordenados pelo teclado, com aviso ao leitor de tela; duplicação e histórico.
 > - Etapa 5, bloco 1: clientes com contatos, produtos e serviços; busca que ignora acentos, filtros e páginas; CPF e CNPJ conferidos, inclusive o CNPJ com letras; edição simultânea percebida sem perder o que foi digitado; preços em decimal exato, do banco à tela; tudo funciona sem JavaScript.
 > - Etapa 4, bloco 3: convites por e-mail com link de uso único, mudança de função, remoção e saída; ninguém dá mais poder do que tem, nem com pedidos simultâneos, e a empresa nunca fica sem Dono; um terceiro contexto de Row Level Security deixa quem tem o link ler só o próprio convite.
@@ -11,7 +12,7 @@ Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas
 > - Etapa 4, bloco 1: cadastro com confirmação de e-mail, login, recuperação e troca de senha, dispositivos conectados; Argon2id, sessões opacas no PostgreSQL, limites de tentativas e auditoria só com inserção; telas que funcionam sem JavaScript; testes de ponta a ponta com navegador, API e banco reais.
 > - Etapa 3: tokens de cor, tipografia, espaço e movimento com contraste testado (WCAG AA) nos temas claro e escuro; tema escolhido por cookie, sem piscar; componentes no padrão shadcn-svelte sobre bits-ui; estrutura da área logada responsiva; gráfico carregado sob demanda; catálogo `/dev/ui`; testes de acessibilidade (axe), CSP e largura de tela.
 > - Etapa 2: API Rust/Axum com health checks, erros padronizados e headers de segurança; PostgreSQL com roles separadas e primeira migration; SvelteKit 3 consumindo a API por um BFF com cliente tipado gerado do OpenAPI; CI, workflows de segurança e Dependabot; Dockerfiles e Compose; documentos de segurança.
-> - Ainda não verificado: Docker (não instalado na máquina de desenvolvimento) e o envio real de e-mail. No GitHub, o CI já passou; as verificações de segurança (Trivy, CodeQL e outras) ainda têm ajustes por fazer.
+> - Ainda não verificado: o envio real de e-mail. O Docker foi testado na nuvem, mas não na máquina de desenvolvimento. No GitHub, só o CodeQL falha: em repositório privado, ele exige a licença paga.
 
 ## Stack
 

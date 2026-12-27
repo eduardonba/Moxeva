@@ -1,6 +1,9 @@
 import { isRedirect, type RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { handle } from './hooks.server.js';
+
+type Resolve = Parameters<Handle>[0]['resolve'];
 
 const TOKEN = 'a1'.repeat(32);
 const ME = {
@@ -13,12 +16,16 @@ const ME = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function run(routeId: string | null, options: { path?: string; signedIn?: boolean } = {}) {
+async function run(
+	routeId: string | null,
+	options: { path?: string; signedIn?: boolean; theme?: string; status?: number } = {}
+) {
 	const locals = {} as App.Locals;
 	const url = new URL(`https://app.exemplo${options.path ?? '/conta'}`);
 	const event = {
 		cookies: {
-			get: (name: string) => (name === '__Host-sid' && options.signedIn ? TOKEN : undefined),
+			get: (name: string) =>
+				name === 'moxeva-theme' ? options.theme : options.signedIn ? TOKEN : undefined,
 			delete: vi.fn()
 		},
 		getClientAddress: () => '203.0.113.9',
@@ -27,7 +34,12 @@ async function run(routeId: string | null, options: { path?: string; signedIn?: 
 		route: { id: routeId },
 		url
 	} as unknown as RequestEvent;
-	const resolve = vi.fn(() => Promise.resolve(new Response('<html></html>')));
+	const resolve = vi.fn<Resolve>(async (_event, { transformPageChunk } = {}) => {
+		const html = '<html data-theme="%moxeva.theme%"></html>';
+		return new Response(await transformPageChunk?.({ html, done: true }), {
+			status: options.status
+		});
+	});
 	const result = await Promise.resolve(handle({ event, resolve })).then(
 		(response) => ({ response, redirectedTo: undefined }),
 		(cause: unknown) => {
@@ -101,5 +113,34 @@ describe('headers', () => {
 			expect(response?.headers.get('referrer-policy')).toBe(policy);
 			expect(response?.headers.get('x-frame-options')).toBe('DENY');
 		}
+	});
+
+	it.each([200, 404])(
+		'a página do cliente (%i) não fica em cache, em busca nem no Referer',
+		async (status) => {
+			const fetchFn = stubApi(() => Promise.resolve(Response.json(ME)));
+			for (const path of ['/p/segredo', '/p/segredo/__data.json']) {
+				const { response, locals } = await run('/p/[token]', {
+					path,
+					status,
+					signedIn: true,
+					theme: 'dark'
+				});
+				expect(response?.status).toBe(status);
+				expect(response?.headers.get('cache-control')).toBe('private, no-store');
+				expect(response?.headers.get('referrer-policy')).toBe('strict-origin');
+				expect(response?.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+				// Sempre clara, como um papel, seja qual for o tema de quem abre.
+				expect(await response?.text()).toContain('data-theme="light"');
+				expect(locals.session).toEqual({ kind: 'anonymous' });
+			}
+			expect(fetchFn).not.toHaveBeenCalled();
+		}
+	);
+
+	it('nas outras páginas vale o tema escolhido, e a busca não é proibida', async () => {
+		const { response } = await run('/', { theme: 'dark' });
+		expect(await response?.text()).toContain('data-theme="dark"');
+		expect(response?.headers.has('x-robots-tag')).toBe(false);
 	});
 });

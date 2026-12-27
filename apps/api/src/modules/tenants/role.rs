@@ -65,10 +65,12 @@ pub enum Permission {
     CatalogWrite,
     #[serde(rename = "budgets.write")]
     BudgetsWrite,
+    #[serde(rename = "proposals.write")]
+    ProposalsWrite,
 }
 
 impl Permission {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::TenantUpdate,
         Self::MembersRead,
         Self::MembersManage,
@@ -76,6 +78,7 @@ impl Permission {
         Self::CustomersWrite,
         Self::CatalogWrite,
         Self::BudgetsWrite,
+        Self::ProposalsWrite,
     ];
 
     pub const fn key(self) -> &'static str {
@@ -87,6 +90,7 @@ impl Permission {
             Self::CustomersWrite => "customers.write",
             Self::CatalogWrite => "catalog.write",
             Self::BudgetsWrite => "budgets.write",
+            Self::ProposalsWrite => "proposals.write",
         }
     }
 

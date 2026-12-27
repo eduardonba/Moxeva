@@ -35,6 +35,7 @@ fn app() -> Router {
             settings: Arc::new(Settings {
                 app_origin: APP_ORIGIN.into(),
                 audit_ip_key: Secret::new("chave de teste"),
+                share_link_key: Secret::new("chave dos links nos testes, com 32"),
             }),
         },
         &RouterOptions {

@@ -7,6 +7,8 @@
 	import { StatusPill } from '#lib/components/ui/status-pill/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { PROPOSAL_STATUSES, type ProposalStatus } from '#lib/features/proposals/status.js';
+	import { proposalDocument } from '#lib/features/proposals/proposal.fixture.js';
+	import ProposalDocument from '#lib/features/proposals/ProposalDocument.svelte';
 	import { formatCurrency } from '#lib/utils/format.js';
 	import CatalogSection from './CatalogSection.svelte';
 	import Group from './Group.svelte';
@@ -16,6 +18,12 @@
 		{ customer: 'Oficina Vértice', status: 'sent', total: '1290.50' },
 		{ customer: 'Studio Caju', status: 'draft', total: '760.00' }
 	];
+
+	const SHEET = proposalDocument({
+		version: 2,
+		intro: 'Conforme conversamos, segue a proposta.',
+		terms: 'Sinal de 50% e o restante na entrega.'
+	});
 
 	let page = $state(2);
 	let direction = $state<Table.SortDirection>('asc');
@@ -37,7 +45,7 @@
 <CatalogSection
 	id="dados"
 	title="Dados"
-	description="Cartão, etiquetas, status de proposta, tabela e paginação."
+	description="Cartão, etiquetas, status e documento de proposta, tabela e paginação."
 	sample
 >
 	<Group title="Cartão">
@@ -62,6 +70,9 @@
 		{#each PROPOSAL_STATUSES as status (status)}
 			<StatusPill {status} />
 		{/each}
+	</Group>
+	<Group title="Documento da proposta">
+		<div class="w-full"><ProposalDocument document={SHEET} /></div>
 	</Group>
 	<Group title="Tabela">
 		<Table.Root containerClass="max-h-40">

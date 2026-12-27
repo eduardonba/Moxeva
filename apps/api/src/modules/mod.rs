@@ -6,5 +6,6 @@ pub mod customers;
 pub mod health;
 pub mod invitations;
 pub mod members;
+pub mod proposals;
 pub mod tenants;
 pub mod users;

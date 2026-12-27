@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE proposals\n         SET status = 'canceled', closed_at = now(), link_id = NULL, link_hash = NULL\n         WHERE tenant_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1614d0ff8f14b7b809e21ded647a3ff2ac376774e42a1edbf78d3d98cfb4ae0c"
+}

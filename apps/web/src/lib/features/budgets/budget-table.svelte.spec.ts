@@ -11,6 +11,7 @@ const reforma: BudgetSummary = {
 	customer: { id: '01a29fd5-236a-75ed-9575-d0b687496ed2', name: 'Ótica Central', archived: false },
 	total: '1234.50',
 	valid_until: null,
+	state: 'none',
 	archived: false,
 	// Já é dia 26 em Londres, e ainda 25 em São Paulo.
 	created_at: '2026-12-26T01:30:00Z'
@@ -37,11 +38,27 @@ describe('BudgetTable', () => {
 		expect(getComputedStyle(total.element()).textAlign).toBe('right');
 	});
 
+	it.each([
+		['none', 'Sem proposta'],
+		['draft', 'Rascunho'],
+		['sent', 'Enviada'],
+		['viewed', 'Visualizada'],
+		['approved', 'Aprovada'],
+		['rejected', 'Recusada'],
+		['expired', 'Vencida'],
+		['canceled', 'Cancelada']
+	] as const)('situação %s', async (state, name) => {
+		await page.viewport(1280, 800);
+		await show({}, { state });
+		await expect.element(page.getByRole('cell', { name, exact: true })).toBeVisible();
+	});
+
 	it('no celular ficam título e total, com o resto embaixo do título', async () => {
 		await page.viewport(375, 800);
 		await show();
 		await expect.element(page.getByRole('cell')).toHaveLength(2);
 		await expect.element(page.getByText('Nº 12 · Ótica Central · 25/12/2026')).toBeVisible();
+		await expect.element(page.getByRole('cell').first()).toMatchTextContent(/Sem proposta/);
 	});
 
 	it('na página do cliente, o nome dele não se repete', async () => {

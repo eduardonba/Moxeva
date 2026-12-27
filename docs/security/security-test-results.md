@@ -2,6 +2,193 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-26 — Etapa 5, bloco 3 (propostas por link), ambiente Linux na nuvem
+
+Rodado na mesma máquina temporária do bloco 2: 4 processadores, PostgreSQL 18.7 em contêiner e Chromium. Os tempos abaixo são dela, e não do computador de desenvolvimento.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Banco — isolamento | Uma empresa não lê, altera, apaga nem insere propostas ou eventos de outra | `tenant_isolation.rs` | Passou |
+| Banco — contexto do link | Direto no banco, quem tem o link só lê a própria proposta, marca a visita e responde uma vez, no prazo; não alcança outra tabela | `proposals_schema.rs` | Passou |
+| Banco — congelamento | O que foi enviado não muda nem se apaga, e uma situação final não volta atrás, até para a dona das tabelas | `proposals_schema.rs` | Passou |
+| Banco — assinatura | A empresa não grava nome de cliente, visualização nem evento sem pessoa | `proposals_schema.rs` | Passou |
+| API — autorização | Todas as rotas novas sem sessão (401), por quem não participa (404) e com cada uma das 4 funções; Leitura vê a proposta e não recebe o link | `access.rs`, `proposals.rs`, `proposal_changes.rs` | Passou |
+| API — links que não valem | Trocado, cancelado, substituído, malformado e inventado têm a mesma resposta; o vencido diz que venceu e não entrega valores | `proposal_link.rs` | Passou |
+| API — dados pessoais e segredos | CPF pela metade; motivo da recusa só para a equipe; e-mail de aviso sem texto do cliente; o link fora de logs, auditoria e eventos | `proposal_link.rs`, `proposals.rs`, `tests/logs.rs` | Passou |
+| API — concorrência | Aprovar duas vezes, aprovar enquanto sai outra versão e aprovar enquanto o link é trocado têm um só resultado | `proposal_link.rs` | Passou |
+| API — abuso | Até 10 respostas em 15 minutos por link, além do limite por endereço | `proposal_link.rs` | Passou |
+| Propostas de ponta a ponta | Navegador, site compilado, API e banco reais: do orçamento ao aceite com o cliente sem sessão, recusa, versão nova com a antiga aberta, links que não valem, proposta vencida, prévia de mensagem, visita de alguém da empresa, conexão que cai, API fora do ar, orçamento mudado durante a conferência, cada função, só teclado, celular, sem JavaScript e acessibilidade nos dois temas | Playwright, `tests/accounts` | Passou após correção (achados 1 a 3) |
+| Testes dos testes | 39 proteções quebradas de propósito, uma por vez: 14 no código da API, 19 no banco de testes e 6 no site. 36 foram percebidas. As outras três estão explicadas abaixo | Scripts temporários | Passou após correção (achado 4) |
+| Suítes | 459 testes da API, 1.207 do Vitest (712 de servidor, 495 de componentes), 87 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+
+**As três quebras que não foram percebidas.** Uma mostrou que faltava um teste, e ele foi escrito: a política do banco que impede responder de novo pelo link (achado 4). As outras duas não abrem nada, porque outra camada faz a mesma conferência. Tirar da API a condição "ainda está enviada" não muda o resultado, porque o banco confere de novo; tirando das duas, cinco testes falham. E trocar, nos eventos, "é este link" por "há algum link" não muda nada, porque quem tem um link só enxerga a própria proposta; tirar a conferência inteira é percebido, com um teste novo.
+
+**Tempos com 200 itens**, todos com os textos no tamanho máximo, na API compilada para produção, em 10 rodadas:
+
+| Pedido | Mediana | Máximo |
+|---|---:|---:|
+| Enviar (congela o documento e gera o link) | 20 ms | 28 ms |
+| Abrir pelo link | 7 ms | 8 ms |
+| Aprovar pelo link | 13 ms | 14 ms |
+| Abrir na empresa | 12 ms | 16 ms |
+
+**Tempos do banco com 20 mil orçamentos e 40 mil propostas** numa empresa só. A meta é 50 ms, e **as consultas em negrito passam dela** em pelo menos uma medição:
+
+| Consulta | Orçamentos | Propostas |
+|---|---:|---:|
+| Primeira página | 2 a 6 ms | 2 a 3 ms |
+| Última página | 20 a 23 ms | **89 a 97 ms** |
+| Busca por texto | 2 a 3 ms | 2 a 3 ms |
+| Busca por número | 14 a 16 ms | **47 a 69 ms** |
+| De um cliente | 9 a 10 ms | — |
+| Com filtro de situação | **41 a 59 ms** | 2 ms |
+| Contagem, sem busca | **1 a 53 ms** | **31 a 59 ms** |
+| Contagem com busca | não medida | **42 a 78 ms** |
+
+O volume é muito maior que o de uma empresa pequena, e a diferença não se percebe na tela. Ficou assim; o motivo e a saída estão nas [decisões do bloco](../planning/etapa-5-bloco-3-decisoes-e-pendencias.md).
+
+**JavaScript inicial (gzip)**
+
+| Rota | Arquivos JS | JS inicial (gzip) | Etapa 5, bloco 2 |
+|---|---:|---:|---:|
+| `/` | 24 | 66,1 KB | 65,8 KB |
+| `/entrar` | 40 | 95,5 KB | 95,1 KB |
+| `/cadastro` | 40 | 95,0 KB | 94,5 KB |
+| `/recuperar-senha` | 40 | 95,0 KB | 94,5 KB |
+| `/convite` | 45 | 98,1 KB | 97,7 KB |
+| `/conta` | 49 | 134,5 KB | 134,0 KB |
+| `/conta/seguranca` | 55 | 145,3 KB | 144,2 KB |
+| `/empresas` | 50 | 123,5 KB | 122,5 KB |
+| `/empresas/nova` | 49 | 134,4 KB | 133,9 KB |
+| `/t/[slug]` | 48 | 139,5 KB | 137,3 KB |
+| `/t/[slug]/clientes` | 60 | 161,7 KB | 159,1 KB |
+| `/t/[slug]/clientes/novo` | 67 | 171,3 KB | 168,4 KB |
+| `/t/[slug]/clientes/[id]` | 72 | 180,8 KB | 177,2 KB |
+| `/t/[slug]/clientes/[id]/editar` | 67 | 171,3 KB | 168,4 KB |
+| `/t/[slug]/catalogo` | 59 | 161,3 KB | 158,9 KB |
+| `/t/[slug]/catalogo/novo` | 67 | 171,3 KB | 168,9 KB |
+| `/t/[slug]/catalogo/[id]` | 72 | 176,6 KB | 173,9 KB |
+| `/t/[slug]/orcamentos` | 57 | 154,1 KB | 150,9 KB |
+| `/t/[slug]/orcamentos/novo` | 67 | 182,2 KB | 179,0 KB |
+| `/t/[slug]/orcamentos/[id]` | 77 | 192,1 KB | 185,4 KB |
+| `/t/[slug]/propostas` | 56 | 153,3 KB | — |
+| `/t/[slug]/propostas/[id]` | 74 | 182,9 KB | — |
+| `/t/[slug]/membros` | 65 | 173,9 KB | 171,1 KB |
+| `/t/[slug]/configuracoes` | 65 | 169,6 KB | 162,4 KB |
+| `/p/[token]` | 35 | 78,5 KB | — |
+
+A página do cliente, `/p/[token]`, tem 78,5 KB. As páginas públicas continuam abaixo de 100 KB, com pouca folga na do convite.
+
+### Achados
+
+Todos foram corrigidos, cada um com um teste que falhava antes. O 2 e o 3 vieram da revisão independente, que não encontrou problema crítico nem forma de alcançar dados de outra empresa.
+
+1. **No celular, tocar em "Aprovar" parecia não fazer nada.** O formulário abria fora da tela, abaixo de um documento longo. Agora a página vai até ele.
+2. **Se a API estivesse fora do ar na hora da resposta, o cliente perdia o nome e o motivo digitados**, e a página não dizia se a resposta tinha chegado. Agora o texto fica, e o aviso explica que tocar de novo é seguro.
+3. **Sem JavaScript, um orçamento mudado durante a conferência saía sem aviso.** A confirmação levava as versões recém-carregadas, e não as que a pessoa tinha visto.
+4. **Dois limites do banco não tinham teste próprio**: responder de novo pelo link e a empresa gravar uma visita sem pessoa. Os dois já funcionavam.
+
+### Verificações de segurança do GitHub
+
+No PR em rascunho, no commit `c7abfec`, passaram os três trabalhos do CI (API, site e contas de ponta a ponta), `cargo audit`, `pnpm audit`, Trivy e, depois dos ajustes abaixo, **`cargo-deny`, Gitleaks e Semgrep**. Só o CodeQL falha.
+
+| Verificação | O que faltava | O que foi feito |
+|---|---|---|
+| `cargo-deny` | Uma licença fora da lista: a 0BSD, da `quoted_printable`, que a biblioteca de e-mail usa | Incluída em `deny.toml`. É permissiva, e não exige nem citar o autor |
+| Gitleaks | Permissão para ler os commits do PR. Ele parava antes de procurar | `pull-requests: read`, só nesse trabalho. As três chaves de exemplo dos testes de `config.rs` estão em `.gitleaks.toml`, pelo valor exato: uma chave sorteada, posta num arquivo de teste, continua sendo apontada |
+| Semgrep | 13 itens: 8 recomendações e 5 alarmes falsos | Tabela abaixo |
+
+| Itens do Semgrep | Solução |
+|---|---|
+| 5 no Dependabot e 1 no pnpm: esperar antes de instalar uma versão recém-publicada | 7 dias nos dois. Atualizações de segurança do Dependabot não esperam |
+| 2 no pnpm: recusar dependências de fontes incomuns e pacotes que perderam garantias de origem | Ligadas. Uma instalação limpa apontou `chokidar@4.0.3`: publicada à mão, em 2024, pelo mesmo autor das anteriores, e sem vulnerabilidade conhecida. É exceção só nessa versão |
+| 2 em `main.rs` e 1 num teste de e-mail | Alarmes falsos, marcados no código com o motivo |
+| 2 em testes do orçamento: expressão regular montada | Trocada por texto exato |
+
+**CodeQL: falta uma decisão.** A análise termina, mas o GitHub recusa o resultado com "Code scanning is not enabled for this repository". A permissão que faltava (`actions: read`) entrou, e não era a causa principal. O repositório é privado, e a [licença do CodeQL](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md) só permite análise automática de código aberto ou com a licença paga do GitHub. As opções são contratar, tornar o repositório público ou desligar o fluxo `codeql.yml`. Até lá, **não se sabe se ele achou algo**; o Semgrep cobre parte do mesmo trabalho.
+
+### Imagens de Docker
+
+Construídas e usadas pela primeira vez, na nuvem, com `compose.yaml` e valores descartáveis. A construção usou uma cópia dos `Dockerfile` com o certificado da rede da nuvem, que não vai para a imagem final.
+
+| Verificação | Resultado |
+|---|---|
+| `docker compose up` | **Falhava.** A imagem do PostgreSQL já cria o banco, e `01-roles.sql` parava ao tentar criá-lo de novo, sem dar o banco a `app_owner`. Corrigido: o script aceita o banco existente ou inexistente, e os dois casos ficam iguais |
+| Espera pelo banco | O teste de saúde passou a usar TCP. Pelo socket, ele poderia responder durante a preparação, antes da hora |
+| Uso de verdade | Entrar, orçamento de 200 itens com descrições de 500 letras, proposta, link e página do cliente: sem erro no navegador nem nos logs |
+| Imagens | API com 60 MB e site com 346 MB; as duas sem usuário root, e o site com o disco só para leitura |
+
+O modo de produção, com https e envio real de e-mail, fica para a Etapa 7.
+
+### Ainda não executado
+
+O envio real de e-mail e o teclado de um celular de verdade: ele foi imitado diminuindo a janela. Os scripts do Windows também não rodaram nesta rodada.
+
+## 2026-12-26 — Etapa 5, bloco 2 (orçamentos), ambiente Linux na nuvem
+
+Rodado numa máquina temporária na nuvem, com 4 processadores, PostgreSQL 18.7 em contêiner e Chromium. Os tempos abaixo são dessa máquina, e não do computador de desenvolvimento.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Banco — isolamento | Uma empresa não lê, altera, apaga nem insere orçamentos, itens ou contadores de outra | `tenant_isolation.rs` | Passou |
+| Banco — regras próprias | Orçamento só aponta para cliente e item do catálogo da mesma empresa; o número não se repete; subtotal, desconto e total fecham | `budgets_schema.rs` | Passou |
+| API — autorização | Todas as rotas novas sem sessão (401), por quem não participa (404) e com cada uma das 4 funções: Leitura vê e não muda nada | `access.rs`, `budgets.rs` | Passou |
+| API — cálculo | Meio centavo sobe, o teto é conferido, e a prévia e o salvamento dão o mesmo resultado | `budget_preview.rs`, `budget_changes.rs`, testes unitários | Passou |
+| API — concorrência | Dois orçamentos ao mesmo tempo têm números diferentes; com duas edições juntas, só uma vale; ninguém lê metade de um salvamento | `budgets.rs`, `budget_changes.rs` | Passou |
+| API — exclusão | Cliente ou item do catálogo que está num orçamento não se exclui, nem com os dois pedidos ao mesmo tempo | `budget_changes.rs`, `customer_changes.rs`, `catalog.rs` | Passou |
+| Site — o que foi digitado | A cópia guardada na aba só volta para a mesma pessoa e some ao sair da conta | Vitest, Playwright | Passou |
+| Orçamentos de ponta a ponta | Navegador, site compilado, API e banco reais: montar, salvar, duplicar, recarregar no meio, sessão vencida, duas abas editando, cada função, só teclado, 200 itens e acessibilidade nos dois temas | Playwright, `tests/accounts` | Passou após correção (achado 1) |
+| Testes dos testes | 43 proteções quebradas de propósito, uma por vez: 19 no código da API, 10 no banco de testes e 14 no site. Todas foram percebidas, e as rodadas de controle, sem quebra, passaram inteiras | Scripts temporários | Passou |
+| Suítes | 350 testes da API, 980 do Vitest (609 de servidor, 371 de componentes), 65 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou após correção (achados 1 e 2) |
+
+**Tempos com 200 itens.** A prévia levou 4,6 ms na API compilada para produção (95% em até 5,6 ms, em três rodadas de 90 pedidos); a meta é 50 ms. Digitar na última linha levou 16 ms da tecla até a tela, com os maiores textos possíveis.
+
+**JavaScript inicial (gzip)**
+
+| Rota | Arquivos JS | JS inicial (gzip) | Etapa 5, bloco 1 |
+|---|---:|---:|---:|
+| `/` | 24 | 65,8 KB | 65,5 KB |
+| `/entrar` | 39 | 95,1 KB | 93,9 KB |
+| `/cadastro` | 39 | 94,5 KB | 93,4 KB |
+| `/recuperar-senha` | 39 | 94,5 KB | 93,4 KB |
+| `/convite` | 44 | 97,7 KB | 96,2 KB |
+| `/conta` | 48 | 134,0 KB | 132,1 KB |
+| `/conta/seguranca` | 54 | 144,2 KB | 142,3 KB |
+| `/empresas` | 49 | 122,5 KB | 121,4 KB |
+| `/empresas/nova` | 48 | 133,9 KB | 132,0 KB |
+| `/t/[slug]` | 47 | 137,3 KB | 134,5 KB |
+| `/t/[slug]/clientes` | 57 | 159,1 KB | 155,3 KB |
+| `/t/[slug]/clientes/novo` | 63 | 168,4 KB | 164,6 KB |
+| `/t/[slug]/clientes/[id]` | 68 | 177,2 KB | 168,2 KB |
+| `/t/[slug]/clientes/[id]/editar` | 63 | 168,4 KB | 164,5 KB |
+| `/t/[slug]/catalogo` | 57 | 158,9 KB | 155,0 KB |
+| `/t/[slug]/catalogo/novo` | 65 | 168,9 KB | 165,1 KB |
+| `/t/[slug]/catalogo/[id]` | 70 | 173,9 KB | 170,0 KB |
+| `/t/[slug]/orcamentos` | 54 | 150,9 KB | — |
+| `/t/[slug]/orcamentos/novo` | 61 | 179,0 KB | — |
+| `/t/[slug]/orcamentos/[id]` | 68 | 185,4 KB | — |
+| `/t/[slug]/membros` | 63 | 171,1 KB | 167,6 KB |
+| `/t/[slug]/configuracoes` | 56 | 162,4 KB | 158,8 KB |
+
+As páginas públicas continuam abaixo de 100 KB, com pouca folga na do convite.
+
+### Achados
+
+1. **Os totais do orçamento ficavam apagados demais para ler** (contraste de 3,3, quando o mínimo é 4,5) enquanto um número estivesse vazio ou errado, ou se a prévia falhasse. Agora mudam para a cor de texto secundário. O teste de acessibilidade só pegava isso por acaso; passou a conferir sempre.
+2. **O ESLint acusava um erro em `ListFilters.svelte`**, no código que já estava na `main`. Corrigido, com o motivo escrito no arquivo.
+
+### Verificações de segurança do GitHub
+
+As ferramentas do CI passaram a rodar no GitHub. Na `main`, em `f48fcae`, `cargo audit`, `pnpm audit`, Trivy e Gitleaks passaram. O CI falhava pelos dois achados acima. **`cargo-deny`, Semgrep e CodeQL ainda falham** e não foram mexidos neste bloco:
+
+- `cargo-deny` recusa licenças de bibliotecas que faltam na lista de permitidas.
+- O Semgrep aponta 13 itens: espera mínima antes de atualizar bibliotecas (Dependabot e pnpm), leitura dos argumentos do comando em `main.rs`, pasta temporária num teste de e-mail e uma expressão regular montada num teste. Nenhum foi analisado a fundo.
+- O CodeQL termina a análise e falha no fim, porque o fluxo não tem permissão para ler os dados da própria execução (`actions: read`).
+
+### Ainda não executado
+
+O envio real de e-mail. As imagens de Docker do projeto também não foram montadas nesta rodada.
+
 ## 2026-12-25 — Etapa 5, bloco 1 (clientes e catálogo), ambiente local Windows
 
 | Área | Teste | Ferramenta | Resultado |

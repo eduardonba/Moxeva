@@ -5,6 +5,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
+	import { IN_USE_MESSAGE } from '#lib/config/messages.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
 	import BudgetTable from '#lib/features/budgets/BudgetTable.svelte';
 	import ContactLinks from '#lib/features/customers/ContactLinks.svelte';
@@ -57,7 +58,12 @@
 	>
 		Editar
 	</Button>
-	<ArchiveActions archived={customer.archived} inUse={customer.in_use} {...deletion} {onresult} />
+	<ArchiveActions
+		archived={customer.archived}
+		blocked={customer.in_use ? IN_USE_MESSAGE : undefined}
+		{...deletion}
+		{onresult}
+	/>
 {/snippet}
 
 <Breadcrumbs

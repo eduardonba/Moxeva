@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE proposals\n             SET status = $2, closed_at = now(), decision_name = $3, decision_note = $4\n             WHERE link_hash = $1 AND status = 'sent' AND valid_until >= app_today()\n             RETURNING closed_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "closed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "closed_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "d4479f1ee63054007f9a0a276dc89ccbf86dd60d4418377e498fd84a7b1d4332"
+}

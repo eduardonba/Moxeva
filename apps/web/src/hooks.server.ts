@@ -20,7 +20,8 @@ const SECURITY_HEADERS: Record<string, string> = {
 };
 
 /**
- * Páginas de conta: várias são abertas por um link de e-mail, e o endereço delas contém o token.
+ * Páginas de conta, várias abertas por um link de e-mail, e a proposta do cliente: o endereço delas
+ * contém o token.
  * `strict-origin` entrega só o domínio, nunca o caminho nem o token. `no-referrer` faria o navegador
  * enviar `Origin: null` nos formulários, e a proteção contra CSRF os recusaria.
  */
@@ -36,6 +37,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const isPrivate = inGroup(routeId, '(app)');
 	const mayHaveToken = inGroup(routeId, '(auth)');
 	const isAccount = isPrivate || mayHaveToken;
+	/** A proposta que o cliente abre pelo link. Quem diz se ele é da empresa é a API. */
+	const isShared = inGroup(routeId, 'p');
 
 	// Só quem mostra algo diferente para quem entrou paga a consulta à API.
 	event.locals.session =
@@ -45,7 +48,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	// O tema vem do cookie e é escrito no <html> antes do envio: sem piscar e sem script inline.
-	const theme = event.cookies.get(THEME_COOKIE);
+	// A do cliente é sempre clara, como um papel.
+	const theme = isShared ? 'light' : event.cookies.get(THEME_COOKIE);
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => applyThemePlaceholder(html, theme),
 		// Pré-carrega só o arquivo latino da Inter, usado em toda página.
@@ -54,7 +58,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
 		response.headers.set(name, value);
 	}
-	if (isAccount) response.headers.set('Cache-Control', 'private, no-store');
-	if (mayHaveToken) response.headers.set('Referrer-Policy', TOKEN_REFERRER_POLICY);
+	if (isAccount || isShared) response.headers.set('Cache-Control', 'private, no-store');
+	if (mayHaveToken || isShared) response.headers.set('Referrer-Policy', TOKEN_REFERRER_POLICY);
+	if (isShared) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	return response;
 };

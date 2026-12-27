@@ -55,7 +55,28 @@ describe('readProblem', () => {
 		[409, 'contact-limit', 'Este cliente já tem 10 contatos, o máximo por enquanto.'],
 		[409, 'budget-limit', 'A empresa já tem 20.000 orçamentos, o máximo por enquanto.'],
 		[409, 'customer-archived', 'O cliente está arquivado. Desarquive-o antes de duplicar.'],
-		[409, 'in-use', 'Já está em um orçamento, então só pode ser arquivado.']
+		[409, 'in-use', 'Já está em um orçamento, então só pode ser arquivado.'],
+		[409, 'draft-exists', 'Este orçamento já tem um rascunho de proposta.'],
+		[
+			409,
+			'already-approved',
+			'Uma proposta deste orçamento já foi aprovada. Para mudar algo, duplique o orçamento.'
+		],
+		[
+			409,
+			'proposal-limit',
+			'Este orçamento já tem 20 versões, o máximo por enquanto. Duplique-o para continuar.'
+		],
+		[409, 'not-draft', 'Esta proposta já foi enviada e não muda mais.'],
+		[409, 'proposal-closed', 'Esta proposta não está mais em aberto.'],
+		[409, 'budget-archived', 'O orçamento está arquivado. Desarquive-o antes.'],
+		[409, 'proposal-sent', 'Há uma proposta esperando resposta. Cancele-a antes de arquivar.'],
+		[409, 'has-proposals', 'Este orçamento tem proposta, então só pode ser arquivado.'],
+		[
+			409,
+			'link-key-changed',
+			'Este link continua funcionando para o cliente, mas não dá mais para copiá-lo. Troque o link para ter um novo.'
+		]
 	])('%i %s explica o motivo', (status, type, message) => {
 		expect(read(status, { type })).toEqual({ status, fields: {}, message });
 	});

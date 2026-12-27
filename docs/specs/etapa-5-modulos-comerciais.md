@@ -368,18 +368,18 @@ Editor, cálculo, numeração, duplicação e histórico. As regras que dependem
 Propostas, link, página do cliente e os dados da empresa (4.6), sem a logo.
 
 **Pronto quando**
-- [ ] Do orçamento ao aceite, num navegador de teste, com o cliente numa janela sem sessão
-- [ ] Uma proposta enviada não muda, nem direto no banco
-- [ ] Direto no banco, o contexto do link só lê e responde à própria proposta
-- [ ] Link trocado, cancelado e inventado recebem a mesma resposta; vencido não aceita aprovação
-- [ ] Aprovar duas vezes, ou aprovar enquanto a empresa envia outra versão, tem um só resultado
-- [ ] Se o orçamento mudou depois do envio, a aprovação trava e mostra o conteúdo aprovado, e a duplicação parte dele
-- [ ] Um orçamento alterado por outra pessoa durante a conferência não é enviado sem nova conferência
-- [ ] Uma proposta vencida não entrega valores nem PDF pelo link
-- [ ] O link copiado de novo é o mesmo que o cliente recebeu
-- [ ] CPF do cliente não aparece inteiro em nenhuma resposta pública, e o e-mail de resposta não leva texto do cliente
-- [ ] Prévia do WhatsApp não conta como visualização; membro da empresa não responde pelo link
-- [ ] O token não aparece em logs, auditoria nem eventos, e quem tem a função Leitura não o recebe
+- [x] Do orçamento ao aceite, num navegador de teste, com o cliente numa janela sem sessão (`tests/accounts/proposals.e2e.ts`)
+- [x] Uma proposta enviada não muda, nem direto no banco (`proposals_schema.rs`, `proposal_changes.rs`)
+- [x] Direto no banco, o contexto do link só lê e responde à própria proposta (`proposals_schema.rs`, `tenant_isolation.rs`)
+- [x] Link trocado, cancelado e inventado recebem a mesma resposta; vencido não aceita aprovação (`proposal_link.rs`, `tests/accounts/proposals.e2e.ts`)
+- [x] Aprovar duas vezes, ou aprovar enquanto a empresa envia outra versão, tem um só resultado (`proposal_link.rs`)
+- [x] Se o orçamento mudou depois do envio, a aprovação trava e mostra o conteúdo aprovado, e a duplicação parte dele (`budget_proposals.rs`, `tests/accounts/proposals.e2e.ts`)
+- [x] Um orçamento alterado por outra pessoa durante a conferência não é enviado sem nova conferência (`proposal_changes.rs`, `tests/accounts/proposals.e2e.ts`)
+- [x] Uma proposta vencida não entrega valores nem PDF pelo link (`proposal_link.rs`, `tests/accounts/proposals.e2e.ts`; o PDF só existe no bloco 4, que repete a prova)
+- [x] O link copiado de novo é o mesmo que o cliente recebeu (`proposal_changes.rs`)
+- [x] CPF do cliente não aparece inteiro em nenhuma resposta pública, e o e-mail de resposta não leva texto do cliente (`document.rs`, `proposal_link.rs`)
+- [x] Prévia do WhatsApp não conta como visualização; membro da empresa não responde pelo link (`proposal_link.rs`, `count-view.svelte.spec.ts`, `tests/accounts/proposals.e2e.ts`)
+- [x] O token não aparece em logs, auditoria nem eventos, e quem tem a função Leitura não o recebe (`tests/logs.rs`, `proposal_link.rs`, `proposal_changes.rs`, `proposals.rs`, `tests/accounts/proposals.e2e.ts`)
 
 ### Bloco 4 — PDF, logo e painel
 

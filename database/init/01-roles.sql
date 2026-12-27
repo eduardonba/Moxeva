@@ -45,7 +45,10 @@ CREATE ROLE app_admin LOGIN PASSWORD :'app_admin_password'
 GRANT app_user TO app_owner;
 GRANT app_admin TO app_owner;
 
-CREATE DATABASE :"app_db" OWNER app_owner ENCODING 'UTF8' TEMPLATE template0;
+-- No Docker, a imagem do PostgreSQL já criou este banco, em nome do superusuário.
+SELECT format('CREATE DATABASE %I ENCODING ''UTF8'' TEMPLATE template0', :'app_db')
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'app_db') \gexec
+ALTER DATABASE :"app_db" OWNER TO app_owner;
 
 \connect :"app_db"
 

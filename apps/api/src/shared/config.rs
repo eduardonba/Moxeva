@@ -17,6 +17,8 @@ pub enum ConfigError {
     Missing(&'static str),
     #[error("valor inválido em {var}: {reason}")]
     Invalid { var: &'static str, reason: String },
+    #[error("gerador de números aleatórios indisponível")]
+    NoRandomness,
     #[error("não foi possível ler {var}_FILE: {source}")]
     File {
         var: &'static str,
@@ -56,6 +58,10 @@ pub struct Config {
     pub app_origin: String,
     /// Chave do HMAC que protege os endereços IP na auditoria.
     pub audit_ip_key: Secret,
+    /// Chave que refaz os links de proposta.
+    pub share_link_key: Secret,
+    /// Sorteada nesta execução, por faltar no ambiente. Nunca em produção.
+    pub share_link_key_is_temporary: bool,
     pub mail: MailSettings,
 }
 
@@ -81,6 +87,9 @@ impl Config {
             Some(other) => return Err(unexpected("API_LOG_FORMAT", "pretty ou json", other)),
         };
 
+        let share_link_key = key(env, "SHARE_LINK_KEY", production)?;
+        let share_link_key_is_temporary = share_link_key.is_none();
+
         Ok(Self {
             environment,
             bind_addr: env.bind_addr()?,
@@ -89,7 +98,9 @@ impl Config {
             log_format,
             request_timeout: Duration::from_secs(env.parse_or("API_REQUEST_TIMEOUT_SECS", 15)?),
             app_origin: app_origin(env, production)?,
-            audit_ip_key: audit_ip_key(env, production)?,
+            audit_ip_key: or_random(key(env, "AUDIT_IP_KEY", production)?)?,
+            share_link_key: or_random(share_link_key)?,
+            share_link_key_is_temporary,
             mail: mail(env, production)?,
         })
     }
@@ -123,19 +134,28 @@ fn app_origin(env: &Env<'_>, production: bool) -> Result<String, ConfigError> {
     Ok(origin)
 }
 
-fn audit_ip_key(env: &Env<'_>, production: bool) -> Result<Secret, ConfigError> {
-    const VAR: &str = "AUDIT_IP_KEY";
-    match env.optional(VAR)? {
+/// Chave secreta. Vazia, só fora de produção, se não foi definida.
+fn key(env: &Env<'_>, var: &'static str, production: bool) -> Result<Option<Secret>, ConfigError> {
+    match env.optional(var)? {
         Some(key) if key.len() < MIN_KEY_CHARS => {
-            Err(invalid(VAR, "use pelo menos 32 caracteres aleatórios"))
+            Err(invalid(var, "use pelo menos 32 caracteres aleatórios"))
         }
-        Some(key) => Ok(Secret::new(key)),
-        None if production => Err(ConfigError::Missing(VAR)),
-        // Em desenvolvimento, uma chave por execução é suficiente.
-        None => Token::generate()
-            .map(|token| Secret::new(token.expose()))
-            .map_err(|error| invalid(VAR, &error.to_string())),
+        Some(key) => Ok(Some(Secret::new(key))),
+        None if production => Err(ConfigError::Missing(var)),
+        None => Ok(None),
     }
+}
+
+/// Em desenvolvimento, uma chave por execução é suficiente.
+fn or_random(key: Option<Secret>) -> Result<Secret, ConfigError> {
+    key.map_or_else(
+        || {
+            Token::generate()
+                .map(|token| Secret::new(token.expose()))
+                .map_err(|_| ConfigError::NoRandomness)
+        },
+        Ok,
+    )
 }
 
 fn mail(env: &Env<'_>, production: bool) -> Result<MailSettings, ConfigError> {
@@ -241,11 +261,12 @@ impl Env<'_> {
 mod tests {
     use super::{Config, ConfigError, Env, Environment, MailSettings};
 
-    const PRODUCTION: [(&str, &str); 7] = [
+    const PRODUCTION: [(&str, &str); 8] = [
         ("API_ENV", "production"),
         ("DATABASE_URL", "postgres://x"),
         ("PUBLIC_APP_ORIGIN", "https://app.moxeva.example"),
         ("AUDIT_IP_KEY", "0123456789abcdef0123456789abcdef"),
+        ("SHARE_LINK_KEY", "fedcba9876543210fedcba9876543210"),
         ("MAIL_TRANSPORT", "smtp"),
         ("SMTP_HOST", "smtp.example"),
         ("SMTP_FROM", "Moxeva <nao-responda@moxeva.example>"),
@@ -270,11 +291,25 @@ mod tests {
     }
 
     #[test]
+    fn chave_dos_links() {
+        let config = load(&PRODUCTION, &[]).unwrap();
+        assert!(!config.share_link_key_is_temporary);
+        assert!(!format!("{config:?}").contains("fedcba"), "{config:?}");
+
+        let without = || load(&[("DATABASE_URL", "postgres://x")], &[]).unwrap();
+        assert!(without().share_link_key_is_temporary);
+        let keys = [without(), without()].map(|config| config.share_link_key.expose().to_owned());
+        assert_ne!(keys[0], keys[1]);
+    }
+
+    #[test]
     fn producao_recusa_configuracao_insegura() {
         assert!(load(&PRODUCTION, &[]).is_ok());
         for change in [
             ("AUDIT_IP_KEY", ""),
             ("AUDIT_IP_KEY", "curta"),
+            ("SHARE_LINK_KEY", ""),
+            ("SHARE_LINK_KEY", "fedcba9876543210fedcba987654321"),
             ("MAIL_TRANSPORT", ""),
             ("MAIL_TRANSPORT", "file"),
             ("SMTP_TLS", "none"),

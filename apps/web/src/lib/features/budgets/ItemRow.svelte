@@ -146,8 +146,8 @@
 			<span class="text-fg-muted">Total do item</span>
 			<span
 				class={[
-					'font-medium wrap-anywhere tabular-nums transition-opacity duration-(--duration-fast)',
-					!editor.totals.fresh && 'opacity-50'
+					'font-medium wrap-anywhere tabular-nums transition-colors duration-(--duration-fast)',
+					!editor.totals.fresh && 'text-fg-muted'
 				]}
 			>
 				{total ? formatCurrency(total) : '—'}

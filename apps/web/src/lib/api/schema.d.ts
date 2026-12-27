@@ -301,6 +301,60 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/public/proposals/answer': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Aprova ou recusa pelo link. Só vale a primeira resposta. */
+		post: operations['answer_proposal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/public/proposals/open': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Mostra a proposta a quem tem o link. Não conta como visita. */
+		post: operations['open_proposal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/public/proposals/viewed': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Marca que o cliente viu a proposta. Não muda nada se ela já foi respondida ou venceu, nem para
+		 *     quem é da empresa.
+		 */
+		post: operations['mark_proposal_viewed'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/t/{slug}': {
 		parameters: {
 			query?: never;
@@ -424,6 +478,23 @@ export interface paths {
 		get: operations['read_budget_history'];
 		put?: never;
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/budgets/{id}/proposals': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Cria o rascunho da próxima versão da proposta de um orçamento. */
+		post: operations['create_proposal'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -737,6 +808,132 @@ export interface paths {
 		patch: operations['change_role'];
 		trace?: never;
 	};
+	'/v1/t/{slug}/profile': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Dados da empresa que aparecem nas propostas. */
+		get: operations['read_profile'];
+		/** Troca os dados da empresa. As propostas já enviadas continuam como foram. */
+		put: operations['save_profile'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/proposals': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Lista da mais nova para a mais antiga, com busca e filtro. Quem busca um número vê primeiro as
+		 *     propostas do orçamento que tem esse número.
+		 */
+		get: operations['list_proposals'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/proposals/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Uma versão da proposta, com a folha e a história. O link não vem aqui. */
+		get: operations['read_proposal'];
+		/** Salva os textos de um rascunho. Ele pode ficar incompleto até o envio. */
+		put: operations['update_proposal'];
+		post?: never;
+		/** Exclui um rascunho. O que já foi enviado não se exclui. */
+		delete: operations['delete_proposal'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/proposals/{id}/answer': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Registra a resposta que o cliente deu por outro meio. */
+		post: operations['register_proposal_answer'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/proposals/{id}/cancel': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Cancela uma proposta em aberto. O link para de abrir. */
+		post: operations['cancel_proposal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/proposals/{id}/link': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** O link que o cliente já tem, para copiar de novo. */
+		get: operations['read_proposal_link'];
+		put?: never;
+		/** Troca o link. O antigo para de abrir na hora, e o conteúdo é o mesmo. */
+		post: operations['replace_proposal_link'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/proposals/{id}/send': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Congela a folha e devolve o link do cliente. A versão que estava em aberto deixa de valer. */
+		post: operations['send_proposal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/tenants': {
 		parameters: {
 			query?: never;
@@ -781,12 +978,22 @@ export interface components {
 			state: string | null;
 			street: string | null;
 		};
+		/** @description Resposta do cliente. Fica assinada com o nome que ele digitar. */
+		AnswerRequest: {
+			decision: components['schemas']['Decision'];
+			name: string;
+			/** @description Motivo, só numa recusa. */
+			note: string | null;
+			token: components['schemas']['Secret'];
+		};
 		/** @description Orçamento completo. */
 		BudgetDetails: {
 			archived: boolean;
 			/** Format: date-time */
 			created_at: string;
 			customer: components['schemas']['CustomerRef'];
+			/** @description Alguma proposta já foi enviada: o cliente não se troca mais. */
+			customer_locked: boolean;
 			discount: components['schemas']['Discount'] | null;
 			/**
 			 * @description Quanto o desconto geral tira, em reais.
@@ -796,17 +1003,22 @@ export interface components {
 			/** Format: uuid */
 			id: string;
 			items: components['schemas']['BudgetItem'][];
+			/** @description Há uma proposta aprovada: o conteúdo é o dela, e não se edita mais. */
+			locked: boolean;
 			notes: string | null;
 			/**
 			 * Format: int32
 			 * @description Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta.
 			 */
 			number: number;
+			/** @description Da versão mais nova para a mais antiga. */
+			proposals: components['schemas']['BudgetProposal'][];
 			/**
 			 * Format: int32
 			 * @description Sobe a cada edição.
 			 */
 			revision: number;
+			state: components['schemas']['BudgetState'];
 			/**
 			 * @description Soma dos totais dos itens.
 			 * @example 45.00
@@ -820,6 +1032,20 @@ export interface components {
 			/** Format: date */
 			valid_until: string | null;
 		};
+		/**
+		 * @description `none`, uma das situações da proposta ou `open`: enviada e ainda no prazo, vista ou não.
+		 * @enum {string}
+		 */
+		BudgetFilter:
+			| 'none'
+			| 'draft'
+			| 'sent'
+			| 'viewed'
+			| 'approved'
+			| 'rejected'
+			| 'expired'
+			| 'canceled'
+			| 'open';
 		/**
 		 * @description Conteúdo de um orçamento. Todo campo precisa ser enviado: `null` ou vazio diz que ele não tem
 		 *     valor.
@@ -885,6 +1111,34 @@ export interface components {
 			 */
 			unit_price: string;
 		};
+		/** @description Versão da proposta na página do orçamento. */
+		BudgetProposal: {
+			/**
+			 * Format: date-time
+			 * @description Quando foi respondida, venceu ou foi cancelada.
+			 */
+			closed_at: string | null;
+			/** Format: uuid */
+			id: string;
+			/** Format: date-time */
+			sent_at: string | null;
+			state: components['schemas']['ProposalState'];
+			/**
+			 * @description O que foi enviado. Num rascunho, o total do orçamento agora, ou nulo se outra versão já foi
+			 *     aprovada: o orçamento pode ter mudado depois dela.
+			 * @example 45.00
+			 */
+			total: string | null;
+			/** Format: int32 */
+			version: number;
+		};
+		/**
+		 * @description Situação de um orçamento: a da proposta que mais importa nele. Na ordem: aprovada, em aberto,
+		 *     rascunho e, por fim, a encerrada mais nova.
+		 * @enum {string}
+		 */
+		BudgetState:
+			'none' | 'draft' | 'sent' | 'viewed' | 'approved' | 'rejected' | 'expired' | 'canceled';
 		/** @description Orçamento numa lista. */
 		BudgetSummary: {
 			archived: boolean;
@@ -898,8 +1152,12 @@ export interface components {
 			 * @description Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta.
 			 */
 			number: number;
+			state: components['schemas']['BudgetState'];
 			title: string;
-			/** @example 1234.50 */
+			/**
+			 * @description Se há uma proposta aprovada, o total dela.
+			 * @example 1234.50
+			 */
 			total: string;
 			/** Format: date */
 			valid_until: string | null;
@@ -1064,6 +1322,11 @@ export interface components {
 			 */
 			revision: number;
 		};
+		/**
+		 * @description Resposta a uma proposta.
+		 * @enum {string}
+		 */
+		Decision: 'approved' | 'rejected';
 		/** @description Desconto já conferido e maior que zero. */
 		Discount: {
 			kind: components['schemas']['DiscountKind'];
@@ -1084,10 +1347,48 @@ export interface components {
 		};
 		/** @enum {string} */
 		DiscountKind: 'percent' | 'amount';
+		/** @description Dados da empresa na folha. */
+		DocumentCompany: {
+			/** @description Até duas linhas. */
+			address: string[];
+			/**
+			 * @description Com o tipo na frente.
+			 * @example CNPJ 12.345.678/0001-95
+			 */
+			document: string | null;
+			email: string | null;
+			legal_name: string | null;
+			name: string;
+			phone: string | null;
+		};
+		/** @description Do cliente, só o que identifica a proposta. O link pode ser repassado. */
+		DocumentCustomer: {
+			/**
+			 * @description CNPJ inteiro ou CPF pela metade.
+			 * @example CPF ***.982.247-**
+			 */
+			document: string | null;
+			name: string;
+		};
+		DocumentItem: {
+			description: string | null;
+			discount: components['schemas']['Discount'] | null;
+			name: string;
+			/** @example 1.5 */
+			quantity: string;
+			/**
+			 * @description Com o desconto do item.
+			 * @example 45.00
+			 */
+			total: string;
+			unit: string;
+			/** @example 33.33 */
+			unit_price: string;
+		};
 		EmailRequest: {
 			email: string;
 		};
-		/** @description Cadastro que já usa o valor enviado. */
+		/** @description Cadastro que já usa o valor enviado, ou que já ocupa a única vaga. */
 		Existing: {
 			archived: boolean;
 			/** Format: uuid */
@@ -1161,6 +1462,12 @@ export interface components {
 		JoinedTenant: {
 			slug: string;
 		};
+		/** @description Outra proposta do mesmo orçamento. */
+		LiveProposal: {
+			state: components['schemas']['ProposalState'];
+			/** Format: int32 */
+			version: number;
+		};
 		LoginRequest: {
 			email: string;
 			password: components['schemas']['Secret'];
@@ -1214,8 +1521,12 @@ export interface components {
 				 * @description Único na empresa. Cresce de 1 em 1, e o de um orçamento excluído não volta.
 				 */
 				number: number;
+				state: components['schemas']['BudgetState'];
 				title: string;
-				/** @example 1234.50 */
+				/**
+				 * @description Se há uma proposta aprovada, o total dela.
+				 * @example 1234.50
+				 */
 				total: string;
 				/** Format: date */
 				valid_until: string | null;
@@ -1338,6 +1649,47 @@ export interface components {
 			 */
 			total: number;
 		};
+		/** @description Uma página da lista. */
+		Page_ProposalSummary: {
+			items: {
+				budget_archived: boolean;
+				/** Format: uuid */
+				budget_id: string;
+				/** Format: date-time */
+				created_at: string;
+				customer: components['schemas']['CustomerRef'];
+				/** Format: uuid */
+				id: string;
+				/**
+				 * Format: int32
+				 * @description Número do orçamento.
+				 */
+				number: number;
+				/** Format: date-time */
+				sent_at: string | null;
+				state: components['schemas']['ProposalState'];
+				title: string;
+				/**
+				 * @description O que foi enviado. Num rascunho, o total do orçamento agora, ou nulo se outra versão já foi
+				 *     aprovada: o orçamento pode ter mudado depois dela.
+				 * @example 45.00
+				 */
+				total: string | null;
+				/** Format: date */
+				valid_until: string | null;
+				/** Format: int32 */
+				version: number;
+			}[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
+		};
 		/**
 		 * @description O que uma função permite fazer.
 		 * @enum {string}
@@ -1349,7 +1701,8 @@ export interface components {
 			| 'owners.manage'
 			| 'customers.write'
 			| 'catalog.write'
-			| 'budgets.write';
+			| 'budgets.write'
+			| 'proposals.write';
 		PreviewInput: {
 			discount: components['schemas']['DiscountInput'] | null;
 			/** @description Até 200. */
@@ -1373,7 +1726,7 @@ export interface components {
 		Problem: {
 			/** @description Campos com problema, quando o erro é de validação. */
 			errors?: components['schemas']['FieldError'][];
-			/** @description O outro cadastro, quando o erro é de valor repetido. */
+			/** @description O outro cadastro, quando o valor é repetido ou só cabe um. */
 			existing?: components['schemas']['Existing'];
 			/**
 			 * Format: int32
@@ -1384,6 +1737,231 @@ export interface components {
 			title: string;
 			/** @description Identificador do tipo de erro. */
 			type: string;
+		};
+		/** @description A resposta, como a empresa a vê. */
+		ProposalAnswer: {
+			/** Format: date-time */
+			at: string;
+			/** @description Falso se foi alguém da empresa que registrou. */
+			by_client: boolean;
+			decision: components['schemas']['Decision'];
+			/** @description O que o cliente digitou, ou o nome de quem registrou. `null` se a conta não existe mais. */
+			name: string | null;
+			note: string | null;
+		};
+		/** @description Uma versão da proposta, como a empresa a vê. Não traz o link: ele tem uma rota própria. */
+		ProposalDetails: {
+			answer: components['schemas']['ProposalAnswer'] | null;
+			budget_archived: boolean;
+			/** Format: uuid */
+			budget_id: string;
+			/**
+			 * Format: int32
+			 * @description A do orçamento, que também vai no envio.
+			 */
+			budget_revision: number;
+			/**
+			 * Format: date-time
+			 * @description Quando foi respondida, venceu ou foi cancelada.
+			 */
+			closed_at: string | null;
+			/** Format: date-time */
+			created_at: string;
+			customer: components['schemas']['CustomerRef'];
+			/** @description Num rascunho, montado com o orçamento de agora. Depois do envio, o que foi enviado. */
+			document: components['schemas']['ProposalDocument'];
+			/** @description Os 100 mais novos, do mais novo para o mais antigo. */
+			events: components['schemas']['ProposalEvent'][];
+			/** Format: date-time */
+			first_viewed_at: string | null;
+			/** Format: uuid */
+			id: string;
+			intro: string | null;
+			/** Format: date-time */
+			last_viewed_at: string | null;
+			live: components['schemas']['LiveProposal'] | null;
+			/**
+			 * Format: int32
+			 * @description Número do orçamento.
+			 */
+			number: number;
+			/**
+			 * Format: int32
+			 * @description Vai de volta na edição e no envio.
+			 */
+			revision: number;
+			/** Format: date-time */
+			sent_at: string | null;
+			state: components['schemas']['ProposalState'];
+			terms: string | null;
+			title: string;
+			/** Format: date */
+			valid_until: string | null;
+			/** Format: int32 */
+			version: number;
+		};
+		/** @description O que aparece na folha. É também o que o cliente recebe. */
+		ProposalDocument: {
+			company: components['schemas']['DocumentCompany'];
+			customer: components['schemas']['DocumentCustomer'];
+			discount: components['schemas']['Discount'] | null;
+			/** @example 0.00 */
+			discount_total: string;
+			/** Format: int32 */
+			format: number;
+			/** @description Apresentação, em várias linhas. */
+			intro: string | null;
+			items: components['schemas']['DocumentItem'][];
+			/**
+			 * Format: int32
+			 * @description Número do orçamento.
+			 */
+			number: number;
+			/**
+			 * Format: date
+			 * @description Dia do envio. `null` num rascunho.
+			 */
+			sent_on: string | null;
+			/** @example 45.00 */
+			subtotal: string;
+			/** @description Condições, em várias linhas. */
+			terms: string | null;
+			title: string;
+			/** @example 45.00 */
+			total: string;
+			/**
+			 * Format: date
+			 * @description Último dia em que a proposta vale.
+			 */
+			valid_until: string | null;
+			/** Format: int32 */
+			version: number;
+		};
+		ProposalEvent: {
+			/** Format: date-time */
+			at: string;
+			/** @description Nome de quem é da empresa. `null` para o cliente, ou se a conta não existe mais. */
+			by: string | null;
+			type: components['schemas']['ProposalEventKind'];
+		};
+		/** @enum {string} */
+		ProposalEventKind:
+			| 'sent'
+			| 'link_replaced'
+			| 'viewed'
+			| 'approved'
+			| 'rejected'
+			| 'canceled'
+			| 'superseded'
+			| 'expired';
+		/**
+		 * @description Uma das situações, ou `open`: enviada e ainda no prazo, vista ou não.
+		 * @enum {string}
+		 */
+		ProposalFilter:
+			'draft' | 'sent' | 'viewed' | 'approved' | 'rejected' | 'expired' | 'canceled' | 'open';
+		/**
+		 * @description O que se escreve numa proposta. Itens e valores vêm do orçamento. Todo campo precisa ser
+		 *     enviado: `null` ou vazio diz que ele não tem valor.
+		 */
+		ProposalInput: {
+			/** @description Apresentação, em várias linhas. */
+			intro: string | null;
+			/** @description Condições, em várias linhas. */
+			terms: string | null;
+			title: string;
+			/**
+			 * Format: date
+			 * @description Último dia em que vale, como `2027-01-31`. Num rascunho pode faltar ou já ter passado.
+			 */
+			valid_until: string | null;
+		};
+		/** @description Endereço que o cliente abre. Quem o tem vê a proposta e pode respondê-la. */
+		ProposalLink: {
+			/** @example https://app.exemplo.com.br/p/<token> */
+			url: string;
+		};
+		/**
+		 * @description Situação mostrada. Quem a calcula é o banco (`proposal_state`), para lista, filtro e página
+		 *     concordarem.
+		 * @enum {string}
+		 */
+		ProposalState: 'draft' | 'sent' | 'viewed' | 'approved' | 'rejected' | 'expired' | 'canceled';
+		/** @description Linha da lista de propostas. */
+		ProposalSummary: {
+			budget_archived: boolean;
+			/** Format: uuid */
+			budget_id: string;
+			/** Format: date-time */
+			created_at: string;
+			customer: components['schemas']['CustomerRef'];
+			/** Format: uuid */
+			id: string;
+			/**
+			 * Format: int32
+			 * @description Número do orçamento.
+			 */
+			number: number;
+			/** Format: date-time */
+			sent_at: string | null;
+			state: components['schemas']['ProposalState'];
+			title: string;
+			/**
+			 * @description O que foi enviado. Num rascunho, o total do orçamento agora, ou nulo se outra versão já foi
+			 *     aprovada: o orçamento pode ter mudado depois dela.
+			 * @example 45.00
+			 */
+			total: string | null;
+			/** Format: date */
+			valid_until: string | null;
+			/** Format: int32 */
+			version: number;
+		};
+		/** @description Edição: os textos e a revisão em que se baseia. */
+		ProposalUpdate: {
+			proposal: components['schemas']['ProposalInput'];
+			/**
+			 * Format: int32
+			 * @description A `revision` que veio com a proposta. Se ela já mudou, a edição é recusada.
+			 */
+			revision: number;
+		};
+		/** @description A resposta, como o cliente a vê. O motivo não volta: o link pode ser repassado. */
+		PublicAnswer: {
+			/** Format: date-time */
+			at: string;
+			/** @description Falso se foi a empresa que registrou. */
+			by_client: boolean;
+			decision: components['schemas']['Decision'];
+			/** @description O que o cliente digitou ou, se a empresa registrou, o nome dela. */
+			name: string;
+		};
+		/** @description O que o link mostra. Vencida, a proposta não mostra nem os valores. */
+		PublicProposal: {
+			answer: components['schemas']['PublicAnswer'] | null;
+			company: string;
+			document: components['schemas']['ProposalDocument'] | null;
+			/**
+			 * Format: int32
+			 * @description Número do orçamento.
+			 */
+			number: number;
+			state: components['schemas']['PublicState'];
+			/** Format: date */
+			valid_until: string;
+			/** @description Quem abriu é da empresa: a visita não conta, e não dá para responder. */
+			viewing_as_member: boolean;
+		};
+		/**
+		 * @description Situação para o cliente. Ele não fica sabendo que a empresa vê quando ele abre.
+		 * @enum {string}
+		 */
+		PublicState: 'sent' | 'approved' | 'rejected' | 'expired';
+		/** @description Resposta que o cliente deu por outro meio, registrada por alguém da empresa. */
+		RegisterAnswer: {
+			decision: components['schemas']['Decision'];
+			/** @description Observação, em várias linhas. Só a empresa vê. */
+			note: string | null;
 		};
 		/**
 		 * @description Função de uma pessoa numa empresa.
@@ -1398,6 +1976,19 @@ export interface components {
 		 * @description Senha, chave ou URL com credenciais. O conteúdo só sai por [`Secret::expose`].
 		 */
 		Secret: string;
+		/** @description Envio: as revisões do que a pessoa conferiu na tela. */
+		SendProposal: {
+			/**
+			 * Format: int32
+			 * @description A `budget_revision` da proposta.
+			 */
+			budget_revision: number;
+			/**
+			 * Format: int32
+			 * @description A `revision` da proposta.
+			 */
+			revision: number;
+		};
 		/** @description Dispositivo conectado à conta. */
 		SessionInfo: {
 			/** Format: date-time */
@@ -1433,6 +2024,22 @@ export interface components {
 		};
 		TenantNameRequest: {
 			name: string;
+		};
+		/**
+		 * @description Dados da empresa nas propostas. Nenhum é obrigatório, mas todo campo precisa ser enviado: `null`
+		 *     ou vazio diz que ele não tem valor.
+		 */
+		TenantProfile: {
+			address: components['schemas']['Address'] | null;
+			/** @description CPF ou CNPJ, com ou sem pontuação. Volta só com letras e números. */
+			document: string | null;
+			email: string | null;
+			/** @description Razão social. */
+			legal_name: string | null;
+			/** @description Como a pessoa escreve, até com ramal. Pelo menos 8 números. */
+			phone: string | null;
+			/** @description Condições com que toda proposta nova começa. */
+			proposal_terms: string | null;
 		};
 		/** @description Empresa e a função da pessoa nela. */
 		TenantSummary: {
@@ -2254,6 +2861,157 @@ export interface operations {
 			};
 		};
 	};
+	answer_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AnswerRequest'];
+			};
+		};
+		responses: {
+			/** @description Proposta já respondida */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PublicProposal'];
+				};
+			};
+			/** @description Quem é da empresa não responde pelo cliente (`member-view`) */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Link trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`) */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Já respondida (`already-answered`) ou vencida (`proposal-expired`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	open_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description Proposta */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PublicProposal'];
+				};
+			};
+			/** @description Link trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`) */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	mark_proposal_viewed: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description Recebido, mesmo sem efeito */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Link trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`) */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
 	open_tenant: {
 		parameters: {
 			query?: never;
@@ -2365,6 +3123,8 @@ export interface operations {
 				q?: string;
 				/** @description Só os deste cliente */
 				customer?: string;
+				/** @description Só os que estão nesta situação */
+				state?: components['schemas']['BudgetFilter'];
 				/** @description Só os arquivados. Sem isto, só os ativos */
 				archived?: boolean;
 				/** @description Começa em 1. Além da última, a resposta traz a última. */
@@ -2649,7 +3409,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description Já mudou desde a `revision` enviada (`stale`) */
+			/** @description Já mudou desde a `revision` enviada (`stale`), ou uma proposta foi aprovada (`already-approved`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -2658,7 +3418,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity` */
+			/** @description Dados inválidos. Os campos dos itens vêm com a posição, a partir de zero, como `items.0.quantity`. O cliente não muda depois do primeiro envio (`locked`) */
 			422: {
 				headers: {
 					[name: string]: unknown;
@@ -2717,6 +3477,15 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
+			/** @description Tem proposta, mesmo que só um rascunho (`has-proposals`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
 		};
 	};
 	archive_budget: {
@@ -2760,6 +3529,15 @@ export interface operations {
 			};
 			/** @description Empresa ou orçamento inexistente */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Há uma proposta esperando resposta (`proposal-sent`) */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -2876,6 +3654,67 @@ export interface operations {
 			};
 			/** @description Página inválida */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	create_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rascunho criado */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProposalDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Já há um rascunho (`draft-exists`, com `existing`) ou uma aprovada (`already-approved`), o orçamento está arquivado (`budget-archived`) ou já tem 20 versões (`proposal-limit`) */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -4424,6 +5263,670 @@ export interface operations {
 				};
 			};
 			/** @description Função desconhecida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_profile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dados da empresa */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantProfile'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	save_profile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantProfile'];
+			};
+		};
+		responses: {
+			/** @description Dados gravados */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantProfile'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Campo recusado */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_proposals: {
+		parameters: {
+			query?: {
+				/** @description Número ou parte do título do orçamento, ou nome, documento, e-mail ou telefone do cliente */
+				q?: string;
+				/** @description Só as que estão nesta situação */
+				state?: components['schemas']['ProposalFilter'];
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Página de 25 */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Page_ProposalSummary'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Busca, filtro ou página inválida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dados da proposta */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProposalDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	update_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProposalUpdate'];
+			};
+		};
+		responses: {
+			/** @description Rascunho como ficou */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProposalDetails'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Outra pessoa salvou antes (`stale`), a proposta já foi enviada (`not-draft`) ou outra versão foi aprovada (`already-approved`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	delete_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Excluído */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A proposta já foi enviada (`not-draft`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	register_proposal_answer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegisterAnswer'];
+			};
+		};
+		responses: {
+			/** @description Registrada */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A proposta não está mais em aberto (`proposal-closed`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Dados inválidos */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	cancel_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Cancelada */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A proposta não está mais em aberto (`proposal-closed`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_proposal_link: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Link do cliente */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProposalLink'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A proposta não tem link que funcione (`proposal-closed`) ou o link foi feito com outra chave (`link-key-changed`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	replace_proposal_link: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Link novo */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProposalLink'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A proposta não tem link que funcione (`proposal-closed`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	send_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SendProposal'];
+			};
+		};
+		responses: {
+			/** @description Enviada */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProposalLink'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) ou o orçamento está arquivado (`budget-archived`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Falta algo para enviar: `items` ou `valid_until` */
 			422: {
 				headers: {
 					[name: string]: unknown;

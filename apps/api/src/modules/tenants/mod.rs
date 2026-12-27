@@ -3,6 +3,8 @@
 pub mod access;
 mod context;
 mod dto;
+pub mod profile;
+mod proposal_link;
 mod repo;
 mod role;
 mod routes;
@@ -13,6 +15,7 @@ pub use context::{
     InvitationDetails, Membership, OpenInvitation, TenantContext, TenantTx, TokenTx, UserTx,
 };
 pub use dto::TenantSummary;
+pub use proposal_link::{LinkedProposal, ProposalLinkTx, Trace};
 pub(crate) use repo::insert_membership;
 pub use role::{Permission, Role};
 pub use routes::router;

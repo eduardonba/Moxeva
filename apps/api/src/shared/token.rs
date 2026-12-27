@@ -5,9 +5,11 @@
 
 use std::fmt;
 
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Digest, Sha256};
+use uuid::Uuid;
 
-use super::error::AppError;
+use super::{error::AppError, secret::Secret};
 
 const BYTES: usize = 32;
 
@@ -20,6 +22,17 @@ impl Token {
         getrandom::fill(&mut bytes)
             .map_err(|_| AppError::Internal("gerador de números aleatórios indisponível"))?;
         Ok(Self(to_hex(&bytes)))
+    }
+
+    /// Link de uma proposta, que a empresa pode copiar de novo: a mesma chave e o mesmo `link_id`
+    /// dão sempre o mesmo token. O `link_id` é sorteado e, sem a chave, não diz nada.
+    pub fn derive(key: &Secret, link_id: Uuid) -> Result<Self, AppError> {
+        let mut mac = Hmac::<Sha256>::new_from_slice(key.expose().as_bytes())
+            .map_err(|_| AppError::Internal("chave dos links inválida"))?;
+        // Separa este uso da chave de qualquer outro que venha a existir.
+        mac.update(b"moxeva:proposta:v1:");
+        mac.update(link_id.as_bytes());
+        Ok(Self(to_hex(&mac.finalize().into_bytes())))
     }
 
     /// Aceita só o formato que [`Token::generate`] produz.
@@ -60,7 +73,9 @@ fn to_hex(bytes: &[u8]) -> String {
 mod tests {
     use std::collections::HashSet;
 
-    use super::{Token, to_hex};
+    use uuid::{Uuid, uuid};
+
+    use super::{Secret, Token, to_hex};
 
     #[test]
     fn token_nao_aparece_no_debug() {
@@ -86,6 +101,22 @@ mod tests {
             to_hex(&token.hash()),
             "60e05bd1b195af2f94112fa7197a5c88289058840ce7c6df9693756bc6250f55"
         );
+    }
+
+    /// O valor foi calculado também com Python e com OpenSSL.
+    #[test]
+    fn token_do_link_se_refaz() {
+        let key = Secret::new("chave dos links com 32 caracteres");
+        let id = uuid!("0190a5b0-0000-7000-8000-000000000001");
+        let token = Token::derive(&key, id).unwrap();
+        assert_eq!(
+            token.expose(),
+            "59d0fffba4cec6c8ea11d6a0b4bca0f371c34949f49583d29fe9d36682dbc6c0"
+        );
+        assert!(Token::parse(token.expose()).is_some());
+        let other = Secret::new("outra chave dos links, com mais de 32");
+        assert_ne!(token, Token::derive(&other, id).unwrap());
+        assert_ne!(token, Token::derive(&key, Uuid::now_v7()).unwrap());
     }
 
     #[test]

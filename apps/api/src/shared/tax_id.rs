@@ -1,5 +1,10 @@
 //! CPF e CNPJ.
 
+use serde::{Deserialize, Deserializer};
+use validator::ValidationError;
+
+use super::validation::issue;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Cpf,
@@ -51,6 +56,63 @@ fn check_digit(bytes: &[u8], highest: u32) -> u32 {
     }
 }
 
+/// Com o tipo na frente, como `CNPJ 12.345.678/0001-95`. Vazio se não for nenhum dos dois.
+pub fn written(document: &str) -> Option<String> {
+    let part = |from: usize, to: usize| document.get(from..to);
+    Some(match Kind::of(document)? {
+        Kind::Cpf => format!(
+            "CPF {}.{}.{}-{}",
+            part(0, 3)?,
+            part(3, 6)?,
+            part(6, 9)?,
+            part(9, 11)?
+        ),
+        Kind::Cnpj => format!(
+            "CNPJ {}.{}.{}/{}-{}",
+            part(0, 2)?,
+            part(2, 5)?,
+            part(5, 8)?,
+            part(8, 12)?,
+            part(12, 14)?
+        ),
+    })
+}
+
+/// Como [`written`], mas de um CPF só o meio: `CPF ***.982.247-**`.
+pub fn discreet(document: &str) -> Option<String> {
+    match Kind::of(document)? {
+        Kind::Cnpj => written(document),
+        Kind::Cpf => Some(format!(
+            "CPF ***.{}.{}-**",
+            document.get(3..6)?,
+            document.get(6..9)?
+        )),
+    }
+}
+
+/// Para `#[serde(deserialize_with)]`: só espaços é o mesmo que nada. Já `---` é um número errado, e
+/// não um campo vazio.
+pub fn optional<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    let typed = Option::<String>::deserialize(deserializer)?;
+    Ok(typed
+        .filter(|typed| !typed.trim().is_empty())
+        .map(|typed| normalize(&typed)))
+}
+
+/// CPF ou CNPJ já normalizado.
+pub fn valid(document: &str) -> Result<(), ValidationError> {
+    match Kind::of(document) {
+        Some(_) => Ok(()),
+        None => Err(issue(INVALID.0, INVALID.1)),
+    }
+}
+
+/// Código e mensagem de um número que não é nenhum dos dois.
+pub const INVALID: (&str, &str) = (
+    "invalid_document",
+    "Confira o número. Ele não é um CPF nem um CNPJ.",
+);
+
 /// Só letras e números, em maiúsculas.
 pub fn normalize(typed: &str) -> String {
     typed
@@ -62,7 +124,25 @@ pub fn normalize(typed: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Kind, normalize};
+    use super::{Kind, discreet, normalize, written};
+
+    #[test]
+    fn por_extenso() {
+        for (document, whole, half) in [
+            ("52998224725", "CPF 529.982.247-25", "CPF ***.982.247-**"),
+            (
+                "12ABC34501DE35",
+                "CNPJ 12.ABC.345/01DE-35",
+                "CNPJ 12.ABC.345/01DE-35",
+            ),
+        ] {
+            assert_eq!(written(document).as_deref(), Some(whole));
+            assert_eq!(discreet(document).as_deref(), Some(half));
+        }
+        for wrong in ["", "52998224726", "é"] {
+            assert_eq!((written(wrong), discreet(wrong)), (None, None));
+        }
+    }
 
     #[test]
     fn cpf_e_cnpj() {

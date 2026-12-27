@@ -39,6 +39,7 @@ export const THEME_COLORS = [
 	'status-approved',
 	'status-rejected',
 	'status-expired',
+	'status-canceled',
 	'chart-1',
 	'chart-2',
 	'chart-3',

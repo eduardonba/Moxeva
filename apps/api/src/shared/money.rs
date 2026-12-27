@@ -1,7 +1,7 @@
 //! Dinheiro em reais, sempre exato: `numeric` no banco, texto no JSON e nunca ponto flutuante.
 
 use rust_decimal::{Decimal, RoundingStrategy};
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use validator::ValidationError;
 
 use super::validation::issue;
@@ -30,6 +30,15 @@ pub struct Money(Decimal);
 impl Serialize for Money {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.collect_str(&self.0)
+    }
+}
+
+/// Para ler de volta o que esta API gravou num documento. O que chega de fora passa por
+/// [`Money::parse`], que diz o que está errado.
+impl<'de> Deserialize<'de> for Money {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&String::deserialize(deserializer)?)
+            .map_err(|_| D::Error::custom("valor inválido"))
     }
 }
 
@@ -74,6 +83,15 @@ pub struct Quantity(Decimal);
 impl Serialize for Quantity {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.collect_str(&self.0)
+    }
+}
+
+/// Para ler de volta o que esta API gravou num documento. O que chega de fora passa por
+/// [`Quantity::parse`], que diz o que está errado.
+impl<'de> Deserialize<'de> for Quantity {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&String::deserialize(deserializer)?)
+            .map_err(|_| D::Error::custom("quantidade inválida"))
     }
 }
 

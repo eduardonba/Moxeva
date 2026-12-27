@@ -30,7 +30,7 @@
 	} = $props();
 
 	const pages = $derived(Math.ceil(records.total / records.page_size));
-	const filtered = $derived(Boolean(query.q || query.kind || query.archived));
+	const filtered = $derived(Boolean(query.q || query.kind || query.state || query.archived));
 	const nothing = $derived(
 		query.q ? `Nada corresponde a “${query.q}”.` : 'Nada corresponde aos filtros escolhidos.'
 	);

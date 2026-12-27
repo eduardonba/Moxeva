@@ -10,6 +10,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use super::{
     access::{Authorized, Member, TenantUpdate},
     dto::{TenantDetails, TenantNameRequest, TenantSummary},
+    profile::{self, TenantProfile},
     repo, service,
 };
 use crate::{
@@ -26,6 +27,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(create_tenant))
         .routes(routes!(open_tenant, rename_tenant))
+        .routes(routes!(read_profile, save_profile))
 }
 
 /// Cria uma empresa, com a pessoa como Dono. A sessão recebe um cookie novo.
@@ -115,4 +117,50 @@ async fn rename_tenant(
         name: input.name,
         ..access.membership.into()
     }))
+}
+
+/// Dados da empresa que aparecem nas propostas.
+#[utoipa::path(
+    get,
+    path = "/v1/t/{slug}/profile",
+    tag = "tenants",
+    extensions(("x-access" = json!("member"))),
+    params(("slug" = String, Path, description = "Endereço da empresa")),
+    responses(
+        (status = 200, description = "Dados da empresa", body = TenantProfile),
+        (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Empresa inexistente ou de que a pessoa não participa", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn read_profile(
+    State(state): State<AppState>,
+    access: Authorized<Member>,
+) -> Result<Json<TenantProfile>, AppError> {
+    let mut tx = access.begin(&state.db).await?;
+    Ok(Json(profile::read(&mut tx).await?))
+}
+
+/// Troca os dados da empresa. As propostas já enviadas continuam como foram.
+#[utoipa::path(
+    put,
+    path = "/v1/t/{slug}/profile",
+    tag = "tenants",
+    extensions(("x-access" = json!("tenant.update"))),
+    params(("slug" = String, Path, description = "Endereço da empresa")),
+    request_body = TenantProfile,
+    responses(
+        (status = 200, description = "Dados gravados", body = TenantProfile),
+        (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
+        (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Empresa inexistente ou de que a pessoa não participa", body = Problem, content_type = "application/problem+json"),
+        (status = 422, description = "Campo recusado", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn save_profile(
+    State(state): State<AppState>,
+    access: Authorized<TenantUpdate>,
+    ValidatedJson(profile): ValidatedJson<TenantProfile>,
+) -> Result<Json<TenantProfile>, AppError> {
+    profile::save(&state, &access, &profile).await?;
+    Ok(Json(profile))
 }

@@ -99,7 +99,7 @@ Combinações que **falharam** e foram descartadas: `stone-400` como borda de ca
 
 ### 4.5 Status de propostas
 
-Sempre **ponto + rótulo**, nunca só cor. Cores dessaturadas: rascunho (pedra), enviada (azul `accent-500`), visualizada (violeta), aprovada (verde), rejeitada (vermelho), expirada (âmbar). Os tons exatos de verde, vermelho, âmbar e violeta ficam a cargo de quem implementa, com uma condição: o teste de contraste (seção 8) precisa passar para rótulo ≥ 4,5:1 e ponto ≥ 3:1, nos dois temas.
+Sempre **ponto + rótulo**, nunca só cor. Cores dessaturadas: rascunho (pedra), enviada (azul `accent-500`), visualizada (violeta), aprovada (verde), recusada (vermelho), vencida (âmbar). Os tons exatos de verde, vermelho, âmbar e violeta ficam a cargo de quem implementa, com uma condição: o teste de contraste (seção 8) precisa passar para rótulo ≥ 4,5:1 e ponto ≥ 3:1, nos dois temas.
 
 ### 4.6 Marca
 

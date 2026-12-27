@@ -5,5 +5,8 @@ export const UNAVAILABLE_MESSAGE =
 /** A função da pessoa na empresa não inclui a ação. */
 export const FORBIDDEN_MESSAGE = 'Sua função nesta empresa não permite fazer isso.';
 
+/** Cliente ou item do catálogo que não pode ser excluído. */
+export const IN_USE_MESSAGE = 'Já está em um orçamento, então só pode ser arquivado.';
+
 /** O que a pessoa tentou mudar sumiu, ou ela saiu da empresa. A API não diz qual dos dois. */
 export const NOT_FOUND_MESSAGE = 'Isto não existe mais ou você não tem mais acesso.';

@@ -44,6 +44,7 @@
 	--color-status-approved: var(--status-approved);
 	--color-status-rejected: var(--status-rejected);
 	--color-status-expired: var(--status-expired);
+	--color-status-canceled: var(--status-canceled);
 
 	--color-chart-1: var(--chart-1);
 	--color-chart-2: var(--chart-2);

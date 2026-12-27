@@ -1,7 +1,12 @@
 //! Textos dos e-mails. Toda mensagem tem versão em HTML e em texto, com o mesmo conteúdo.
 
+use uuid::Uuid;
+
 use super::Mail;
-use crate::{modules::tenants::Role, shared::token::Token};
+use crate::{
+    modules::{proposals::Decision, tenants::Role},
+    shared::token::Token,
+};
 
 /// Conteúdo pronto, ainda sem destinatário.
 pub struct MailContent {
@@ -101,6 +106,27 @@ pub fn invitation(
             &format!("{origin}/convite?token={}", token.expose()),
         ),
         closing: "O link vale por 7 dias e só funciona uma vez. Se você não esperava este convite, ignore esta mensagem: nada muda sem o seu aceite.",
+    })
+}
+
+/// Só número e resultado: o nome e o motivo vêm de quem tem o link, que pode ser qualquer um.
+pub fn proposal_answered(
+    origin: &str,
+    slug: &str,
+    id: Uuid,
+    number: i32,
+    decision: Decision,
+) -> MailContent {
+    let (subject, result) = match decision {
+        Decision::Approved => ("Sua proposta foi aprovada", "aprovada"),
+        Decision::Rejected => ("Sua proposta foi recusada", "recusada"),
+    };
+    render(&Template {
+        kind: "proposal_answered",
+        subject,
+        paragraphs: &[&format!("A proposta {number} foi {result} pelo link.")],
+        action: ("Ver proposta", &format!("{origin}/t/{slug}/propostas/{id}")),
+        closing: "Você recebeu este aviso porque enviou a proposta.",
     })
 }
 

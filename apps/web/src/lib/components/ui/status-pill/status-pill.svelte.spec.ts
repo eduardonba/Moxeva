@@ -11,8 +11,9 @@ describe('StatusPill', () => {
 			'Enviada',
 			'Visualizada',
 			'Aprovada',
-			'Rejeitada',
-			'Expirada'
+			'Recusada',
+			'Vencida',
+			'Cancelada'
 		]);
 	});
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listHref, readListQuery } from './list-query.js';
+import { clearedHref, listHref, readListQuery } from './list-query.js';
 
 const KINDS = ['person', 'company'] as const;
 const read = (search: string) =>
@@ -54,6 +54,30 @@ describe('lista sem tipos, com filtro por cliente', () => {
 		expect(listHref('/orcamentos', readBudgets(`?cliente=${customer}`), 2)).toBe(
 			`/orcamentos?cliente=${customer}&pagina=2`
 		);
+	});
+});
+
+describe('lista com situações', () => {
+	const STATES = ['sent', 'open'] as const;
+	const readProposals = (search: string) =>
+		readListQuery(new URL(`https://app.exemplo/t/lume/propostas${search}`), [], STATES);
+
+	it('lê a situação, e ignora a que não existe', () => {
+		expect(readProposals('?situacao=open')).toEqual({
+			q: '',
+			kind: undefined,
+			state: 'open',
+			archived: false,
+			page: 1
+		});
+		expect(readProposals('?situacao=x').state).toBeUndefined();
+		expect(read('?situacao=open')).not.toHaveProperty('state');
+	});
+
+	it('continua ao mudar de página, e some ao limpar', () => {
+		const query = readProposals('?situacao=open&busca=ana');
+		expect(listHref('/propostas', query, 2)).toBe('/propostas?busca=ana&situacao=open&pagina=2');
+		expect(clearedHref('/propostas', query)).toBe('/propostas');
 	});
 });
 

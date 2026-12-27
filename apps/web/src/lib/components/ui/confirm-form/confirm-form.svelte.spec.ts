@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { CONFIRMED } from '#lib/utils/action.js';
@@ -76,6 +76,23 @@ describe('ConfirmForm', () => {
 		// A janela some com uma animação curta; se fosse fechar, já teria começado.
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await expect.element(dialog()).toBeVisible();
+	});
+
+	it('com motivo para esperar, o botão fica desativado e diz qual é', async () => {
+		await render(ConfirmForm, { ...props, blocked: 'Salve antes.' });
+		await expect.element(opener()).toBeDisabled();
+		await expect.element(opener()).toHaveAccessibleDescription('Salve antes.');
+	});
+
+	it('ao fechar, o foco pode ir para um lugar melhor que o botão', async () => {
+		const target = document.createElement('p');
+		target.tabIndex = -1;
+		document.body.append(target);
+		onTestFinished(() => target.remove());
+		await render(ConfirmForm, { ...props, focusAfter: () => target });
+		await opener().click();
+		await page.getByRole('button', { name: 'Cancelar' }).click();
+		await expect.poll(() => document.activeElement).toBe(target);
 	});
 
 	it('um nome de 80 letras cabe no diálogo em 375 px', async () => {

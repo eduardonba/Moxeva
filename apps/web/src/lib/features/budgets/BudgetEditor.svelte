@@ -29,7 +29,8 @@
 		owner,
 		signInHref,
 		dirty = $bindable(false),
-		onsaved
+		onsaved,
+		onreview
 	}: {
 		budget: BudgetDetails;
 		slug: string;
@@ -39,6 +40,8 @@
 		signInHref: string;
 		dirty?: boolean;
 		onsaved: () => void;
+		/** Uma proposta foi aprovada: carrega o conteúdo aprovado no lugar deste. */
+		onreview?: () => Promise<void>;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -47,6 +50,11 @@
 	$effect(() => {
 		dirty = editor.dirty;
 	});
+
+	async function review() {
+		await onreview?.();
+		editor.discard();
+	}
 
 	let root: HTMLFormElement;
 	$effect(() => {
@@ -104,6 +112,15 @@
 				<a href={signInHref} class="font-medium underline underline-offset-2">Entrar de novo</a>
 			</Alert.Description>
 		</Alert.Root>
+	{:else if editor.message?.kind === 'approved'}
+		{#key editor.message}
+			<Alert.Root variant="danger" class="scroll-m-4" {@attach reveal}>
+				<Alert.Description>
+					{editor.message.text} O que você digitou continua aqui, sem salvar.
+				</Alert.Description>
+				<Button size="sm" class="mt-2 self-start" onclick={review}>Ver o conteúdo aprovado</Button>
+			</Alert.Root>
+		{/key}
 	{:else}
 		<RecordAlert message={editor.message} subject="este orçamento" href={() => ''} />
 	{/if}
@@ -125,17 +142,25 @@
 					</Field>
 				</div>
 				<div class="min-w-0 sm:col-span-4">
-					<Field label="Cliente" required error={editor.error('customer_id')}>
-						{#snippet children(control)}
-							<CustomerPicker
-								{...control}
-								{slug}
-								data-focus="top.customer_id"
-								selected={editor.customer}
-								onselect={editor.chooseCustomer}
-							/>
-						{/snippet}
-					</Field>
+					{#if editor.customerLocked}
+						<div class="flex flex-col gap-1.5 text-sm">
+							<p class="font-medium">Cliente</p>
+							<p class="py-2 wrap-anywhere">{editor.customer}</p>
+							<p class="text-xs text-fg-muted">O cliente não muda depois do primeiro envio.</p>
+						</div>
+					{:else}
+						<Field label="Cliente" required error={editor.error('customer_id')}>
+							{#snippet children(control)}
+								<CustomerPicker
+									{...control}
+									{slug}
+									data-focus="top.customer_id"
+									selected={editor.customer}
+									onselect={editor.chooseCustomer}
+								/>
+							{/snippet}
+						</Field>
+					{/if}
 				</div>
 				<div class="min-w-0 sm:col-span-2">
 					<Field

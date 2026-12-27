@@ -426,6 +426,38 @@ describe('salvar', () => {
 		expect(editor.dirty).toBe(true);
 		expect(editor.saving).toBe(false);
 	});
+
+	it('aprovado enquanto a pessoa editava: diz isso e mantém o digitado', async () => {
+		answerApi(() => refusalOf(409, 'already-approved'));
+		const editor = edit();
+		editor.form.title = 'Meu';
+		await editor.save();
+		expect(editor.message).toMatchObject({ kind: 'approved' });
+		expect(editor.form.title).toBe('Meu');
+		expect(editor.dirty).toBe(true);
+	});
+
+	it.each([
+		['com menos itens', []],
+		['com os mesmos itens', three().items]
+	])('aprovado no meio do salvamento, %s: não diz que salvou', async (_, items) => {
+		// A gravação passou, mas o que volta é o que o cliente aprovou.
+		answerApi((request) =>
+			isPreview(request)
+				? totals(['1.00', '1.00', '1.00'])
+				: budget({ items, revision: 4, state: 'approved', locked: true })
+		);
+		const editor = edit(three());
+		editor.form.title = 'Meu';
+		await editor.save();
+		expect(editor.message).toMatchObject({
+			kind: 'approved',
+			text: 'Uma proposta deste orçamento já foi aprovada. Para mudar algo, duplique o orçamento.'
+		});
+		expect([editor.saving, editor.form.title, editor.dirty]).toEqual([false, 'Meu', true]);
+		expect(names(editor)).toEqual(['A', 'B', 'C']);
+		expect(editor.onsaved).not.toHaveBeenCalled();
+	});
 });
 
 describe('cópia na aba', () => {
@@ -501,6 +533,16 @@ describe('cópia na aba', () => {
 			true,
 			undefined
 		]);
+	});
+
+	it('com o cliente preso, volta com o cliente salvo e o resto do que foi digitado', () => {
+		const first = edit();
+		first.chooseCustomer({ id: CATALOG_ID, name: 'Outro' });
+		first.form.title = 'Meu';
+		first.destroy();
+		const again = edit(budget({ customer_locked: true }));
+		expect(again.form).toMatchObject({ title: 'Meu', customer_id: budget().customer.id });
+		expect(again.customer).toBe('Ótica Central');
 	});
 
 	it('com outra conta, nada volta, e a cópia some', async () => {

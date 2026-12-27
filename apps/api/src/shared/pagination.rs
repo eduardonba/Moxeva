@@ -85,6 +85,14 @@ impl<K> ListQuery<K> {
     pub fn compact(&self) -> Option<&str> {
         self.needle.as_ref()?.compact.as_deref()
     }
+
+    /// O número de orçamento procurado, quando a busca é um: `12`, `#12` ou `nº 12`.
+    pub fn number(&self) -> Option<i32> {
+        self.text()?
+            .trim_start_matches(['#', 'n', 'º', '°', '.', ' '])
+            .parse()
+            .ok()
+    }
 }
 
 impl<S, K> FromRequestParts<S> for ListQuery<K>

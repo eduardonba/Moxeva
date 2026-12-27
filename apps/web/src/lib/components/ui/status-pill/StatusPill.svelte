@@ -11,7 +11,8 @@
 		viewed: 'bg-status-viewed',
 		approved: 'bg-status-approved',
 		rejected: 'bg-status-rejected',
-		expired: 'bg-status-expired'
+		expired: 'bg-status-expired',
+		canceled: 'bg-status-canceled'
 	};
 	const TEXT: Record<ProposalStatus, string> = {
 		draft: 'text-status-draft',
@@ -19,7 +20,8 @@
 		viewed: 'text-status-viewed',
 		approved: 'text-status-approved',
 		rejected: 'text-status-rejected',
-		expired: 'text-status-expired'
+		expired: 'text-status-expired',
+		canceled: 'text-status-canceled'
 	};
 </script>
 

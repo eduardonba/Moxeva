@@ -1,5 +1,6 @@
 # Atualizações automáticas de dependências. Agrupadas para reduzir o volume de PRs;
-# atualizações de segurança continuam chegando individualmente e na hora.
+# atualizações de segurança continuam chegando individualmente e na hora. As outras esperam 7 dias:
+# a maioria dos pacotes adulterados é descoberta antes disso.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -7,6 +8,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     groups:
       rust-minor-patch:
         update-types: [minor, patch]
@@ -16,6 +19,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     groups:
       web-minor-patch:
         update-types: [minor, patch]
@@ -25,6 +30,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
@@ -34,9 +41,13 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7

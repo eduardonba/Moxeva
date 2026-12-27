@@ -3,27 +3,39 @@ import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { profileSchema, type ProfileData } from '#lib/schemas/profile.js';
 import { tenantSchema } from '#lib/schemas/tenant.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
+import { tenantData } from '../../../../../test/page-data.js';
 import Page from './+page.svelte';
+
+const profile = {
+	legal_name: 'Lume Ltda.',
+	document: '',
+	email: '',
+	phone: '',
+	postal_code: '',
+	street: '',
+	number: '',
+	complement: '',
+	district: '',
+	city: '',
+	state: '',
+	proposal_terms: ''
+};
 
 const renderPage = () =>
 	render(Page, {
 		data: {
-			me: {
-				id: '01a29fd5-236a-75ed-9575-d0b687496ed2',
-				name: 'Ana',
-				email: 'ana@exemplo.com',
-				tenants: [],
-				last_tenant: 'atelie-lume'
-			},
-			tenant: {
-				slug: 'atelie-lume',
-				name: 'Ateliê Lume',
-				role: 'owner',
-				permissions: ['tenant.update']
-			},
-			form: defaults<{ name: string }, FormMessage>({ name: 'Ateliê Lume' }, zod4(tenantSchema))
+			...tenantData(['tenant.update']),
+			nameForm: defaults<{ name: string }, FormMessage>(
+				{ name: 'Ateliê Lume' },
+				zod4(tenantSchema),
+				{ id: 'nome' }
+			),
+			profileForm: defaults<ProfileData, FormMessage>(profile, zod4(profileSchema), {
+				id: 'dados'
+			})
 		},
 		params: { slug: 'atelie-lume' },
 		form: null
@@ -32,7 +44,7 @@ const renderPage = () =>
 afterEach(() => vi.restoreAllMocks());
 
 const name = () => page.getByRole('textbox', { name: 'Nome da empresa' });
-const address = () => page.getByRole('textbox', { name: 'Endereço' });
+const address = () => page.getByRole('textbox', { name: 'Endereço no site' });
 
 describe('/t/[slug]/configuracoes', () => {
 	it('mostra o nome atual, e o endereço só para leitura', async () => {
@@ -57,9 +69,47 @@ describe('/t/[slug]/configuracoes', () => {
 		const send = vi.spyOn(window, 'fetch');
 		await renderPage();
 		await name().fill('  ');
-		await page.getByRole('button', { name: 'Salvar' }).click();
+		await page.getByRole('button', { name: 'Salvar', exact: true }).click();
 		await expect.element(name()).toHaveAccessibleDescription('Informe o nome da empresa.');
 		await expect.element(name()).toHaveFocus();
 		expect(send).not.toHaveBeenCalled();
+	});
+
+	it('um formulário com erro não mexe no outro', async () => {
+		const send = vi.spyOn(window, 'fetch');
+		await renderPage();
+		const document = page.getByRole('textbox', { name: 'CPF ou CNPJ' });
+		await name().fill('Lume');
+		await document.fill('11.222.333/0001-80');
+		await page.getByRole('button', { name: 'Salvar dados' }).click();
+		await expect
+			.element(document)
+			.toHaveAccessibleDescription(
+				/Aparece nas suas propostas, inclusive se for um CPF\. Confira o número\./
+			);
+		await expect.element(document).toHaveFocus();
+		await expect.element(name()).toHaveValue('Lume');
+		await expect.element(name()).not.toHaveAttribute('aria-invalid');
+		expect(send).not.toHaveBeenCalled();
+	});
+
+	it('sem JavaScript, cada formulário envia só os campos dele', async () => {
+		const { container } = await renderPage();
+		const forms = [...container.querySelectorAll('form')];
+		const fields = (form: HTMLFormElement) =>
+			[...new FormData(form).keys()].filter((field) => !field.startsWith('__'));
+		expect(forms.map((form) => [form.getAttribute('action'), fields(form)])).toEqual([
+			['?/nome', ['name']],
+			['?/dados', Object.keys(profile)]
+		]);
+	});
+
+	it('as condições dizem que as propostas enviadas não mudam', async () => {
+		await renderPage();
+		await expect
+			.element(page.getByRole('textbox', { name: 'Condições padrão' }))
+			.toHaveAccessibleDescription(
+				'Entram em toda proposta nova, e você pode mudar em cada uma. As que já foram enviadas não mudam.'
+			);
 	});
 });

@@ -15,6 +15,13 @@ const settings = (page: Page) => page.getByRole('link', { name: 'Configurações
 const sessionCookie = async (page: Page) =>
 	(await page.context().cookies()).find(({ name }) => name === '__Host-sid')?.value;
 
+/** As configurações têm dois formulários com "Salvar". */
+const saveName = (page: Page) =>
+	page
+		.locator('form', { has: page.getByLabel('Nome da empresa') })
+		.getByRole('button', { name: 'Salvar' })
+		.click();
+
 test('primeira empresa: criar, sair e voltar direto para ela', async ({ page }) => {
 	const email = await signUp(page);
 	await page.getByLabel('Nome da empresa').fill('Ateliê Lume');
@@ -44,7 +51,7 @@ test('duas abas em empresas diferentes não se misturam', async ({ page, context
 
 	for (const [tab, name] of tabs) {
 		await tab.getByLabel('Nome da empresa').fill(name);
-		await tab.getByRole('button', { name: 'Salvar' }).click();
+		await saveName(tab);
 		await expect(tab.getByText('Nome da empresa atualizado')).toBeVisible();
 		// O nome novo chega ao seletor sem recarregar a página.
 		await expect(switcher(tab)).toHaveAccessibleName(`Trocar de empresa, atual: ${name}`);
@@ -144,13 +151,15 @@ test.describe('sem JavaScript', () => {
 		await signUp(page);
 		const address = await createTenant(page, 'Ateliê Lume');
 		await settings(page).click();
-		await expect(page.getByLabel('Endereço')).toHaveValue(new URL(address, page.url()).pathname);
+		await expect(page.getByLabel('Endereço no site')).toHaveValue(
+			new URL(address, page.url()).pathname
+		);
 		const name = page.getByLabel('Nome da empresa');
 		await name.fill('  ');
-		await page.getByRole('button', { name: 'Salvar' }).click();
+		await saveName(page);
 		await expect(name).toHaveAttribute('aria-invalid', 'true');
 		await name.fill('Ateliê Luz');
-		await page.getByRole('button', { name: 'Salvar' }).click();
+		await saveName(page);
 		await expect(page.getByRole('status')).toHaveText('Nome da empresa atualizado');
 
 		await page.getByRole('link', { name: 'Trocar de empresa' }).click();

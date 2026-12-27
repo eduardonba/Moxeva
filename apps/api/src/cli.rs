@@ -50,6 +50,12 @@ pub async fn serve() -> CliResult {
     let config = Config::from_env()?;
     telemetry::init(config.log_format);
 
+    if config.share_link_key_is_temporary {
+        tracing::warn!(
+            "sem SHARE_LINK_KEY: os links de proposta criados agora não poderão ser copiados depois \
+             de reiniciar"
+        );
+    }
     let pool = db::connect_lazy(config.database_url.expose(), config.db_max_connections)?;
     let limiter = Arc::new(RateLimiter::new(MAX_COUNTERS_PER_LIMIT));
     let background = Background::new(MAX_BACKGROUND_TASKS);
@@ -97,6 +103,7 @@ fn settings(config: &Config) -> Settings {
     Settings {
         app_origin: config.app_origin.as_str().into(),
         audit_ip_key: config.audit_ip_key.clone(),
+        share_link_key: config.share_link_key.clone(),
     }
 }
 

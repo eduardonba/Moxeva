@@ -6,6 +6,7 @@
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
 	import BudgetTable from '#lib/features/budgets/BudgetTable.svelte';
+	import { BUDGET_FILTERS } from '#lib/features/proposals/status.js';
 	import ListFilters from '#lib/features/records/ListFilters.svelte';
 	import RecordList from '#lib/features/records/RecordList.svelte';
 	import type { PageProps } from './$types';
@@ -57,6 +58,7 @@
 	{address}
 	label="Buscar"
 	placeholder="Número, título, nome ou documento do cliente"
+	states={BUDGET_FILTERS}
 	query={data.query}
 />
 

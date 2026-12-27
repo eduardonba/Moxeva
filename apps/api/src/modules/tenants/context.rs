@@ -101,6 +101,19 @@ impl UserTx {
         }))
     }
 
+    /// O endereço da empresa, se a pessoa participa dela.
+    pub async fn belongs_to(&mut self, tenant_id: Uuid) -> Result<Option<String>, AppError> {
+        let slug = sqlx::query_scalar!(
+            "SELECT t.slug FROM tenants t JOIN tenant_memberships m ON m.tenant_id = t.id
+             WHERE t.id = $1 AND m.user_id = $2",
+            tenant_id,
+            self.user_id,
+        )
+        .fetch_optional(&mut *self.tx)
+        .await?;
+        Ok(slug)
+    }
+
     pub fn user_id(&self) -> Uuid {
         self.user_id
     }
@@ -267,14 +280,14 @@ impl TokenTx {
     }
 }
 
-enum Scope {
+pub(super) enum Scope {
     Person(Uuid),
     Tenant(Uuid),
     Link([u8; 32]),
 }
 
 /// As três variáveis mudam juntas: definir uma sempre apaga as outras. Valem só na transação.
-async fn switch(conn: &mut PgConnection, scope: Scope) -> Result<(), AppError> {
+pub(super) async fn switch(conn: &mut PgConnection, scope: Scope) -> Result<(), AppError> {
     let (mut tenant, mut person, mut link) = (String::new(), String::new(), Vec::new());
     match scope {
         Scope::Person(id) => person = id.to_string(),

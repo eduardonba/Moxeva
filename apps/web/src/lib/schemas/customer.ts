@@ -1,15 +1,14 @@
 import type { components } from '#lib/api/schema.js';
 import { documentKind } from '#lib/utils/document.js';
+import { addressFields, toAddress } from './address.js';
 import {
 	documentField,
 	longText,
 	optionalEmail,
 	optionalText,
 	phoneField,
-	postalCodeField,
 	requiredText,
-	revisionField,
-	stateField
+	revisionField
 } from './record-fields.js';
 import { z } from './zod.js';
 
@@ -28,13 +27,7 @@ export const customerSchema = z
 		document: documentField,
 		email: optionalEmail,
 		phone: phoneField,
-		postal_code: postalCodeField,
-		street: optionalText(120),
-		number: optionalText(120),
-		complement: optionalText(120),
-		district: optionalText(120),
-		city: optionalText(120),
-		state: stateField,
+		...addressFields,
 		notes: longText(2000),
 		revision: revisionField
 	})
@@ -51,28 +44,15 @@ export const customerSchema = z
 
 export type CustomerData = z.output<typeof customerSchema>;
 
-const ADDRESS_FIELDS = [
-	'postal_code',
-	'street',
-	'number',
-	'complement',
-	'district',
-	'city',
-	'state'
-] as const satisfies readonly (keyof Schemas['Address'] & keyof CustomerData)[];
-
-/** Para a API, campo vazio é `null`, e um endereço todo vazio também. */
+/** Para a API, campo vazio é `null`. */
 export function toCustomerBody(data: CustomerData): Schemas['CustomerInput'] {
-	const address = Object.fromEntries(
-		ADDRESS_FIELDS.map((field) => [field, data[field] || null])
-	) as Schemas['Address'];
 	return {
 		kind: data.kind,
 		name: data.name,
 		document: data.document || null,
 		email: data.email || null,
 		phone: data.phone || null,
-		address: ADDRESS_FIELDS.some((field) => address[field]) ? address : null,
+		address: toAddress(data),
 		notes: data.notes || null
 	};
 }

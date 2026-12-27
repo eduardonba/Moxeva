@@ -1,0 +1,116 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.tenant_id, p.sent_by, s.state AS \"state!\",\n                      p.document->'company'->>'name' AS \"company!\",\n                      (p.document->>'number')::integer AS \"number!\",\n                      p.valid_until AS \"valid_until!\",\n                      CASE WHEN s.state <> 'expired' THEN p.document::text END AS document,\n                      p.closed_at, p.decision_name\n               FROM proposals p,\n                    LATERAL (SELECT proposal_state(p.status, p.valid_until, p.first_viewed_at)\n                             AS state) s\n               WHERE p.link_hash = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tenant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "tenant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sent_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "sent_by"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "company!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "number!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "valid_until!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "valid_until"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "document",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "closed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "closed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "decision_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "proposals",
+            "name": "decision_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      true,
+      null,
+      true,
+      true
+    ]
+  },
+  "hash": "1ecb597ecf3a500822a4ad199ad3ec35d7ed62ba4c8fbac2932e77e221bbb148"
+}

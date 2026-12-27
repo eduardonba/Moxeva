@@ -10,6 +10,7 @@ import type { DescribedField } from '#lib/utils/api-form.js';
 import { formatQuantity } from '#lib/utils/decimal.js';
 import { formatCurrency, formatDate, formatDay } from '#lib/utils/format.js';
 import { formatMoneyInput } from '#lib/utils/money.js';
+import { formatDiscount } from './discount.js';
 
 type Schemas = components['schemas'];
 
@@ -58,14 +59,6 @@ function normalized(typed: BudgetData): string | undefined {
 export function sameBudget(typed: BudgetData, saved: BudgetData): boolean {
 	const body = normalized(typed);
 	return body !== undefined && body === normalized(saved);
-}
-
-/** "7,5%" ou "R$ 50,00". Sem desconto, vazio. */
-export function formatDiscount(discount: Discount | null): string {
-	if (!discount) return '';
-	return discount.kind === 'percent'
-		? `${formatQuantity(discount.value)}%`
-		: formatCurrency(discount.value);
 }
 
 /** O que está salvo de diferente do que está na tela, como a pessoa lê. */

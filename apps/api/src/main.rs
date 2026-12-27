@@ -10,15 +10,14 @@ use std::process::ExitCode;
 /// - `openapi`: imprime a especificação OpenAPI em JSON.
 #[tokio::main]
 async fn main() -> ExitCode {
-    let command = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "serve".to_owned());
+    // Só escolhem o subcomando: nenhuma decisão de segurança depende deles.
+    // nosemgrep: rust.lang.security.args.args
+    let mut args = std::env::args().skip(1);
+    let command = args.next().unwrap_or_else(|| "serve".to_owned());
 
     let result = match command.as_str() {
         "serve" => api::cli::serve().await,
-        "migrate" => {
-            api::cli::migrate(std::env::args().nth(2).as_deref() == Some("--create-db")).await
-        }
+        "migrate" => api::cli::migrate(args.next().as_deref() == Some("--create-db")).await,
         "seed-demo" => api::cli::seed_demo().await,
         "healthcheck" => api::cli::healthcheck().await,
         "openapi" => api::cli::print_openapi(),

@@ -5,7 +5,7 @@ use api::{app::Settings, cli, shared::secret::Secret};
 use axum::http::StatusCode;
 
 use crate::common::{
-    app::{AUDIT_IP_KEY, ORIGIN, TestApp},
+    app::{AUDIT_IP_KEY, ORIGIN, SHARE_LINK_KEY, TestApp},
     unique_email,
 };
 
@@ -13,6 +13,7 @@ fn settings() -> Settings {
     Settings {
         app_origin: ORIGIN.into(),
         audit_ip_key: Secret::new(AUDIT_IP_KEY),
+        share_link_key: Secret::new(SHARE_LINK_KEY),
     }
 }
 
@@ -57,6 +58,7 @@ fn so_roda_em_desenvolvimento() {
             ("DATABASE_URL", "postgres://ninguem@127.0.0.1:1/nada"),
             ("PUBLIC_APP_ORIGIN", "https://app.moxeva.example"),
             ("AUDIT_IP_KEY", "chave-so-de-teste-com-32-caracteres"),
+            ("SHARE_LINK_KEY", "outra-chave-de-teste-com-32-caracteres"),
             ("MAIL_TRANSPORT", "smtp"),
             ("SMTP_HOST", "smtp.example"),
             ("SMTP_FROM", "Moxeva <nao-responda@moxeva.example>"),

@@ -88,5 +88,14 @@ export const moneyField = (whenEmpty: string) =>
 		emptyOr((value) => parseMoneyInput(value) === value, 'Digite um valor como 1.234,56.')
 	);
 
+/** O 31 de fevereiro volta como 3 de março, e por isso é recusado. */
+function realDate(text: string): boolean {
+	const date = new Date(`${text}T00:00:00Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+}
+
+/** Dia como `2027-01-31`, ou vazio. */
+export const dayField = z.string().check(emptyOr(realDate, 'Informe uma data que exista.'));
+
 /** Revisão do cadastro em que a edição se baseia. Num cadastro novo não há. */
 export const revisionField = z._default(z.int(), 0);

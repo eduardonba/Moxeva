@@ -13,6 +13,7 @@ import {
 	newEmail,
 	newPerson,
 	readLink,
+	sendProposal,
 	signUp,
 	test
 } from './helpers.js';
@@ -319,9 +320,13 @@ test('orçamentos: editor', async ({ page }) => {
 	await page.keyboard.press('Escape');
 
 	await page.getByLabel('Nome do item 2').fill('');
+	// Sem um dos números a conta para, e os totais antigos continuam na tela.
+	const quantity = page.getByLabel('Quantidade').nth(1);
+	await quantity.fill('');
 	await button('Salvar').click();
 	await expect(page.getByRole('alert')).toContainText('Confira o item 2');
 	await check(page, 'orçamento com erro');
+	await quantity.fill('1');
 	await page.setViewportSize({ width: 1280, height: 800 }); // No celular o menu fica fechado.
 	await page.getByRole('link', { name: 'Clientes', exact: true }).first().click();
 	await expect(page.getByRole('dialog')).toBeVisible();
@@ -345,4 +350,101 @@ test('orçamentos: editor', async ({ page }) => {
 	await button('Excluir').click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await check(page, 'excluir orçamento');
+});
+
+test('propostas: a empresa', async ({ page, browser }) => {
+	test.slow(); // São 32 análises do axe: 8 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	const list = `${address}/propostas`;
+	await page.goto(list);
+	await check(page, 'propostas, vazia');
+	const customer = await addCustomer(page, address, { Nome: 'W'.repeat(120) });
+	const budget = await addBudget(page, customer, 'W'.repeat(120));
+	await fillBudget(page, budget, [
+		looseItem('W'.repeat(120), { description: 'W'.repeat(500), unit_price: '99999999999.99' })
+	]);
+	await page.goto(budget);
+	await button('Criar proposta').click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Proposta 1');
+	await check(page, 'rascunho de proposta');
+	// Sem validade não dá para enviar.
+	await button('Gerar link').click();
+	await button('Gerar link').last().click();
+	await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();
+	await check(page, 'rascunho com erro');
+
+	const long = { intro: 'W'.repeat(300), terms: 'W'.repeat(300) };
+	const other = await addBudget(page, customer, 'Outro');
+	await fillBudget(page, other, [looseItem('Lente')]);
+	const sent = await sendProposal(page, other, long);
+	await page.goto(sent.address);
+	await expect(button('Copiar link')).toBeVisible();
+	await check(page, 'proposta enviada');
+	await button('Marcar como recusada').click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await check(page, 'registrar recusa');
+	await page.keyboard.press('Escape');
+
+	const client = await newPerson(browser);
+	await client.goto(sent.link);
+	await client.getByRole('link', { name: 'Recusar', exact: true }).click();
+	await client.getByLabel('Seu nome').fill('W'.repeat(80));
+	await client.getByLabel('Motivo (opcional)').fill('W'.repeat(300));
+	await client.getByRole('button', { name: 'Confirmar recusa' }).click();
+	await expect(client.getByText(/^Proposta recusada por/)).toBeVisible();
+	await client.context().close();
+	await page.reload();
+	await expect(page.getByText(/^Recusada pelo link por/).first()).toBeVisible();
+	await check(page, 'proposta recusada');
+	await page.goto(other);
+	await check(page, 'orçamento com proposta');
+	await page.goto(list);
+	await check(page, 'propostas');
+});
+
+test('proposta: o cliente', async ({ page, browser }) => {
+	test.slow(); // São 28 análises do axe: 7 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(
+		page,
+		'Marcenaria e Reformas do Bairro Alto '.repeat(3).slice(0, 80)
+	);
+	const customer = await addCustomer(page, address, { Nome: 'W'.repeat(120) });
+	const budget = await addBudget(page, customer, 'W'.repeat(120));
+	await fillBudget(page, budget, [
+		looseItem('W'.repeat(120), { description: 'W'.repeat(500), unit_price: '99999999999.99' }),
+		looseItem('Lente', { discount: { kind: 'percent', value: '10.00' } })
+	]);
+	const { link } = await sendProposal(page, budget, {
+		intro: 'W'.repeat(300),
+		terms: 'W'.repeat(300)
+	});
+	await page.goto(link);
+	await expect(page.getByText('Você está vendo como o cliente.')).toBeVisible();
+	await check(page, 'proposta vista por alguém da empresa');
+
+	const client = await newPerson(browser);
+	const origin = new URL(page.url()).origin;
+	await client.context().addCookies([{ name: 'moxeva-theme', value: 'dark', url: origin }]);
+	await client.goto(link);
+	// Um papel não muda de cor com o tema de quem o abre.
+	await expect(client.locator('html')).toHaveAttribute('data-theme', 'light');
+	await check(client, 'proposta para o cliente');
+	await client.getByRole('link', { name: 'Recusar', exact: true }).click();
+	await check(client, 'recusar');
+	await client.goto(`${link}?resposta=aprovar`);
+	await client.getByRole('button', { name: 'Confirmar aprovação' }).click();
+	await expect(client.getByText('Informe seu nome.')).toBeVisible();
+	await check(client, 'aprovar com erro');
+	await client.getByLabel('Seu nome').fill('W'.repeat(80));
+	await client.getByRole('button', { name: 'Confirmar aprovação' }).click();
+	await expect(client.getByText(/^Proposta aprovada por/)).toBeVisible();
+	await check(client, 'proposta aprovada');
+	await client.goto('/p/inventado');
+	await check(client, 'link que não vale');
+	await page.goto(budget);
+	await expect(page.getByText(/Este é o conteúdo que o cliente aprovou/)).toBeVisible();
+	await check(page, 'orçamento aprovado');
 });

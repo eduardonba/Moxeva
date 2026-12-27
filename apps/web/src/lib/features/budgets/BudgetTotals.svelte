@@ -28,8 +28,8 @@
 <div class="flex flex-col gap-2">
 	<dl
 		class={[
-			'flex flex-col gap-1.5 text-sm transition-opacity duration-(--duration-fast)',
-			!fresh && 'opacity-50'
+			'flex flex-col gap-1.5 text-sm transition-colors duration-(--duration-fast)',
+			!fresh && 'text-fg-muted'
 		]}
 	>
 		{#each lines as { label, value } (label)}

@@ -97,6 +97,7 @@
 	--status-approved: light-dark(var(--green-700), var(--green-300));
 	--status-rejected: light-dark(var(--red-700), var(--red-300));
 	--status-expired: light-dark(var(--amber-800), var(--amber-300));
+	--status-canceled: light-dark(var(--stone-600), var(--stone-300));
 
 	/* Séries de gráfico (≥ 3:1 contra a superfície) */
 	--chart-1: light-dark(var(--accent-500), var(--accent-400));

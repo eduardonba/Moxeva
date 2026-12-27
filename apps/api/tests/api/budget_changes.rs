@@ -44,7 +44,7 @@ fn priced(budget: &Value) -> Value {
 }
 
 impl Desk {
-    async fn catalog(&self, price: &str) -> Value {
+    pub async fn catalog(&self, price: &str) -> Value {
         self.add("/catalog", catalog_data(price)).await
     }
 

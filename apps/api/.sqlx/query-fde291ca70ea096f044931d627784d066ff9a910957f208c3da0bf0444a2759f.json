@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE proposals SET status = 'expired', closed_at = app_day_end(valid_until)\n         WHERE tenant_id = $1 AND budget_id = $2 AND status = 'sent'\n           AND valid_until < app_today()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fde291ca70ea096f044931d627784d066ff9a910957f208c3da0bf0444a2759f"
+}

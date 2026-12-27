@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE proposals\n         SET title = $3, intro = $4, terms = $5, valid_until = $6, revision = revision + 1\n         WHERE tenant_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8923949338b3630c9c2b3093effc23d1007529c648a4560e1b7e502fdc2b65b4"
+}

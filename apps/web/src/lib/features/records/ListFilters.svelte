@@ -15,6 +15,8 @@
 		label,
 		placeholder,
 		kinds,
+		states,
+		archivable = true,
 		query
 	}: {
 		/** Endereço da lista, já resolvido (resolve() de $app/paths). */
@@ -23,6 +25,10 @@
 		placeholder: string;
 		/** Sem isto, a lista não tem tipos. */
 		kinds?: readonly { value: string; label: string }[];
+		/** Situações da proposta. Sem isto, a lista não tem situações. */
+		states?: readonly { value: string; label: string }[];
+		/** Se a lista separa os arquivados. */
+		archivable?: boolean;
 		/** O que está aplicado. */
 		query: ListFilter;
 	} = $props();
@@ -31,17 +37,20 @@
 	// meio da digitação.
 	const appliedQ = $derived(query.q);
 	const appliedKind = $derived(query.kind ?? '');
-	const appliedStatus = $derived(query.archived ? '1' : '');
+	const appliedState = $derived(query.state ?? '');
+	const appliedArchived = $derived(query.archived ? '1' : '');
 	let q = $derived(appliedQ);
 	let kind = $derived(appliedKind);
-	let status = $derived(appliedStatus);
+	let state = $derived(appliedState);
+	let archived = $derived(appliedArchived);
 
-	const filtered = $derived(Boolean(appliedQ || appliedKind || appliedStatus));
+	const filtered = $derived(Boolean(appliedQ || appliedKind || appliedState || appliedArchived));
 
 	function clear() {
 		q = '';
 		kind = '';
-		status = '';
+		state = '';
+		archived = '';
 	}
 
 	const apply = (event: Event & { currentTarget: HTMLSelectElement }) =>
@@ -85,26 +94,44 @@
 			</Field>
 		</div>
 	{/if}
-	<div class="grow sm:w-36 sm:grow-0">
-		<Field label="Situação">
-			{#snippet children(control)}
-				<NativeSelect
-					{...control}
-					name="arquivados"
-					options={[
-						{ value: '', label: 'Ativos' },
-						{ value: '1', label: 'Arquivados' }
-					]}
-					onchange={apply}
-					bind:value={status}
-				/>
-			{/snippet}
-		</Field>
-	</div>
+	{#if states}
+		<div class="grow sm:w-52 sm:grow-0">
+			<Field label="Situação">
+				{#snippet children(control)}
+					<NativeSelect
+						{...control}
+						name="situacao"
+						options={[{ value: '', label: 'Todas' }, ...states]}
+						onchange={apply}
+						bind:value={state}
+					/>
+				{/snippet}
+			</Field>
+		</div>
+	{/if}
+	{#if archivable}
+		<div class="grow sm:w-36 sm:grow-0">
+			<!-- "Situação" é a da proposta, quando a lista tem as duas. -->
+			<Field label={states ? 'Mostrar' : 'Situação'}>
+				{#snippet children(control)}
+					<NativeSelect
+						{...control}
+						name="arquivados"
+						options={[
+							{ value: '', label: 'Ativos' },
+							{ value: '1', label: 'Arquivados' }
+						]}
+						onchange={apply}
+						bind:value={archived}
+					/>
+				{/snippet}
+			</Field>
+		</div>
+	{/if}
 	{#if query.customer}<input type="hidden" name="cliente" value={query.customer} />{/if}
 	<Button type="submit">Buscar</Button>
 	{#if filtered}
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- address vem resolvido do chamador -->
 		<a
 			href={clearedHref(address, query)}
 			class={buttonVariants({ variant: 'ghost' })}
@@ -112,5 +139,6 @@
 		>
 			Limpar
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}
 </form>

@@ -77,6 +77,13 @@ impl Access for BudgetsWrite {
     const PERMISSION: Option<Permission> = Some(Permission::BudgetsWrite);
 }
 
+/// Criar, enviar e encerrar propostas, e ver o link delas. Ver as propostas, qualquer função pode.
+pub struct ProposalsWrite;
+
+impl Access for ProposalsWrite {
+    const PERMISSION: Option<Permission> = Some(Permission::ProposalsWrite);
+}
+
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
 pub struct Authorized<A> {
     pub session: CurrentSession,

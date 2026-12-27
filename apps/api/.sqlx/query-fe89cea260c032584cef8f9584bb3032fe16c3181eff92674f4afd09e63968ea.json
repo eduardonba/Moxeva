@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE proposals SET first_viewed_at = now(), last_viewed_at = now()\n             WHERE link_hash = $1 AND first_viewed_at IS NULL\n               AND status = 'sent' AND valid_until >= app_today()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fe89cea260c032584cef8f9584bb3032fe16c3181eff92674f4afd09e63968ea"
+}

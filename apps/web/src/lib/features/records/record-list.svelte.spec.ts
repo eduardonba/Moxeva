@@ -41,6 +41,11 @@ describe('RecordList', () => {
 		expect(page.getByRole('link').query()).toBeNull();
 	});
 
+	it('situação sem resultado também oferece limpar', async () => {
+		await show(0, { state: 'open' });
+		await expect.element(page.getByText('Nada corresponde aos filtros escolhidos.')).toBeVisible();
+	});
+
 	it('busca sem resultado: diz o que foi buscado e oferece limpar', async () => {
 		await show(0, { q: 'zé & cia' });
 		await expect.element(page.getByText('Nada corresponde a “zé & cia”.')).toBeVisible();

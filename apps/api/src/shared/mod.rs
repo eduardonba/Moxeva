@@ -2,6 +2,7 @@ pub mod address;
 pub mod audit;
 pub mod background;
 pub mod config;
+pub mod date;
 pub mod db;
 pub mod error;
 pub mod mail;

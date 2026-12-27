@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO proposal_events\n           (id, tenant_id, proposal_id, type, actor_user_id, ip_hash, user_agent)\n         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Bytea",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "21a7324a85af8e2e6baf8c9a92e3a29c49a1c252745dc3917aef0d8a149888b6"
+}

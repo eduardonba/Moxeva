@@ -29,6 +29,8 @@ pub struct Settings {
     /// Endereço público do app: origem aceita nas escritas e base dos links enviados por e-mail.
     pub app_origin: Arc<str>,
     pub audit_ip_key: Secret,
+    /// Refaz o link de uma proposta. O banco guarda só o hash dele.
+    pub share_link_key: Secret,
 }
 
 pub struct RouterOptions {

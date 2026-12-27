@@ -70,6 +70,34 @@ pub enum AppError {
     /// Cliente ou item do catálogo que está em algum orçamento, arquivado ou não.
     #[error("cadastro em uso num orçamento")]
     InUse,
+    /// Só cabe um rascunho por orçamento. Leva para o que já existe.
+    #[error("o orçamento já tem um rascunho de proposta")]
+    DraftExists(Existing),
+    #[error("uma proposta do orçamento já foi aprovada")]
+    AlreadyApproved,
+    #[error("limite de versões de proposta atingido")]
+    ProposalLimit,
+    #[error("a proposta não é mais um rascunho")]
+    NotDraft,
+    #[error("o orçamento está arquivado")]
+    BudgetArchived,
+    #[error("a proposta não está mais em aberto")]
+    ProposalClosed,
+    /// O link foi feito com outra chave: ainda abre, mas não dá para refazê-lo.
+    #[error("o link da proposta foi feito com outra chave")]
+    LinkKeyChanged,
+    #[error("a proposta já tem resposta")]
+    AlreadyAnswered,
+    #[error("a proposta venceu")]
+    ProposalExpired,
+    /// Alguém da empresa abriu o link do cliente: pode ver, mas não responder por ele.
+    #[error("quem é da empresa não responde pelo link")]
+    MemberView,
+    /// Arquivar esconderia uma proposta que o cliente ainda pode aprovar.
+    #[error("o orçamento tem uma proposta em aberto")]
+    ProposalSent,
+    #[error("o orçamento tem propostas")]
+    HasProposals,
     #[error(transparent)]
     RateLimited(#[from] RateLimited),
     #[error("servidor ocupado")]
@@ -93,7 +121,7 @@ impl From<sqlx::Error> for AppError {
     }
 }
 
-/// Cadastro que já usa o valor enviado.
+/// Cadastro que já usa o valor enviado, ou que já ocupa a única vaga.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Existing {
     pub id: Uuid,
@@ -137,7 +165,7 @@ pub struct Problem {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[schema(required = false)]
     pub errors: Vec<FieldError>,
-    /// O outro cadastro, quando o erro é de valor repetido.
+    /// O outro cadastro, quando o valor é repetido ou só cabe um.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(required = false, nullable = false)]
     pub existing: Option<Existing>,
@@ -262,6 +290,66 @@ impl AppError {
                 "in-use",
                 "Este cadastro está em um orçamento. Arquive em vez de excluir",
             ),
+            Self::DraftExists(_) => (
+                StatusCode::CONFLICT,
+                "draft-exists",
+                "O orçamento já tem um rascunho de proposta",
+            ),
+            Self::AlreadyApproved => (
+                StatusCode::CONFLICT,
+                "already-approved",
+                "Uma proposta deste orçamento já foi aprovada",
+            ),
+            Self::ProposalLimit => (
+                StatusCode::CONFLICT,
+                "proposal-limit",
+                "O orçamento já tem 20 versões de proposta",
+            ),
+            Self::NotDraft => (
+                StatusCode::CONFLICT,
+                "not-draft",
+                "Esta proposta já foi enviada e não muda mais",
+            ),
+            Self::BudgetArchived => (
+                StatusCode::CONFLICT,
+                "budget-archived",
+                "O orçamento está arquivado",
+            ),
+            Self::ProposalClosed => (
+                StatusCode::CONFLICT,
+                "proposal-closed",
+                "Esta proposta não está mais em aberto",
+            ),
+            Self::LinkKeyChanged => (
+                StatusCode::CONFLICT,
+                "link-key-changed",
+                "Este link ainda funciona, mas não dá mais para copiá-lo",
+            ),
+            Self::AlreadyAnswered => (
+                StatusCode::CONFLICT,
+                "already-answered",
+                "Esta proposta já foi respondida",
+            ),
+            Self::ProposalExpired => (
+                StatusCode::CONFLICT,
+                "proposal-expired",
+                "A validade desta proposta já passou",
+            ),
+            Self::MemberView => (
+                StatusCode::FORBIDDEN,
+                "member-view",
+                "Quem é da empresa não responde pelo link do cliente",
+            ),
+            Self::ProposalSent => (
+                StatusCode::CONFLICT,
+                "proposal-sent",
+                "Há uma proposta esperando resposta",
+            ),
+            Self::HasProposals => (
+                StatusCode::CONFLICT,
+                "has-proposals",
+                "O orçamento tem proposta e não pode ser excluído",
+            ),
             Self::RateLimited(_) => (
                 StatusCode::TOO_MANY_REQUESTS,
                 "rate-limited",
@@ -302,6 +390,7 @@ impl IntoResponse for AppError {
         let (errors, existing) = match self {
             Self::Validation(errors) => (errors, None),
             Self::Duplicate { field, existing } => (vec![field], existing),
+            Self::DraftExists(existing) => (Vec::new(), Some(existing)),
             _ => (Vec::new(), None),
         };
         let body = Problem {

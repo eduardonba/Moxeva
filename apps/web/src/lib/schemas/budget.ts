@@ -6,7 +6,7 @@ import type { components } from '#lib/api/schema.js';
 import { parsePercent, parseQuantity, quantityError } from '#lib/utils/decimal.js';
 import { parseMoneyInput } from '#lib/utils/money.js';
 import { isUuid } from '#lib/utils/uuid.js';
-import { longText, requiredText } from './record-fields.js';
+import { dayField, longText, requiredText } from './record-fields.js';
 import { z } from './zod.js';
 
 type Schemas = components['schemas'];
@@ -40,12 +40,6 @@ export function priceError(text: string): string | undefined {
 	return parseMoneyInput(text) === null ? 'Digite um valor como 1.234,56.' : undefined;
 }
 
-/** O 31 de fevereiro volta como 3 de março, e por isso é recusado. */
-function realDate(text: string): boolean {
-	const date = new Date(`${text}T00:00:00Z`);
-	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
-}
-
 /** Regra que já sabe dizer o próprio erro. */
 const explained = <T>(explain: (value: T) => string | undefined, path: string[] = []) =>
 	z.superRefine<T>((value, context) => {
@@ -76,9 +70,7 @@ export const budgetSchema = z
 		customer_id: z.string(),
 		title,
 		notes: longText(2000),
-		valid_until: z
-			.string()
-			.check(z.refine((text) => !text || realDate(text), 'Informe uma data que exista.')),
+		valid_until: dayField,
 		items: z.array(itemSchema).check(z.maxLength(MAX_ITEMS, 'Use no máximo 200 itens.')),
 		...discountFields
 	})

@@ -9,6 +9,7 @@ ignore = []
 [licenses]
 # Só licenças permissivas: compatíveis com o código proprietário deste repositório (ADR-0014).
 allow = [
+    "0BSD", # quoted_printable, usada pela lettre
     "MIT",
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",

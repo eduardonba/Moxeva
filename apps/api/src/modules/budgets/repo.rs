@@ -7,8 +7,8 @@ use uuid::Uuid;
 use super::{
     calc::{Discount, DiscountKind, Totals},
     dto::{
-        BudgetData, BudgetItemData, BudgetQuery, BudgetRow, BudgetSummary, HistoryAction,
-        HistoryEvent, TotalChange,
+        BudgetData, BudgetItemData, BudgetQuery, BudgetRow, BudgetState, BudgetSummary,
+        HistoryAction, HistoryEvent, TotalChange,
     },
 };
 use crate::{
@@ -23,6 +23,9 @@ use crate::{
 
 /// Tipo dos eventos de orçamento na auditoria.
 pub const ENTITY: &str = "budget";
+
+/// Impede excluir um orçamento que tem proposta.
+pub const PROPOSALS_KEY: &str = "proposals_budget_fk";
 
 fn discount_from(
     kind: Option<String>,
@@ -54,15 +57,33 @@ pub async fn total(tx: &mut TenantTx) -> Result<i64, AppError> {
     Ok(total)
 }
 
-/// Quantos passam pela busca e pelos filtros.
+/// Quantos passam pela busca e pelos filtros. Sem filtro de situação, as propostas nem são lidas.
+/// Com ele, são lidas de uma vez, com o dia de hoje calculado uma vez só: ir a cada orçamento
+/// custaria sete vezes mais.
 pub async fn count(tx: &mut TenantTx, query: &BudgetQuery) -> Result<i64, AppError> {
     let tenant_id = tx.tenant_id();
+    let states = query.state.map(|state| state.states());
     let count = sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!"
            FROM budgets b
            JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id
+           LEFT JOIN (
+             SELECT DISTINCT ON (p.budget_id) p.budget_id,
+                    CASE WHEN p.status <> 'sent' THEN p.status
+                         WHEN p.valid_until < (SELECT app_today()) THEN 'expired'
+                         WHEN p.first_viewed_at IS NOT NULL THEN 'viewed'
+                         ELSE 'sent' END AS state
+             FROM proposals p
+             WHERE p.tenant_id = $1 AND $7::text[] IS NOT NULL
+             ORDER BY p.budget_id,
+                      CASE WHEN p.status = 'approved' THEN 0
+                           WHEN p.status = 'sent' AND p.valid_until >= (SELECT app_today()) THEN 1
+                           WHEN p.status = 'draft' THEN 2 ELSE 3 END,
+                      p.version DESC
+           ) f ON f.budget_id = b.id
            WHERE b.tenant_id = $1 AND (b.archived_at IS NOT NULL) = $2
              AND ($3::uuid IS NULL OR b.customer_id = $3)
+             AND ($7::text[] IS NULL OR coalesce(f.state, 'none') = ANY ($7))
              AND ($4::text IS NULL OR b.number = $6::integer
                   OR strpos(b.search_text, $4) > 0 OR strpos(c.search_text, $4) > 0
                   OR strpos(c.search_text, $5::text) > 0)"#,
@@ -71,62 +92,99 @@ pub async fn count(tx: &mut TenantTx, query: &BudgetQuery) -> Result<i64, AppErr
         query.customer,
         query.list.text(),
         query.list.compact(),
-        query.number(),
+        query.list.number(),
+        states.as_deref(),
     )
     .fetch_one(tx.conn())
     .await?;
     Ok(count)
 }
 
-/// Do mais novo para o mais antigo. Quem busca `12` vê primeiro o orçamento 12.
+/// Do mais novo para o mais antigo. Quem busca `12` vê primeiro o orçamento 12. A situação só é
+/// buscada depois de cortar a página: são 25 orçamentos, e não todos.
 pub async fn list(
     tx: &mut TenantTx,
     query: &BudgetQuery,
     page: i64,
 ) -> Result<Vec<BudgetSummary>, AppError> {
     let tenant_id = tx.tenant_id();
+    let states = query.state.map(|state| state.states());
     let rows = sqlx::query!(
-        r#"SELECT b.id, b.number, b.title, b.total, b.valid_until, b.created_at,
-                  b.archived_at IS NOT NULL AS "archived!",
-                  c.id AS customer_id, c.name AS customer_name,
-                  c.archived_at IS NOT NULL AS "customer_archived!"
-           FROM budgets b
-           JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id
-           WHERE b.tenant_id = $1 AND (b.archived_at IS NOT NULL) = $2
-             AND ($3::uuid IS NULL OR b.customer_id = $3)
-             AND ($4::text IS NULL OR b.number = $6::integer
-                  OR strpos(b.search_text, $4) > 0 OR strpos(c.search_text, $4) > 0
-                  OR strpos(c.search_text, $5::text) > 0)
-           ORDER BY (b.number = $6::integer) DESC NULLS LAST, b.number DESC
-           LIMIT $7 OFFSET $8"#,
+        r#"SELECT b.id, b.number, b.title, b.valid_until, b.created_at, b.archived AS "archived!",
+                  s.state AS "state?",
+                  CASE WHEN s.state = 'approved' THEN s.total ELSE b.total END AS "total!",
+                  b.customer_id, b.customer_name, b.customer_archived AS "customer_archived!"
+           FROM (
+             SELECT b.id, b.tenant_id, b.number, b.title, b.total, b.valid_until, b.created_at,
+                    b.archived_at IS NOT NULL AS archived, c.id AS customer_id,
+                    c.name AS customer_name, c.archived_at IS NOT NULL AS customer_archived
+             FROM budgets b
+             JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id
+             LEFT JOIN (
+               SELECT DISTINCT ON (p.budget_id) p.budget_id,
+                      CASE WHEN p.status <> 'sent' THEN p.status
+                           WHEN p.valid_until < (SELECT app_today()) THEN 'expired'
+                           WHEN p.first_viewed_at IS NOT NULL THEN 'viewed'
+                           ELSE 'sent' END AS state
+               FROM proposals p
+               WHERE p.tenant_id = $1 AND $9::text[] IS NOT NULL
+               ORDER BY p.budget_id,
+                        CASE WHEN p.status = 'approved' THEN 0
+                             WHEN p.status = 'sent' AND p.valid_until >= (SELECT app_today()) THEN 1
+                             WHEN p.status = 'draft' THEN 2 ELSE 3 END,
+                        p.version DESC
+             ) f ON f.budget_id = b.id
+             WHERE b.tenant_id = $1 AND (b.archived_at IS NOT NULL) = $2
+               AND ($3::uuid IS NULL OR b.customer_id = $3)
+               AND ($9::text[] IS NULL OR coalesce(f.state, 'none') = ANY ($9))
+               AND ($4::text IS NULL OR b.number = $6::integer
+                    OR strpos(b.search_text, $4) > 0 OR strpos(c.search_text, $4) > 0
+                    OR strpos(c.search_text, $5::text) > 0)
+             ORDER BY (b.number = $6::integer) DESC NULLS LAST, b.number DESC
+             LIMIT $7 OFFSET $8
+           ) b
+           LEFT JOIN LATERAL (
+             SELECT v.state, v.total
+             FROM (SELECT p.version, p.total,
+                          proposal_state(p.status, p.valid_until, p.first_viewed_at) AS state
+                   FROM proposals p
+                   WHERE p.tenant_id = b.tenant_id AND p.budget_id = b.id) v
+             ORDER BY CASE v.state WHEN 'approved' THEN 0 WHEN 'sent' THEN 1 WHEN 'viewed' THEN 1
+                                   WHEN 'draft' THEN 2 ELSE 3 END, v.version DESC
+             LIMIT 1
+           ) s ON true
+           ORDER BY (b.number = $6::integer) DESC NULLS LAST, b.number DESC"#,
         tenant_id,
         query.list.archived,
         query.customer,
         query.list.text(),
         query.list.compact(),
-        query.number(),
+        query.list.number(),
         PAGE_SIZE,
         offset(page),
+        states.as_deref(),
     )
     .fetch_all(tx.conn())
     .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| BudgetSummary {
-            id: row.id,
-            number: row.number,
-            title: row.title,
-            customer: CustomerRef {
-                id: row.customer_id,
-                name: row.customer_name,
-                archived: row.customer_archived,
-            },
-            total: Money::from_stored(row.total),
-            valid_until: row.valid_until,
-            archived: row.archived,
-            created_at: row.created_at,
+    rows.into_iter()
+        .map(|row| {
+            Ok(BudgetSummary {
+                id: row.id,
+                number: row.number,
+                title: row.title,
+                customer: CustomerRef {
+                    id: row.customer_id,
+                    name: row.customer_name,
+                    archived: row.customer_archived,
+                },
+                total: Money::from_stored(row.total),
+                valid_until: row.valid_until,
+                state: BudgetState::from_stored(row.state.as_deref())?,
+                archived: row.archived,
+                created_at: row.created_at,
+            })
         })
-        .collect())
+        .collect()
 }
 
 /// São duas consultas. Quem só lê usa uma transação com foto única, e quem grava prende o

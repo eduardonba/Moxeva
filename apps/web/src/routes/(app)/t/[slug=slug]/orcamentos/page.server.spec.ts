@@ -12,6 +12,7 @@ describe('lista de orçamentos', () => {
 	it.each([
 		['', '/budgets?archived=false&page=1'],
 		['?busca=%20Jo%C3%A3o%20&arquivados=1&pagina=3', '/budgets?q=Jo%C3%A3o&archived=true&page=3'],
+		['?situacao=none&arquivados=1', '/budgets?state=none&archived=true&page=1'],
 		// O que não existe na tela não chega à API.
 		['?tipo=person&cliente=../x', '/budgets?archived=false&page=1']
 	])('endereço %s', async (search, asked) => {

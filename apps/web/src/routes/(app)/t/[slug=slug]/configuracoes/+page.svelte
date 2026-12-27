@@ -3,17 +3,26 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Field } from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
+	import AddressFields from '#lib/features/records/AddressFields.svelte';
+	import { profileSchema } from '#lib/schemas/profile.js';
 	import { tenantSchema } from '#lib/schemas/tenant.js';
 	import { apiForm } from '#lib/utils/api-form.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	// O formulário nasce com os dados da carga e depois se atualiza sozinho.
+	// Os formulários nascem com os dados da carga e depois se atualizam sozinhos. Salvar um não
+	// apaga o que foi digitado no outro.
 	// svelte-ignore state_referenced_locally
-	const { form, errors, message, submitting, enhance } = apiForm(data.form, tenantSchema);
+	const naming = apiForm(data.nameForm, tenantSchema, { keepOnReload: true });
+	// svelte-ignore state_referenced_locally
+	const profile = apiForm(data.profileForm, profileSchema, { keepOnReload: true });
+
+	const { form: name, errors: nameErrors, message: nameMessage, submitting: savingName } = naming;
+	const { form, errors, message, submitting } = profile;
 </script>
 
 <svelte:head>
@@ -22,15 +31,21 @@
 
 <PageHeader title="Configurações" />
 
-<form method="POST" {@attach enhance} novalidate class="flex max-w-sm flex-col gap-4">
-	<FormAlert message={$message} />
-	<Field label="Nome da empresa" error={$errors.name?.[0]}>
+<form
+	method="POST"
+	action="?/nome"
+	{@attach naming.enhance}
+	novalidate
+	class="flex max-w-sm flex-col gap-4"
+>
+	<FormAlert message={$nameMessage} />
+	<Field label="Nome da empresa" error={$nameErrors.name?.[0]}>
 		{#snippet children(control)}
-			<Input {...control} name="name" autocomplete="organization" bind:value={$form.name} />
+			<Input {...control} name="name" autocomplete="organization" bind:value={$name.name} />
 		{/snippet}
 	</Field>
 	<Field
-		label="Endereço"
+		label="Endereço no site"
 		description="O endereço não muda, para os links antigos continuarem funcionando."
 	>
 		{#snippet children(control)}
@@ -38,5 +53,72 @@
 			<Input {...control} value="/t/{data.tenant.slug}" readonly class="text-fg-muted" />
 		{/snippet}
 	</Field>
-	<Button type="submit" variant="primary" class="self-start" loading={$submitting}>Salvar</Button>
+	<Button type="submit" variant="primary" class="self-start" loading={$savingName}>Salvar</Button>
+</form>
+
+<form
+	method="POST"
+	action="?/dados"
+	{@attach profile.enhance}
+	novalidate
+	aria-labelledby="dados"
+	class="flex max-w-2xl flex-col gap-8 border-t border-line pt-8"
+>
+	<div class="flex flex-col gap-1">
+		<h2 id="dados" class="font-semibold">Dados da empresa</h2>
+		<p class="text-sm text-fg-muted">
+			O que você preencher aparece nas propostas, junto do nome. Nada aqui é obrigatório.
+		</p>
+	</div>
+	<FormAlert message={$message} />
+	<div class="grid gap-4 sm:grid-cols-6">
+		<div class="sm:col-span-6">
+			<Field label="Razão social" error={$errors.legal_name?.[0]}>
+				{#snippet children(control)}
+					<Input {...control} name="legal_name" bind:value={$form.legal_name} />
+				{/snippet}
+			</Field>
+		</div>
+		<div class="sm:col-span-6">
+			<Field
+				label="CPF ou CNPJ"
+				description="Aparece nas suas propostas, inclusive se for um CPF."
+				error={$errors.document?.[0]}
+			>
+				{#snippet children(control)}
+					<Input {...control} name="document" bind:value={$form.document} />
+				{/snippet}
+			</Field>
+		</div>
+		<div class="sm:col-span-3">
+			<Field label="E-mail" error={$errors.email?.[0]}>
+				{#snippet children(control)}
+					<Input {...control} name="email" type="email" bind:value={$form.email} />
+				{/snippet}
+			</Field>
+		</div>
+		<div class="sm:col-span-3">
+			<Field label="Telefone" error={$errors.phone?.[0]}>
+				{#snippet children(control)}
+					<Input {...control} name="phone" type="tel" bind:value={$form.phone} />
+				{/snippet}
+			</Field>
+		</div>
+	</div>
+
+	<AddressFields {form} {errors} />
+
+	<Field
+		label="Condições padrão"
+		description="Entram em toda proposta nova, e você pode mudar em cada uma. As que já foram enviadas não mudam."
+		error={$errors.proposal_terms?.[0]}
+	>
+		{#snippet children(control)}
+			<Textarea {...control} name="proposal_terms" rows={8} bind:value={$form.proposal_terms} />
+		{/snippet}
+	</Field>
+
+	<Button type="submit" variant="primary" class="self-start" loading={$submitting}>
+		Salvar dados
+	</Button>
 </form>
