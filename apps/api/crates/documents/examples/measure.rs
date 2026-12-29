@@ -21,10 +21,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 description: Some("Descrição do serviço, com acentuação. ".repeat(13)),
                 quantity: "1,5 hora".to_owned(),
                 unit_price: "R$ 1.234,56".to_owned(),
+                discount: None,
                 total: "R$ 1.851,84".to_owned(),
             })
             .collect(),
         totals: vec![("Total".to_owned(), "R$ 370.368,00".to_owned())],
+        ..Sheet::default()
     };
 
     let mut times = Vec::with_capacity(rounds);

@@ -3,6 +3,8 @@
 //! Recebe dados prontos e devolve bytes. Não conhece banco nem HTTP, e o modelo não alcança
 //! disco, rede nem pacotes (ADR-0007).
 
+mod text;
+
 use std::sync::LazyLock;
 
 use typst::diag::{FileError, FileResult, SourceDiagnostic};
@@ -17,12 +19,26 @@ use typst_pdf::PdfOptions;
 /// Tudo já formatado em português: aqui não se fazem contas.
 #[derive(Clone, Debug, Default, serde::Serialize)]
 pub struct Sheet {
-    /// "Proposta 12" ou "Orçamento 12".
+    /// "Proposta 12" ou "Orçamento 12". É também o título do arquivo.
     pub heading: String,
+    /// "Versão 2", "Enviada em 26/12/2026", "Válida até 10/01/2027".
+    pub facts: Vec<String>,
+    /// "Esta proposta foi cancelada."
+    pub notice: Option<String>,
     pub title: String,
+    /// O nome primeiro.
+    pub company: Vec<String>,
+    /// O nome primeiro.
+    pub customer: Vec<String>,
+    pub intro: Option<String>,
     pub items: Vec<SheetItem>,
     /// O último é o total, em destaque.
     pub totals: Vec<(String, String)>,
+    /// ("Condições", texto) ou ("Observações", texto).
+    pub closing: Option<(String, String)>,
+    /// PNG.
+    #[serde(skip)]
+    pub logo: Option<Vec<u8>>,
 }
 
 #[derive(Clone, Debug, Default, serde::Serialize)]
@@ -31,7 +47,41 @@ pub struct SheetItem {
     pub description: Option<String>,
     pub quantity: String,
     pub unit_price: String,
+    pub discount: Option<String>,
     pub total: String,
+}
+
+impl Sheet {
+    /// A mesma folha, com todos os textos prontos para a fonte.
+    fn printable(&self, covers: impl Fn(char) -> bool) -> Self {
+        let text = |text: &String| text::printable(text, &covers);
+        let maybe = |value: &Option<String>| value.as_ref().map(text);
+        let pair = |(label, value): &(String, String)| (text(label), text(value));
+        Self {
+            heading: text(&self.heading),
+            facts: self.facts.iter().map(text).collect(),
+            notice: maybe(&self.notice),
+            title: text(&self.title),
+            company: self.company.iter().map(text).collect(),
+            customer: self.customer.iter().map(text).collect(),
+            intro: maybe(&self.intro),
+            items: self
+                .items
+                .iter()
+                .map(|item| SheetItem {
+                    name: text(&item.name),
+                    description: maybe(&item.description),
+                    quantity: text(&item.quantity),
+                    unit_price: text(&item.unit_price),
+                    discount: maybe(&item.discount),
+                    total: text(&item.total),
+                })
+                .collect(),
+            totals: self.totals.iter().map(pair).collect(),
+            closing: self.closing.as_ref().map(pair),
+            logo: self.logo.clone(),
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -49,11 +99,14 @@ impl RenderError {
 pub fn render(sheet: &Sheet) -> Result<Vec<u8>, RenderError> {
     // Antes de tudo, para valer também quando a geração falha.
     let _memory = ForgetOnDrop;
-    let world = SheetWorld::new(sheet)?;
-    let document: PagedDocument = typst::compile(&world)
+    typst_pdf::pdf(&layout(sheet)?, &PdfOptions::default())
+        .map_err(|errors| RenderError::from_diagnostics(&errors))
+}
+
+/// As páginas prontas, antes de virarem PDF. É daqui que os testes leem o texto.
+fn layout(sheet: &Sheet) -> Result<PagedDocument, RenderError> {
+    typst::compile(&SheetWorld::new(sheet)?)
         .output
-        .map_err(|errors| RenderError::from_diagnostics(&errors))?;
-    typst_pdf::pdf(&document, &PdfOptions::default())
         .map_err(|errors| RenderError::from_diagnostics(&errors))
 }
 
@@ -63,6 +116,8 @@ struct ForgetOnDrop;
 impl Drop for ForgetOnDrop {
     fn drop(&mut self) {
         comemo::evict(0);
+        #[cfg(test)]
+        tests::FORGOTTEN.set(tests::FORGOTTEN.get() + 1);
     }
 }
 
@@ -107,10 +162,21 @@ impl SheetWorld {
         let fixed = FIXED
             .as_ref()
             .map_err(|error| RenderError(error.0.clone()))?;
-        let data = serde_json::to_vec(sheet).map_err(|error| RenderError(error.to_string()))?;
+        // As quatro têm as mesmas letras.
+        let covers = |c| {
+            fixed
+                .fonts
+                .iter()
+                .all(|font| font.info().coverage.contains(u32::from(c)))
+        };
+        let data = serde_json::to_vec(&sheet.printable(covers))
+            .map_err(|error| RenderError(error.to_string()))?;
         // O texto digitado entra só como dado, nunca como código do modelo.
         let mut inputs = Dict::new();
         inputs.insert("data".into(), Bytes::new(data).into_value());
+        if let Some(logo) = &sheet.logo {
+            inputs.insert("logo".into(), Bytes::new(logo.clone()).into_value());
+        }
         let library = Library::builder().with_inputs(inputs).build();
         Ok(Self {
             library: LazyHash::new(library),
@@ -154,33 +220,4 @@ impl World for SheetWorld {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn gera_um_pdf() -> Result<(), RenderError> {
-        let sheet = Sheet {
-            heading: "Proposta 12".to_owned(),
-            title: "Reforma".to_owned(),
-            items: vec![SheetItem {
-                name: "Serviço".to_owned(),
-                ..SheetItem::default()
-            }],
-            totals: vec![("Total".to_owned(), "R$ 10,00".to_owned())],
-        };
-        assert!(render(&sheet)?.starts_with(b"%PDF"));
-        Ok(())
-    }
-
-    #[test]
-    fn gerador_nao_alcanca_arquivos() -> Result<(), RenderError> {
-        let world = SheetWorld::new(&Sheet::default())?;
-        let path =
-            VirtualPath::new("etc/passwd").map_err(|error| RenderError(format!("{error:?}")))?;
-        let other = FileId::new(RootedPath::new(VirtualRoot::Project, path));
-        assert_eq!(world.file(other), Err(FileError::AccessDenied));
-        assert_eq!(world.file(world.main()), Err(FileError::AccessDenied));
-        assert!(matches!(world.source(other), Err(FileError::AccessDenied)));
-        Ok(())
-    }
-}
+mod tests;

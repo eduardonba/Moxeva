@@ -239,13 +239,13 @@ pub(crate) fn printable(text: &str, covers: impl Fn(char) -> bool) -> String;
 
 **Como os dados chegam ao modelo:** `Library::builder().with_inputs(…)` com duas entradas: `data`, o `Sheet` em JSON, lido por `json(bytes(sys.inputs.data))`; e `logo`, os bytes, lidos por `image(sys.inputs.logo)`. No `World`, `source` só conhece o modelo, `file` sempre devolve `FileError::AccessDenied`, e `today` devolve `None`. Quebras de linha viram `linebreak()` no modelo.
 
-**`printable`, nesta ordem:** remove os emojis **que a fonte não cobre** (`U+1F000` em diante e `U+2600` a `U+27BF`) e o que os combina (`U+FE0F`, `U+200D`, `U+20E3`), e junta os espaços que sobrarem; assim, um ✓ que a Inter tenha continua lá; troca por `?` cada caractere visível que a fonte não cobre; põe `U+200B` (quebra invisível) a cada 24 caracteres de uma palavra com mais de 24.
+**`printable`, nesta ordem:** remove os emojis **que a fonte não cobre** (`U+1F000` em diante e `U+2600` a `U+27BF`) e o que os combina (`U+FE0F`, `U+200D`, `U+20E3`), e junta os espaços que sobrarem; assim, um ✓ que a Inter tenha continua lá; troca por `?` cada caractere visível que a fonte não cobre; põe `U+200B` (quebra invisível) a cada 6 caracteres de uma palavra com mais de 24. (Eram 24; com desconto e valores altos, a coluna do item é mais estreita que isso.)
 
-**O modelo:** A4, margens de 20 mm, Inter 10 pt, `lang: "pt"`, `region: "BR"`, título do arquivo igual a `heading`. Colunas: Item, Quantidade, Preço, Desconto (só se algum item tiver) e Total. `table.header(repeat: true)`, linhas que não se partem entre páginas, totais que não se separam da última linha da tabela, e rodapé "Proposta 12 · Página 1 de 9". A logo ocupa até 40 × 20 mm, com o nome da empresa como texto alternativo.
+**O modelo:** A4, margens de 20 mm, Inter 10 pt, `lang: "pt"`, `region: "BR"`, título do arquivo igual a `heading`. Colunas: Item, Quantidade, Preço, Desconto (só se algum item tiver) e Total. `table.header(repeat: true)`, linhas que não se partem entre páginas, a não ser as que não cabem em uma (a descrição pode ter centenas de quebras de linha), totais que não se separam da última linha da tabela, e rodapé "Proposta 12 · Página 1 de 9". A logo ocupa até 40 × 20 mm, com o nome da empresa como texto alternativo.
 
 Os testes leem o texto percorrendo `PagedDocument` (`FrameItem::Text`), sem biblioteca nova.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -261,10 +261,10 @@ Os testes leem o texto percorrendo `PagedDocument` (`FrameItem::Text`), sem bibl
 | `textos_no_limite` | 200 itens com descrição de 500, apresentação de 5.000 e condições de 10.000: gera |
 | `memoria_e_esvaziada` | Um texto único do primeiro PDF não aparece no segundo, e `comemo::evict(0)` roda também quando a geração falha |
 
-- [ ] **Step 2: Ver falhar** com `cargo test -p documents`.
-- [ ] **Step 3: Implementar** `render` e `printable`.
-- [ ] **Step 4: Ver passar** o mesmo comando. Abrir um PDF de exemplo, converter as páginas em imagem e olhar: margens, alinhamento dos números e a logo.
-- [ ] **Step 5: Commit** `feat(api): folha de orçamentos e propostas em PDF`
+- [x] **Step 2: Ver falhar** com `cargo test -p documents`.
+- [x] **Step 3: Implementar** `render` e `printable`.
+- [x] **Step 4: Ver passar** o mesmo comando. Abrir um PDF de exemplo, converter as páginas em imagem e olhar: margens, alinhamento dos números e a logo.
+- [x] **Step 5: Commit** `feat(api): folha de orçamentos e propostas em PDF`
 
 ### Task 3: A logo na API
 
