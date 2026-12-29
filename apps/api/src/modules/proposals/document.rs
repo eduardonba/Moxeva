@@ -353,7 +353,8 @@ mod tests {
             value: Money::parse("7.5").unwrap(),
         };
         let items = (0..count).map(|n| BudgetItemData {
-            catalog_item_id: (n % 2 == 0).then(Uuid::now_v7),
+            // Fixo: um sorteado pode ter, por acaso, os números do CPF que um teste procura.
+            catalog_item_id: (n % 2 == 0).then(|| Uuid::from_u128(1)),
             name: format!("Item {n} 👩‍🔧"),
             description: (n % 3 == 0).then(|| "Primeira linha\n\"aspas\" e \\".into()),
             unit: "un".into(),

@@ -3762,6 +3762,78 @@
         "x-access": "customers.write"
       }
     },
+    "/v1/t/{slug}/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Indicadores, gráfico e atividades da empresa. Os dias são os de São Paulo.",
+        "operationId": "read_dashboard",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Sem isto, 30 dias",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Painel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Período desconhecido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      }
+    },
     "/v1/t/{slug}/invitations": {
       "get": {
         "tags": [
@@ -5706,6 +5778,61 @@
           }
         }
       },
+      "Activity": {
+        "type": "object",
+        "required": [
+          "kind",
+          "budget_id",
+          "proposal_id",
+          "number",
+          "customer",
+          "by_company",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "budget_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "by_company": {
+            "type": "boolean",
+            "description": "Numa resposta, quem a registrou foi a empresa, e não o cliente."
+          },
+          "customer": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ActivityKind"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Número do orçamento."
+          },
+          "proposal_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Vazio quando o que aconteceu foi com o orçamento."
+          }
+        }
+      },
+      "ActivityKind": {
+        "type": "string",
+        "enum": [
+          "created",
+          "sent",
+          "viewed",
+          "approved",
+          "rejected"
+        ]
+      },
       "Address": {
         "type": "object",
         "required": [
@@ -5770,6 +5897,23 @@
           }
         },
         "additionalProperties": false
+      },
+      "Amount": {
+        "type": "object",
+        "required": [
+          "count",
+          "total"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "string",
+            "example": "1234.50"
+          }
+        }
       },
       "AnswerRequest": {
         "type": "object",
@@ -6738,6 +6882,72 @@
           }
         },
         "additionalProperties": false
+      },
+      "Dashboard": {
+        "type": "object",
+        "description": "Os números do Início. Cada orçamento conta uma vez, pela última versão enviada.",
+        "required": [
+          "started",
+          "customers",
+          "budgets",
+          "open",
+          "approved",
+          "closed",
+          "conversion",
+          "points",
+          "activities"
+        ],
+        "properties": {
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "description": "As 10 mais novas, da mais nova para a mais antiga."
+          },
+          "approved": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Propostas aprovadas no período: a soma dos pontos do gráfico."
+          },
+          "budgets": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Criados no período. Um que foi aprovado vale o que foi aprovado."
+          },
+          "closed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Orçamentos aprovados, recusados ou vencidos no período."
+          },
+          "conversion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Aprovados ÷ encerrados, de 0 a 100. Vazio sem nenhum encerrado.",
+            "maximum": 100,
+            "minimum": 0
+          },
+          "customers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Não arquivados, hoje."
+          },
+          "open": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Propostas enviadas e no prazo, hoje."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            }
+          },
+          "started": {
+            "type": "boolean",
+            "description": "A empresa já teve algum orçamento, mesmo que o tenha excluído."
+          }
+        }
       },
       "Decision": {
         "type": "string",
@@ -7768,6 +7978,15 @@
         "format": "binary",
         "description": "O arquivo, só para o contrato: sem isto ele viraria uma lista de números."
       },
+      "Period": {
+        "type": "string",
+        "description": "Até hoje: 30 dias, 90 dias, ou o mês atual e os 11 anteriores.",
+        "enum": [
+          "30d",
+          "90d",
+          "12m"
+        ]
+      },
       "Permission": {
         "type": "string",
         "description": "O que uma função permite fazer.",
@@ -7781,6 +8000,30 @@
           "budgets.write",
           "proposals.write"
         ]
+      },
+      "Point": {
+        "type": "object",
+        "description": "Um dia, uma semana ou um mês do gráfico.",
+        "required": [
+          "day",
+          "sent",
+          "approved"
+        ],
+        "properties": {
+          "approved": {
+            "type": "string",
+            "example": "1234.50"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "O primeiro dia dele que está no período."
+          },
+          "sent": {
+            "type": "string",
+            "example": "1234.50"
+          }
+        }
       },
       "PreviewInput": {
         "type": "object",
@@ -8876,6 +9119,10 @@
     {
       "name": "proposals",
       "description": "Propostas enviadas ao cliente por link"
+    },
+    {
+      "name": "dashboard",
+      "description": "Indicadores, gráfico e atividades da empresa"
     }
   ]
 }

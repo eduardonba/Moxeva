@@ -467,7 +467,9 @@ ORDER BY 1
 
 As outras duas: contagens (clientes não arquivados, criados desde `from_at`, em aberto) e atividades, que junta os 10 orçamentos e os 10 eventos mais novos e fica com 10. As três usam `access.snapshot`, para os números serem do mesmo instante.
 
-- [ ] **Step 1: Testes que falham**
+Saiu diferente: uma proposta com situação `expired` conta pelo `valid_until`, e não pelo `closed_at`. Assim ela conta no dia em que venceu, e não no dia em que alguém percebeu, como pede a seção 4.7. Ganhou um teste a mais, `vencida_conta_no_dia_em_que_venceu`. De passagem, o teste `cpf_inteiro_nao_entra_no_documento` deixou de falhar ao acaso: um identificador sorteado às vezes continha os números que ele procura.
+
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -483,8 +485,8 @@ As outras duas: contagens (clientes não arquivados, criados desde `from_at`, em
 | `painel_so_da_propria_empresa` | Duas empresas com dados: nenhum número se mistura. Quem não participa: 404 |
 | `empresa_nova` | `started` falso, totais zero e pontos zerados. Depois de criar e excluir um orçamento, verdadeiro |
 
-- [ ] **Step 2: Ver falhar** `dashboard::`. **Step 3: Implementar. Step 4: Ver passar.**
-- [ ] **Step 5: Commit** `feat(api): painel da empresa`
+- [x] **Step 2: Ver falhar** `dashboard::`. **Step 3: Implementar. Step 4: Ver passar.**
+- [x] **Step 5: Commit** `feat(api): painel da empresa`
 
 ### Task 7: PDF e logo no site
 
