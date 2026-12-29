@@ -34,6 +34,21 @@ describe('SearchCombobox', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent('Buscando…');
 	});
 
+	it('Enter logo depois de digitar não escolhe um resultado do texto antigo', async () => {
+		const onselect = vi.fn();
+		const search = (text: string) =>
+			text ? new Promise<SearchResult>(() => {}) : Promise.resolve(found(NAMES));
+		await render(ComboboxHarness, { search, onselect });
+		await input().click();
+		await expect.element(page.getByRole('option', { name: /Ana Lima/ })).toBeVisible();
+		await userEvent.keyboard('{ArrowDown}');
+		await input().fill('bia');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(input()).toHaveValue('bia');
+		await expect.element(page.getByRole('status')).toHaveTextContent('Buscando…');
+		expect(onselect).not.toHaveBeenCalled();
+	});
+
 	it('Esc fecha sem escolher', async () => {
 		const onselect = vi.fn();
 		await render(ComboboxHarness, { search: () => Promise.resolve(found(NAMES)), onselect });
