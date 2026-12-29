@@ -2,9 +2,9 @@
 
 Decisões tomadas durante a implementação do [plano do bloco 3](etapa-5-bloco-3-plano.md), cada uma com o motivo e o custo se estiver errada. As lacunas da especificação e a escolha feita em cada uma estão no fim do plano, e as decisões de arquitetura, em [docs/decisions/](../decisions/README.md).
 
-## A confirmar
+## Confirmadas
 
-Vieram do plano e já funcionam assim. Da mais cara para a mais barata de mudar:
+Vieram do plano, já funcionam assim e foram confirmadas em 2026-12-29. Da mais cara para a mais barata de mudar:
 
 1. **Proposta vencida não pode ser marcada como aprovada.** Se o cliente disser "sim" um dia depois do prazo, é preciso criar outra versão e registrar nela. Para mudar: a regra do banco, a API, a tela e a conta do painel, no bloco 4.
 2. **Quando a empresa registra a resposta, o cliente lê "Ateliê Lume registrou esta proposta como aprovada"**, sem o nome da pessoa. O motivo de uma recusa só aparece para a equipe. Para mudar: a resposta pública e um texto.

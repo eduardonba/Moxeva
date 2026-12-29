@@ -1,18 +1,18 @@
 # Etapa 5, bloco 4 — PDF, logo e painel: plano de implementação
 
-> **Situação:** escrito em 2026-12-26, **à espera de aprovação**. Nenhum código foi escrito e nenhuma biblioteca foi instalada. As regras do banco e as consultas do painel foram ensaiadas e desfeitas ([resultados](#ensaio-no-banco)).
+> **Situação:** escrito em 2026-12-26 e **aprovado em 2026-12-29**, com as bibliotecas novas, as seis decisões do fim e dois ajustes feitos na revisão: a formatação do crate novo e a política do `cargo deny`. As regras do banco e as consultas do painel foram ensaiadas e desfeitas ([resultados](#ensaio-no-banco)).
 >
 **Objetivo:** entregar orçamentos e propostas em PDF com a logo da empresa, e trocar o Início vazio por um painel com números reais.
 
 **Arquitetura:** o gerador de PDF fica num crate próprio, `documents`, que recebe dados e devolve bytes, sem conhecer banco nem HTTP. A API lê, fecha a transação, gera e só então responde. A logo fica no banco, com o mesmo isolamento do resto. O painel é um módulo só de leitura, `dashboard`, com três consultas numa mesma fotografia do banco.
 
-**Stack:** a do bloco 3, mais as bibliotecas da [próxima seção](#bibliotecas-novas-para-aprovar).
+**Stack:** a do bloco 3, mais as bibliotecas da [próxima seção](#bibliotecas-novas-aprovadas).
 
 **Especificação:** [etapa-5-modulos-comerciais.md](../specs/etapa-5-modulos-comerciais.md), seções 4.5 a 4.7, 5, 6, 8, 9, 10, 11, 12, 13 (**bloco 4**), 14 e 15. ADRs: 0001, 0007, 0018 e 0019.
 
 **Depende de:** bloco 3 na `main` (PR 5).
 
-## Bibliotecas novas, para aprovar
+## Bibliotecas novas, aprovadas
 
 | Pacote | Versão | Para quê | Observação |
 |---|---|---|---|
@@ -59,7 +59,7 @@ Cinco situações que machucam quem usa e que um teste comum deixaria passar:
 
 **Não funcionaria como está escrito**
 
-- **Os testes do crate novo não rodariam.** Com um workspace, `cargo test` e `cargo clippy` na raiz só olham a API. Entram `--workspace` no `ci.yml` e no `api.ps1`. Se errado: um teste do PDF quebraria sem ninguém ver.
+- **Os testes do crate novo não rodariam.** Com um workspace, `cargo test` e `cargo clippy` na raiz só olham a API, e `cargo fmt` também. Entram `--workspace` nos dois primeiros e `--all` na formatação, no `ci.yml` e no `api.ps1`. Se errado: um teste do PDF quebraria sem ninguém ver.
 - **O servidor do site recusaria a logo de 1 MB**, porque o limite, já ajustado para `1M` no bloco 2, conta também a embalagem do formulário. Passa a `2M` no Compose e nos testes. A API continua em 1 MB. Se errado: um número.
 - **O Typst guarda na memória os documentos já gerados**, com dados de clientes, até alguém mandar esvaziar. Depois de cada PDF, `comemo::evict(0)`. Se errado: a memória cresce, e aparece na medição da Tarefa 9.
 
@@ -189,14 +189,14 @@ Códigos do campo `logo`: `required`; `unsupported` "Use uma imagem PNG ou JPEG.
 - [ ] **Step 2: Criar o crate** com as bibliotecas da tabela e o modelo mínimo. `[workspace] members = ["crates/documents"]` fica em `apps/api/Cargo.toml`, porque os `[profile]` só valem na raiz.
 - [ ] **Step 3: Medir de novo**, do mesmo jeito, e mais: primeira compilação inteira; PDF de 200 itens em desenvolvimento e na versão final (mediana de 20); memória da API antes e depois de 100 PDFs; tamanho do executável.
 - [ ] **Step 4: Decidir.** Recompilar até 30 s mais lento **e** PDF final em até 3 s: seguir. Senão, **parar** e comparar as medidas e a alternativa, `forme-pdf`. Se só o PDF em desenvolvimento for lento, usar `opt-level = 2` nos pacotes do Typst em `[profile.dev.package]` e medir a compilação outra vez.
-- [ ] **Step 5: `cargo deny check`.** A especificação espera avisos de duas bibliotecas de fontes sem manutenção. Cada exceção vai com o identificador, o motivo e a data de revisão em `deny.toml` e em `docs/security/vulnerability-management.md`, seção 4.
+- [ ] **Step 5: `cargo deny check`.** A especificação espera avisos de duas bibliotecas de fontes sem manutenção. A política recusa dependências sem versão, e um crate local conta como uma: ligar `allow-wildcard-paths`, que só vale para crates não publicados. Conferir também as licenças do que vem com o Typst; uma licença nova na lista precisa ser permissiva. Cada exceção vai com o identificador, o motivo e a data de revisão em `deny.toml` e em `docs/security/vulnerability-management.md`, seção 4.
 - [ ] **Step 6: Registrar as medidas** em `security-test-results.md`, na seção "Etapa 5, bloco 4".
 - [ ] **Step 7: Commit** `feat(api): gerador de PDF medido`
 
 ### Task 2: O documento em PDF
 
 **Files:**
-- Modify: `apps/api/crates/documents/src/{lib.rs,sheet.typ}`, `.github/workflows/ci.yml`, `scripts/api.ps1` (`--workspace` em `test` e `clippy`)
+- Modify: `apps/api/crates/documents/src/{lib.rs,sheet.typ}`, `.github/workflows/ci.yml`, `scripts/api.ps1` (`--workspace` em `test` e `clippy`, `--all` em `fmt`)
 - Create: `apps/api/crates/documents/src/text.rs`
 - Test: no próprio crate
 
@@ -598,11 +598,11 @@ As outras duas: contagens (clientes não arquivados, criados desde `from_at`, em
 
 Imprimir a partir da tela, escolher cores ou modelos do documento, enviar o PDF por e-mail, exportar o painel, comparar períodos, metas de venda e painel por vendedor. Os limites por plano ficam para a Etapa 6.
 
-## Decisões a confirmar
+## Decisões confirmadas
 
-Da mais cara para a mais barata de mudar depois. Todas já têm uma escolha feita no plano.
+Confirmadas em 2026-12-29, como estão no plano. Da mais cara para a mais barata de mudar depois.
 
-1. **As bibliotecas da [tabela](#bibliotecas-novas-para-aprovar).** Sem elas não há PDF. O painel não depende delas e pode ser feito antes (Tarefas 6 e 8).
+1. **As bibliotecas da [tabela](#bibliotecas-novas-aprovadas).** Sem elas não há PDF. O painel não depende delas e pode ser feito antes (Tarefas 6 e 8).
 2. **O PDF baixado pela equipe diz a situação** quando a proposta foi aprovada, recusada, venceu ou foi cancelada. A alternativa é sair sempre igual ao que o cliente recebeu.
 3. **Emojis somem do PDF**, e letras de outros alfabetos, como japonês e árabe, viram "?". A alternativa é embutir mais fontes, com um arquivo bem maior.
 4. **Trocar a logo muda também as propostas antigas**, como a especificação já diz. A tela avisa.
