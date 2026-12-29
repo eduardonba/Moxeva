@@ -2010,6 +2010,89 @@
         "x-access": "member"
       }
     },
+    "/v1/t/{slug}/budgets/{id}/pdf": {
+      "get": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "O orçamento em PDF. Depois de uma aprovação, é o que foi aprovado.",
+        "operationId": "export_budget",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do orçamento",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O arquivo",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfFile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou orçamento inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PDFs demais no último minuto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outros PDFs estão sendo gerados (`busy`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      }
+    },
     "/v1/t/{slug}/budgets/{id}/proposals": {
       "post": {
         "tags": [
@@ -5203,6 +5286,99 @@
         "x-access": "proposals.write"
       }
     },
+    "/v1/t/{slug}/proposals/{id}/pdf": {
+      "get": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "A proposta em PDF, como foi enviada.",
+        "operationId": "export_proposal",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador da proposta",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O arquivo",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfFile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa ou proposta inexistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A proposta ainda é um rascunho (`proposal-draft`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PDFs demais no último minuto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outros PDFs estão sendo gerados (`busy`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      }
+    },
     "/v1/t/{slug}/proposals/{id}/send": {
       "post": {
         "tags": [
@@ -7472,6 +7648,11 @@
             "description": "Itens em todas as páginas."
           }
         }
+      },
+      "PdfFile": {
+        "type": "string",
+        "format": "binary",
+        "description": "O arquivo, só para o contrato: sem isto ele viraria uma lista de números."
       },
       "Permission": {
         "type": "string",

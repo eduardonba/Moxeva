@@ -15,6 +15,7 @@ use super::{
         ProposalQuery, ProposalSummary, ProposalUpdate, RegisterAnswer, SendProposal,
     },
     repo,
+    sheet::{self, Signer},
     state::ProposalState,
 };
 use crate::{
@@ -25,13 +26,15 @@ use crate::{
         tenants::{
             TenantTx, Trace,
             access::{Authorized, Member, ProposalsWrite},
-            profile,
+            logo, profile,
         },
     },
     shared::{
         audit::{self, AuditEvent},
+        date,
         error::{AppError, Existing, FieldError},
         pagination::Page,
+        rate_limit::PDF_USER,
         request::RequestContext,
         token::Token,
     },
@@ -62,6 +65,43 @@ pub async fn read(
     let found = details(&mut tx, id).await?.ok_or(AppError::NotFound)?;
     tx.commit().await?;
     Ok(found)
+}
+
+/// O nome do arquivo e o PDF do que foi enviado, com a logo de hoje.
+pub async fn export(
+    state: &AppState,
+    access: &Authorized<Member>,
+    id: Uuid,
+) -> Result<(String, Vec<u8>), AppError> {
+    let person = access.session.user.id.to_string();
+    state.limiter.hit(&PDF_USER, &person, "")?;
+    let mut tx = access.snapshot(&state.db).await?;
+    let row = repo::find(&mut tx, id).await?.ok_or(AppError::NotFound)?;
+    let document = row.document.ok_or(AppError::ProposalDraft)?.shown;
+    let closed_on = match row.closed_at {
+        Some(at) => Some(date::local_day(tx.conn(), at).await?),
+        None => None,
+    };
+    let logo = logo::read(&mut tx).await?;
+    // Devolve a conexão antes de gerar.
+    tx.commit().await?;
+
+    let by = row.answer.as_ref().map(|answer| match &answer.name {
+        Some(name) if answer.by_client => Signer::Client(name),
+        _ => Signer::Company(&document.company.name),
+    });
+    let notice = sheet::notice(row.state, closed_on, by);
+    let bytes = state
+        .pdf
+        .render(sheet::proposal(&document, notice, logo))
+        .await?;
+
+    let mut tx = access.begin(&state.db).await?;
+    let changes = json!({ "number": row.number });
+    let context = &access.session.context;
+    record(&mut tx, state, context, "proposal.exported", id, changes).await?;
+    tx.commit().await?;
+    Ok((sheet::proposal_file(&document), bytes))
 }
 
 /// Rascunho da próxima versão. O número de um rascunho excluído volta: ninguém de fora o viu.

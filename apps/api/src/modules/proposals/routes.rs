@@ -2,6 +2,7 @@ use axum::{
     Json,
     extract::{Path, State, rejection::PathRejection},
     http::StatusCode,
+    response::Response,
 };
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -22,6 +23,7 @@ use crate::{
     shared::{
         error::{AppError, Problem},
         pagination::{Page, PageQuery},
+        pdf::{self, PdfFile},
         validation::ValidatedJson,
     },
 };
@@ -30,6 +32,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(create_proposal))
         .routes(routes!(list_proposals))
+        .routes(routes!(export_proposal))
         .routes(routes!(read_proposal, update_proposal, delete_proposal))
         .routes(routes!(send_proposal))
         .routes(routes!(read_proposal_link, replace_proposal_link))
@@ -126,6 +129,34 @@ async fn read_proposal(
     service::read(&state, &access, record_id(path)?)
         .await
         .map(Json)
+}
+
+/// A proposta em PDF, como foi enviada.
+#[utoipa::path(
+    get,
+    path = "/v1/t/{slug}/proposals/{id}/pdf",
+    tag = "proposals",
+    extensions(("x-access" = json!("member"))),
+    params(
+        ("slug" = String, Path, description = "Endereço da empresa"),
+        ("id" = Uuid, Path, description = "Identificador da proposta")
+    ),
+    responses(
+        (status = 200, description = "O arquivo", body = PdfFile, content_type = "application/pdf"),
+        (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Empresa ou proposta inexistente", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "A proposta ainda é um rascunho (`proposal-draft`)", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "PDFs demais no último minuto", body = Problem, content_type = "application/problem+json"),
+        (status = 503, description = "Outros PDFs estão sendo gerados (`busy`)", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn export_proposal(
+    State(state): State<AppState>,
+    access: Authorized<Member>,
+    path: RecordPath,
+) -> Result<Response, AppError> {
+    let (name, bytes) = service::export(&state, &access, record_id(path)?).await?;
+    Ok(pdf::response(&name, bytes))
 }
 
 /// Salva os textos de um rascunho. Ele pode ficar incompleto até o envio.

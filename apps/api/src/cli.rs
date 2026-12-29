@@ -25,6 +25,7 @@ use crate::{
         config::{self, Config, Environment, MailSettings},
         db,
         mail::Mailer,
+        pdf::PdfQueue,
         rate_limit::RateLimiter,
         request::RequestContext,
         secret::Secret,
@@ -36,6 +37,9 @@ use crate::{
 /// Cada hash de senha usa 46 MiB: o teto limita a memória que o login consegue ocupar.
 const MAX_PARALLEL_HASHES: usize = 4;
 const HASH_WAIT: Duration = Duration::from_secs(5);
+/// Cada PDF ocupa um núcleo até acabar.
+const MAX_PARALLEL_PDFS: usize = 2;
+const PDF_WAIT: Duration = Duration::from_secs(5);
 /// Contadores guardados por limite de tentativas.
 const MAX_COUNTERS_PER_LIMIT: usize = 10_000;
 const MAX_BACKGROUND_TASKS: usize = 256;
@@ -66,6 +70,7 @@ pub async fn serve() -> CliResult {
             limiter: Arc::clone(&limiter),
             mailer: mailer(&config.mail)?,
             background: background.clone(),
+            pdf: PdfQueue::new(MAX_PARALLEL_PDFS, PDF_WAIT),
             settings: Arc::new(settings(&config)),
         },
         &RouterOptions {

@@ -7,7 +7,10 @@ use api::{
     app::Settings,
     build_router,
     modules::auth::password::Passwords,
-    shared::{background::Background, mail::Mailer, rate_limit::RateLimiter, secret::Secret},
+    shared::{
+        background::Background, mail::Mailer, pdf::PdfQueue, rate_limit::RateLimiter,
+        secret::Secret,
+    },
 };
 use axum::{
     Router,
@@ -32,6 +35,7 @@ fn app() -> Router {
             limiter: Arc::new(RateLimiter::new(100)),
             mailer: Mailer::memory(),
             background: Background::new(1),
+            pdf: PdfQueue::new(1, Duration::from_secs(1)),
             settings: Arc::new(Settings {
                 app_origin: APP_ORIGIN.into(),
                 audit_ip_key: Secret::new("chave de teste"),

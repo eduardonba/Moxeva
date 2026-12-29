@@ -79,6 +79,8 @@ pub enum AppError {
     ProposalLimit,
     #[error("a proposta não é mais um rascunho")]
     NotDraft,
+    #[error("um rascunho de proposta não tem PDF")]
+    ProposalDraft,
     #[error("o orçamento está arquivado")]
     BudgetArchived,
     #[error("a proposta não está mais em aberto")]
@@ -309,6 +311,11 @@ impl AppError {
                 StatusCode::CONFLICT,
                 "not-draft",
                 "Esta proposta já foi enviada e não muda mais",
+            ),
+            Self::ProposalDraft => (
+                StatusCode::CONFLICT,
+                "proposal-draft",
+                "Um rascunho não tem PDF. Envie a proposta primeiro",
             ),
             Self::BudgetArchived => (
                 StatusCode::CONFLICT,

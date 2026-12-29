@@ -23,6 +23,24 @@ fn exact(text: &str, max_whole: usize, max_places: usize) -> Option<Decimal> {
     text.parse().ok()
 }
 
+/// `1234.50` como `1.234,50`, com as casas que tiver.
+fn brazilian(amount: Decimal) -> String {
+    let text = amount.to_string();
+    let (whole, places) = text.split_once('.').unwrap_or((&text, ""));
+    let mut written = String::new();
+    for (position, digit) in whole.chars().enumerate() {
+        if position > 0 && (whole.len() - position).is_multiple_of(3) {
+            written.push('.');
+        }
+        written.push(digit);
+    }
+    if !places.is_empty() {
+        written.push(',');
+        written.push_str(places);
+    }
+    written
+}
+
 /// Valor de `0.00` a `999999999999.99`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Money(Decimal);
@@ -74,6 +92,11 @@ impl Money {
     pub const fn amount(self) -> Decimal {
         self.0
     }
+
+    /// Como `R$ 1.234,50`, sem quebrar a linha no meio.
+    pub fn written(self) -> String {
+        format!("R$\u{a0}{}", brazilian(self.0))
+    }
 }
 
 /// Quantidade de um item, de `0.001` a `999999999.999`.
@@ -112,12 +135,37 @@ impl Quantity {
     pub const fn amount(self) -> Decimal {
         self.0
     }
+
+    /// Como `1.500,5`.
+    pub fn written(self) -> String {
+        brazilian(self.0)
+    }
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::{Money, Quantity};
+
+    #[test]
+    fn escritos_em_portugues() {
+        for (typed, expected) in [
+            ("0", "0,00"),
+            ("999.9", "999,90"),
+            ("1000", "1.000,00"),
+            ("999999999999.99", "999.999.999.999,99"),
+        ] {
+            let money = Money::parse(typed).unwrap();
+            assert_eq!(money.written(), format!("R$\u{a0}{expected}"));
+        }
+        for (typed, expected) in [
+            ("1.50", "1,5"),
+            ("100", "100"),
+            ("1234567.125", "1.234.567,125"),
+        ] {
+            assert_eq!(Quantity::parse(typed).unwrap().written(), expected);
+        }
+    }
 
     #[test]
     fn quantidade_exata() {

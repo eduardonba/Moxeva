@@ -2,6 +2,7 @@ use axum::{
     Json,
     extract::{Path, State, rejection::PathRejection},
     http::StatusCode,
+    response::Response,
 };
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -20,6 +21,7 @@ use crate::{
     shared::{
         error::{AppError, Problem},
         pagination::{Page, PageQuery},
+        pdf::{self, PdfFile},
         validation::ValidatedJson,
     },
 };
@@ -33,6 +35,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(archive_budget))
         .routes(routes!(restore_budget))
         .routes(routes!(read_budget_history))
+        .routes(routes!(export_budget))
 }
 
 /// Endereço da empresa e identificador do orçamento. Um identificador malformado não existe.
@@ -119,6 +122,33 @@ async fn preview_budget(
     ValidatedJson(input): ValidatedJson<PreviewInput>,
 ) -> Result<Json<Totals>, AppError> {
     service::preview(&input).map(Json)
+}
+
+/// O orçamento em PDF. Depois de uma aprovação, é o que foi aprovado.
+#[utoipa::path(
+    get,
+    path = "/v1/t/{slug}/budgets/{id}/pdf",
+    tag = "budgets",
+    extensions(("x-access" = json!("member"))),
+    params(
+        ("slug" = String, Path, description = "Endereço da empresa"),
+        ("id" = Uuid, Path, description = "Identificador do orçamento")
+    ),
+    responses(
+        (status = 200, description = "O arquivo", body = PdfFile, content_type = "application/pdf"),
+        (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Empresa ou orçamento inexistente", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "PDFs demais no último minuto", body = Problem, content_type = "application/problem+json"),
+        (status = 503, description = "Outros PDFs estão sendo gerados (`busy`)", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn export_budget(
+    State(state): State<AppState>,
+    access: Authorized<Member>,
+    path: RecordPath,
+) -> Result<Response, AppError> {
+    let (name, bytes) = service::export(&state, &access, record_id(path)?).await?;
+    Ok(pdf::response(&name, bytes))
 }
 
 /// Um orçamento, com os itens.

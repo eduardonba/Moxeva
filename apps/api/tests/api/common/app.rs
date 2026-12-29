@@ -12,6 +12,7 @@ use api::{
     shared::{
         background::Background,
         mail::{Mail, Mailer},
+        pdf::PdfQueue,
         rate_limit::RateLimiter,
         request::RequestContext,
         secret::Secret,
@@ -64,6 +65,7 @@ impl TestApp {
             limiter: Arc::new(RateLimiter::new(10_000)),
             mailer: Mailer::memory(),
             background: Background::new(64),
+            pdf: PdfQueue::new(4, Duration::from_secs(30)),
             settings: Arc::new(Settings {
                 app_origin: ORIGIN.into(),
                 audit_ip_key: Secret::new(AUDIT_IP_KEY),

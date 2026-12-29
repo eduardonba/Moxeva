@@ -323,8 +323,8 @@ Auditoria: `tenant.logo_updated` e `tenant.logo_removed`, sem a imagem. Remover 
   - `pdf::response(name: &str, bytes: Vec<u8>) -> Response`, com `application/pdf` e `Content-Disposition: attachment`.
   - `sheet::proposal(doc: &ProposalDocument, notice: Option<String>, logo: Option<Vec<u8>>) -> Sheet`
   - `sheet::budget(doc: &StoredDocument, logo: Option<Vec<u8>>) -> Sheet`, com título, observações e validade de `source`.
-  - `sheet::notice(state: ProposalState, closed_on: Option<Date>, by: Option<&str>) -> Option<String>`
-  - `rate_limit::PDF_USER` (20 em 1 min) e `PDF_IP` (10 em 1 min)
+  - `sheet::notice(state: ProposalState, closed_on: Option<Date>, by: Option<Signer>) -> Option<String>`. `Signer::{Client, Company}` separa quem aprovou pelo link de quem a empresa registrou
+  - `rate_limit::PDF_USER` (20 em 1 min). O `PDF_IP` (10 em 1 min) nasce na Task 5, que é quem o usa
   - `AppError::ProposalDraft` → 409 `proposal-draft`
 
 | Rota | Acesso | Resposta |
@@ -338,7 +338,7 @@ Auditoria: `tenant.logo_updated` e `tenant.logo_removed`, sem a imagem. Remover 
 
 Orçamento com proposta aprovada usa o documento congelado inteiro, inclusive os dados da empresa e do cliente. Sem ela, a folha é montada na hora com `document::build`.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -355,8 +355,8 @@ Orçamento com proposta aprovada usa o documento congelado inteiro, inclusive os
 | `limite_por_pessoa` | O 21º em 1 min: 429 com `Retry-After`; outra pessoa passa |
 | `exportar_e_auditoria_andam_juntos` | Auditoria quebrada: 500 e nenhum byte do PDF. Um 503 não deixa registro |
 
-- [ ] **Step 2: Ver falhar** `pdf::`. **Step 3: Implementar. Step 4: Ver passar.**
-- [ ] **Step 5: Commit** `feat(api): PDF de orçamentos e propostas`
+- [x] **Step 2: Ver falhar** `pdf::`. **Step 3: Implementar. Step 4: Ver passar.**
+- [x] **Step 5: Commit** `feat(api): PDF de orçamentos e propostas`
 
 ### Task 5: PDF e logo pelo link
 

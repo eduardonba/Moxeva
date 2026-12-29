@@ -20,16 +20,22 @@ use crate::{
     modules::{
         catalog,
         customers::{self, CustomerRef},
-        proposals::{self, BudgetProposal, ProposalState},
+        proposals::{
+            self, BudgetProposal, ProposalState,
+            document::{self, StoredDocument, Texts},
+            sheet,
+        },
         tenants::{
             TenantTx,
             access::{Authorized, BudgetsWrite, Member},
+            logo, profile,
         },
     },
     shared::{
         audit::{self, AuditEvent},
         error::{AppError, FieldError},
         pagination::{Page, PageQuery},
+        rate_limit::PDF_USER,
         request::RequestContext,
     },
 };
@@ -61,6 +67,56 @@ pub async fn read(
     let details = details(&mut tx, row).await?;
     tx.commit().await?;
     Ok(details)
+}
+
+/// O nome do arquivo e o PDF: o que foi aprovado ou, sem aprovação, o orçamento como está.
+pub async fn export(
+    state: &AppState,
+    access: &Authorized<Member>,
+    id: Uuid,
+) -> Result<(String, Vec<u8>), AppError> {
+    let person = access.session.user.id.to_string();
+    state.limiter.hit(&PDF_USER, &person, "")?;
+    let mut tx = access.snapshot(&state.db).await?;
+    let row = repo::find(&mut tx, id).await?.ok_or(AppError::NotFound)?;
+    let versions = proposals::repo::of_budget(&mut tx, id).await?;
+    let document = match approved_document(&mut tx, &versions).await? {
+        Some(approved) => approved,
+        None => {
+            let customer = customers::repo::tax_document(&mut tx, row.customer.id).await?;
+            let company = profile::company(&mut tx).await?;
+            // O que é da proposta não aparece nesta folha.
+            let texts = Texts {
+                version: 1,
+                title: &row.data.title,
+                intro: None,
+                terms: None,
+                valid_until: None,
+                sent_on: None,
+            };
+            document::build(&texts, &row, customer.as_deref(), &company)
+        }
+    };
+    let logo = logo::read(&mut tx).await?;
+    // Devolve a conexão antes de gerar.
+    tx.commit().await?;
+
+    let bytes = state.pdf.render(sheet::budget(&document, logo)).await?;
+
+    let mut tx = access.begin(&state.db).await?;
+    let changes = json!({ "number": row.number });
+    let context = &access.session.context;
+    record(
+        &mut tx,
+        state,
+        context,
+        "budget.exported",
+        id,
+        Some(changes),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((sheet::budget_file(&document), bytes))
 }
 
 /// A mesma conta do salvamento, sem gravar nada.
@@ -387,14 +443,22 @@ async fn approved_content(
     versions: &[BudgetProposal],
     customer_id: Uuid,
 ) -> Result<Option<(BudgetData, Totals)>, AppError> {
+    let document = approved_document(tx, versions).await?;
+    Ok(document.map(|document| document.into_content(customer_id)))
+}
+
+/// A proposta aprovada como foi enviada, se há uma.
+async fn approved_document(
+    tx: &mut TenantTx,
+    versions: &[BudgetProposal],
+) -> Result<Option<StoredDocument>, AppError> {
     let approved = versions
         .iter()
         .find(|version| version.state == ProposalState::Approved);
     let Some(approved) = approved else {
         return Ok(None);
     };
-    let document = proposals::repo::document(tx, approved.id).await?;
-    Ok(Some(document.into_content(customer_id)))
+    proposals::repo::document(tx, approved.id).await.map(Some)
 }
 
 /// Lê o orçamento como ficou e confirma a transação.

@@ -1,10 +1,11 @@
 //! Datas sem horário, como `2027-01-31`.
 
 use serde::Serializer;
-use time::{Date, macros::format_description};
+use sqlx::PgConnection;
+use time::{Date, OffsetDateTime, macros::format_description};
 use validator::ValidationError;
 
-use super::validation::issue;
+use super::{error::AppError, validation::issue};
 
 pub fn parse(typed: &str) -> Option<Date> {
     let date = Date::parse(typed, format_description!("[year]-[month]-[day]")).ok()?;
@@ -17,6 +18,27 @@ pub fn valid(typed: &str) -> Result<(), ValidationError> {
     parse(typed)
         .map(drop)
         .ok_or_else(|| issue("invalid_date", "Informe uma data que exista."))
+}
+
+/// Como `31/01/2027`.
+pub fn written(date: Date) -> String {
+    format!(
+        "{:02}/{:02}/{}",
+        date.day(),
+        u8::from(date.month()),
+        date.year()
+    )
+}
+
+/// O dia em São Paulo. Quem sabe o fuso é o banco, como em `app_today()`.
+pub async fn local_day(conn: &mut PgConnection, at: OffsetDateTime) -> Result<Date, AppError> {
+    let day = sqlx::query_scalar!(
+        r#"SELECT ($1::timestamptz AT TIME ZONE 'America/Sao_Paulo')::date AS "day!""#,
+        at,
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok(day)
 }
 
 /// Para `#[serde(serialize_with)]`.

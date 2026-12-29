@@ -484,6 +484,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/t/{slug}/budgets/{id}/pdf': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** O orçamento em PDF. Depois de uma aprovação, é o que foi aprovado. */
+		get: operations['export_budget'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/t/{slug}/budgets/{id}/proposals': {
 		parameters: {
 			query?: never;
@@ -933,6 +950,23 @@ export interface paths {
 		put?: never;
 		/** Troca o link. O antigo para de abrir na hora, e o conteúdo é o mesmo. */
 		post: operations['replace_proposal_link'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/proposals/{id}/pdf': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A proposta em PDF, como foi enviada. */
+		get: operations['export_proposal'];
+		put?: never;
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1717,6 +1751,11 @@ export interface components {
 			 */
 			total: number;
 		};
+		/**
+		 * Format: binary
+		 * @description O arquivo, só para o contrato: sem isto ele viraria uma lista de números.
+		 */
+		PdfFile: string;
 		/**
 		 * @description O que uma função permite fazer.
 		 * @enum {string}
@@ -3686,6 +3725,67 @@ export interface operations {
 			};
 			/** @description Página inválida */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	export_budget: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador do orçamento */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description O arquivo */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/pdf': components['schemas']['PdfFile'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou orçamento inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description PDFs demais no último minuto */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Outros PDFs estão sendo gerados (`busy`) */
+			503: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -6054,6 +6154,76 @@ export interface operations {
 			};
 			/** @description A proposta não tem link que funcione (`proposal-closed`) */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	export_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+				/** @description Identificador da proposta */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description O arquivo */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/pdf': components['schemas']['PdfFile'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa ou proposta inexistente */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A proposta ainda é um rascunho (`proposal-draft`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description PDFs demais no último minuto */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Outros PDFs estão sendo gerados (`busy`) */
+			503: {
 				headers: {
 					[name: string]: unknown;
 				};

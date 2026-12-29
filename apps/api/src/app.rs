@@ -9,7 +9,7 @@ use crate::{
     openapi,
     shared::{
         background::Background, error, mail::Mailer, middleware, origin::require_app_origin,
-        rate_limit::RateLimiter, secret::Secret,
+        pdf::PdfQueue, rate_limit::RateLimiter, secret::Secret,
     },
 };
 
@@ -20,6 +20,7 @@ pub struct AppState {
     pub limiter: Arc<RateLimiter>,
     pub mailer: Mailer,
     pub background: Background,
+    pub pdf: PdfQueue,
     pub settings: Arc<Settings>,
 }
 

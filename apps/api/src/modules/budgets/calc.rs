@@ -45,6 +45,18 @@ pub struct Discount {
     pub value: Money,
 }
 
+impl Discount {
+    /// Como `7,5%` ou `R$ 50,00`.
+    pub fn written(&self) -> String {
+        match self.kind {
+            DiscountKind::Percent => {
+                format!("{}%", Quantity::from_stored(self.value.amount()).written())
+            }
+            DiscountKind::Amount => self.value.written(),
+        }
+    }
+}
+
 /// O que um item tem de números.
 #[derive(Clone, Copy, Debug)]
 pub struct Line {

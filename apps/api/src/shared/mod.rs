@@ -10,6 +10,7 @@ pub mod middleware;
 pub mod money;
 pub mod origin;
 pub mod pagination;
+pub mod pdf;
 pub mod rate_limit;
 pub mod request;
 pub mod search;
