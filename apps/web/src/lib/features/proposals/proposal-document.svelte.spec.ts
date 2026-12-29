@@ -25,6 +25,21 @@ describe('ProposalDocument', () => {
 		expect(page.getByText(/Versão/).query()).toBeNull();
 	});
 
+	it('folha com e sem logo', async () => {
+		const logo =
+			'data:image/svg+xml,' +
+			encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="600"/>');
+		const { container, rerender } = await render(ProposalDocument, {
+			document: proposalDocument(),
+			logo
+		});
+		const image = page.getByRole('img', { name: 'Ateliê Lume', exact: true });
+		await expect.element(image).toHaveAttribute('src', logo);
+		await expect.poll(() => image.element().getBoundingClientRect().height).toBe(64);
+		await rerender({ document: proposalDocument(), logo: undefined });
+		expect(container.querySelector('img')).toBeNull();
+	});
+
 	it('a versão só aparece a partir da segunda', async () => {
 		await render(ProposalDocument, { document: proposalDocument({ version: 2 }) });
 		await expect.element(page.getByText('Versão 2', { exact: true })).toBeVisible();

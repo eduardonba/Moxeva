@@ -12,11 +12,14 @@
 	let {
 		document: sheet,
 		level = 2,
+		logo,
 		banner
 	}: {
 		document: components['schemas']['ProposalDocument'];
 		/** Nível do título. Na página do cliente ele é o principal. */
 		level?: 1 | 2 | 3;
+		/** Endereço da logo da empresa, se há uma. */
+		logo?: string;
 		/** Vai no alto da folha, como a resposta que o cliente deu. */
 		banner?: Snippet;
 	} = $props();
@@ -53,6 +56,13 @@
 	{@render banner?.()}
 	<header class="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
 		<div class="flex min-w-0 flex-col gap-0.5">
+			{#if logo}
+				<img
+					src={logo}
+					alt={company.name}
+					class="mb-2 max-h-16 max-w-48 self-start object-contain object-left"
+				/>
+			{/if}
 			<p class="text-base font-semibold wrap-anywhere">{company.name}</p>
 			{#each contact as line, position (position)}
 				<p class="wrap-anywhere text-fg-muted">{line}</p>

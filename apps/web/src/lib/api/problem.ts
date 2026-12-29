@@ -85,6 +85,7 @@ const KNOWN = new Map([
 			message: 'Este orçamento já tem 20 versões, o máximo por enquanto. Duplique-o para continuar.'
 		}
 	],
+	['proposal-draft', { status: 409, message: 'Gere o link antes de baixar o PDF.' }],
 	['not-draft', { status: 409, message: 'Esta proposta já foi enviada e não muda mais.' }],
 	['proposal-closed', { status: 409, message: 'Esta proposta não está mais em aberto.' }],
 	['budget-archived', { status: 409, message: 'O orçamento está arquivado. Desarquive-o antes.' }],

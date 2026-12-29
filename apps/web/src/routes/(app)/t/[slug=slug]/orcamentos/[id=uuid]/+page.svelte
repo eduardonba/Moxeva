@@ -130,6 +130,25 @@
 		<StatusPill status={budget.state} />
 	{/if}
 	{#if budget.archived}<Badge>Arquivado</Badge>{/if}
+	{#if budget.items.length}
+		<!-- `reload`: é um arquivo, e não uma página do site. Com mudanças por salvar, vai em outra aba,
+		     que fecha sozinha: nesta, o navegador perguntaria se a pessoa quer sair sem salvar. -->
+		<Button
+			href="{budgetHref}/pdf"
+			size="sm"
+			class="ms-auto"
+			data-sveltekit-reload
+			target={dirty ? '_blank' : undefined}
+			aria-describedby={dirty ? 'pdf-salvo' : undefined}
+		>
+			Baixar PDF
+		</Button>
+		{#if dirty}
+			<p id="pdf-salvo" class="basis-full text-right text-xs text-fg-muted">
+				O PDF traz a última versão salva.
+			</p>
+		{/if}
+	{/if}
 </div>
 
 {#if editing}

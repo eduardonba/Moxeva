@@ -6,13 +6,14 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
+	import LogoForm from '#lib/features/tenants/LogoForm.svelte';
 	import AddressFields from '#lib/features/records/AddressFields.svelte';
 	import { profileSchema } from '#lib/schemas/profile.js';
 	import { tenantSchema } from '#lib/schemas/tenant.js';
 	import { apiForm } from '#lib/utils/api-form.js';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form: result }: PageProps = $props();
 
 	// Os formulários nascem com os dados da carga e depois se atualizam sozinhos. Salvar um não
 	// apaga o que foi digitado no outro.
@@ -55,6 +56,8 @@
 	</Field>
 	<Button type="submit" variant="primary" class="self-start" loading={$savingName}>Salvar</Button>
 </form>
+
+<LogoForm tenant={data.tenant} notice={result && 'notice' in result ? result.notice : undefined} />
 
 <form
 	method="POST"

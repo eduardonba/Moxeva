@@ -25,6 +25,7 @@
 		sendQuestion
 	} from '#lib/features/proposals/questions.js';
 	import SendProposal from '#lib/features/proposals/SendProposal.svelte';
+	import { logoUrl } from '#lib/features/tenants/logo.js';
 	import { announce } from '#lib/utils/announce.js';
 	import { reveal } from '#lib/utils/reveal.js';
 	import type { PageProps } from './$types';
@@ -180,10 +181,16 @@
 {/if}
 
 <section aria-labelledby="folha" class="flex max-w-3xl flex-col gap-3">
-	<h2 id="folha" class="font-semibold">
-		{proposal.state === 'draft' ? 'Como o cliente vai ver' : 'O que foi enviado'}
-	</h2>
-	<ProposalDocument document={proposal.document} level={3} />
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<h2 id="folha" class="font-semibold">
+			{proposal.state === 'draft' ? 'Como o cliente vai ver' : 'O que foi enviado'}
+		</h2>
+		{#if proposal.state !== 'draft'}
+			<!-- `reload`: é um arquivo, e não uma página do site. -->
+			<Button href="{hrefOf(proposal.id)}/pdf" data-sveltekit-reload>Baixar PDF</Button>
+		{/if}
+	</div>
+	<ProposalDocument document={proposal.document} level={3} logo={logoUrl(data.tenant)} />
 </section>
 
 {#if canWrite && open}<AnswerForm {onresult} />{/if}

@@ -503,7 +503,16 @@ Saiu diferente: uma proposta com situação `expired` conta pelo `valid_until`, 
 - Logo em Configurações, para quem tem `tenant.update`: a imagem atual sobre fundo claro, "Escolher imagem", "Remover" e a ajuda "PNG ou JPEG, até 1 MB. Aparece nas propostas e nos PDFs, inclusive nas já enviadas." O navegador confere tamanho e tipo antes de enviar. Sem JavaScript, o formulário funciona.
 - A imagem usa `?v=` com a data da troca, para a nova aparecer na hora. Na folha, altura máxima de 64 px e `alt` com o nome da empresa.
 
-- [ ] **Step 1: Testes que falham**
+Saiu diferente:
+
+- **O SvelteKit não usa as páginas de erro do site numa rota de arquivo.** Ele mostraria a página padrão dele, em inglês. Entrou `src/error.html`, em português, com o motivo e "Tentar de novo" quando adianta. Por isso o texto do link que não vale diz tudo sozinho: "Este link não vale mais. Peça um novo para quem enviou a proposta."
+- `deliver` recebe o resultado do cliente da API (`{ response, data, error }`), e não a `Response`: a recusa já vem lida.
+- "Muitos PDFs sendo gerados agora" vale só nas rotas de arquivo. O `busy` também é a resposta do login e da logo, e lá o texto estaria errado.
+- Com mudanças por salvar no orçamento, o PDF abre em outra aba, que fecha sozinha. Na mesma, o navegador perguntaria se a pessoa quer sair sem salvar.
+- Quem baixa com a sessão encerrada volta, depois de entrar, para a página do documento, e não para o arquivo.
+- A logo tem um campo de arquivo comum e "Enviar imagem", com ou sem JavaScript. A escolha avisa na hora do que está errado, e "Remover" pergunta antes.
+
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -514,8 +523,8 @@ Saiu diferente: uma proposta com situação `expired` conta pelo `valid_until`, 
 | `recusa antes de enviar` | Arquivo de 1.048.577 bytes e `image/svg+xml`: aviso no campo, nenhum envio |
 | `folha com e sem logo` | Com logo, uma imagem com o nome da empresa; sem logo, nenhuma imagem |
 
-- [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** com `pnpm --filter web test:unit`.
-- [ ] **Step 5: Commit** `feat(web): PDF e logo`
+- [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** com `pnpm --filter web test:unit`.
+- [x] **Step 5: Commit** `feat(web): PDF e logo`
 
 ### Task 8: O painel no site
 
