@@ -3940,6 +3940,207 @@
         "x-access": "member"
       }
     },
+    "/v1/t/{slug}/logo": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Logo da empresa, como aparece nas propostas.",
+        "operationId": "read_logo",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A logo",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageFile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa sem logo, inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      },
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Troca a logo, também nas propostas já enviadas. O corpo é a imagem: PNG ou JPEG de até 1 MB e\n4.000 × 4.000 pixels.",
+        "operationId": "save_logo",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Logo trocada"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Mais de 1 MB",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Imagem recusada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trocas demais na última hora",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "tenant.update"
+      },
+      "delete": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Remove a logo, também das propostas já enviadas.",
+        "operationId": "remove_logo",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Empresa sem logo"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "tenant.update"
+      }
+    },
     "/v1/t/{slug}/members": {
       "get": {
         "tags": [
@@ -6546,6 +6747,11 @@
           }
         }
       },
+      "ImageFile": {
+        "type": "string",
+        "format": "binary",
+        "description": "O arquivo de uma imagem, só para o contrato: sem isto ele viraria uma lista de números."
+      },
       "Invitation": {
         "type": "object",
         "description": "Convite que ninguém aceitou nem cancelou.",
@@ -8124,9 +8330,18 @@
           "slug",
           "name",
           "role",
-          "permissions"
+          "permissions",
+          "logo_updated_at"
         ],
         "properties": {
+          "logo_updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Quando a logo foi trocada. `null` se a empresa não tem uma."
+          },
           "name": {
             "type": "string"
           },

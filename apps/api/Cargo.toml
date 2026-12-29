@@ -64,6 +64,8 @@ validator = { version = "0.21.0", features = ["derive"] }
 # A mesma versão e os mesmos recursos que o SQLx usa para as colunas numeric.
 rust_decimal = { version = "1.43.0", default-features = false, features = ["std"] }
 time = { version = "0.3.55", features = ["serde", "formatting", "macros", "parsing"] }
+# Só os formatos da logo. O Typst liga também GIF e WebP: por isso a API confere a lista ela mesma.
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 tokio-util = { version = "0.7.20", features = ["rt"] }
 # TLS com os certificados do sistema: a lista embutida (webpki-roots) tem licença fora de deny.toml.
 lettre = { version = "0.11.26", default-features = false, features = [

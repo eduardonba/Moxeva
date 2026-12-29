@@ -17,7 +17,7 @@ struct Case {
 }
 
 /// Toda tabela nova com dados de empresa entra aqui, na ordem em que as linhas podem ser criadas.
-const CASES: [Case; 12] = [
+const CASES: [Case; 13] = [
     Case {
         table: "tenants",
         tenant: "id",
@@ -115,6 +115,13 @@ const CASES: [Case; 12] = [
                         coalesce((SELECT id FROM proposals WHERE tenant_id = $1 LIMIT 1),
                                  gen_random_uuid()), 'sent', $2, sha256('ip')",
         update: "UPDATE proposal_events SET type = 'canceled' WHERE tenant_id = $1",
+    },
+    Case {
+        table: "tenant_logos",
+        tenant: "tenant_id",
+        insert: "INSERT INTO tenant_logos (tenant_id, image)
+                 SELECT $1, sha256('logo') WHERE $2::uuid IS NOT NULL",
+        update: "UPDATE tenant_logos SET image = sha256('invadida') WHERE tenant_id = $1",
     },
     Case {
         table: "audit_logs",

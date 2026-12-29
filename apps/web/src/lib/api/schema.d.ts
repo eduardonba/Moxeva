@@ -773,6 +773,28 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/t/{slug}/logo': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Logo da empresa, como aparece nas propostas. */
+		get: operations['read_logo'];
+		/**
+		 * Troca a logo, também nas propostas já enviadas. O corpo é a imagem: PNG ou JPEG de até 1 MB e
+		 *     4.000 × 4.000 pixels.
+		 */
+		put: operations['save_logo'];
+		post?: never;
+		/** Remove a logo, também das propostas já enviadas. */
+		delete: operations['remove_logo'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/t/{slug}/members': {
 		parameters: {
 			query?: never;
@@ -1427,6 +1449,11 @@ export interface components {
 			fields: string[];
 			total: components['schemas']['TotalChange'] | null;
 		};
+		/**
+		 * Format: binary
+		 * @description O arquivo de uma imagem, só para o contrato: sem isto ele viraria uma lista de números.
+		 */
+		ImageFile: string;
 		/** @description Convite que ninguém aceitou nem cancelou. */
 		Invitation: {
 			email: string;
@@ -2016,6 +2043,11 @@ export interface components {
 		};
 		/** @description Empresa aberta, com o que a pessoa pode fazer nela. */
 		TenantDetails: {
+			/**
+			 * Format: date-time
+			 * @description Quando a logo foi trocada. `null` se a empresa não tem uma.
+			 */
+			logo_updated_at: string | null;
 			name: string;
 			permissions: components['schemas']['Permission'][];
 			role: components['schemas']['Role'];
@@ -5069,6 +5101,174 @@ export interface operations {
 			};
 			/** @description É o último Dono */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_logo: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description A logo */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'image/png': components['schemas']['ImageFile'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa sem logo, inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	save_logo: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/octet-stream': components['schemas']['ImageFile'];
+			};
+		};
+		responses: {
+			/** @description Logo trocada */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Mais de 1 MB */
+			413: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Imagem recusada */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Trocas demais na última hora */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	remove_logo: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Empresa sem logo */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

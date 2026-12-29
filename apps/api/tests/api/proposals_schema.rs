@@ -284,6 +284,36 @@ async fn link_vencido_le_e_nao_responde() {
 }
 
 #[tokio::test]
+async fn link_ve_a_logo_so_enquanto_ve_o_documento() {
+    for (state, expected) in [
+        ("sent", 1),
+        ("viewed", 1),
+        ("approved", 1),
+        ("rejected", 1),
+        ("late", 0),
+        ("expired", 0),
+    ] {
+        let (shop, other) = (Shop::new().await, Shop::new().await);
+        for shop in [&shop, &other] {
+            let id = shop.tenant.id;
+            let sql = format!("INSERT INTO tenant_logos VALUES ('{id}', sha256('logo'))");
+            shop.change(&sql).await;
+        }
+        let (_, token) = shop.proposal(1, state).await;
+        let read = "SELECT * FROM tenant_logos";
+        assert_eq!(shop.link(&token, read).await, Ok(expected), "{state}");
+        let invented = Token::generate().unwrap();
+        assert_eq!(shop.link(&invented, read).await, Ok(0));
+        for sql in [
+            "UPDATE tenant_logos SET image = sha256('x')",
+            "DELETE FROM tenant_logos",
+        ] {
+            assert_eq!(shop.link(&token, sql).await, Ok(0), "{state}: {sql}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn link_so_responde() {
     let shop = Shop::new().await;
     let (id, token) = shop.proposal(1, "sent").await;

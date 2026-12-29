@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use validator::Validate;
 
@@ -24,15 +25,20 @@ pub struct TenantDetails {
     pub name: String,
     pub role: Role,
     pub permissions: Vec<Permission>,
+    /// Quando a logo foi trocada. `null` se a empresa não tem uma.
+    #[serde(with = "time::serde::rfc3339::option")]
+    #[schema(required, nullable)]
+    pub logo_updated_at: Option<OffsetDateTime>,
 }
 
-impl From<Membership> for TenantDetails {
-    fn from(membership: Membership) -> Self {
+impl TenantDetails {
+    pub fn new(membership: Membership, logo_updated_at: Option<OffsetDateTime>) -> Self {
         Self {
             slug: membership.slug,
             name: membership.name,
             role: membership.role,
             permissions: membership.permissions,
+            logo_updated_at,
         }
     }
 }

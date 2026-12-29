@@ -51,6 +51,7 @@ async fn membro_ve_empresa_funcao_e_permissoes() {
             "name": "Empresa de teste",
             "role": role,
             "permissions": permissions,
+            "logo_updated_at": null,
         });
         assert_eq!(reply.body, expected);
     }

@@ -95,7 +95,7 @@ impl TestApp {
             router: self.router.clone(),
             method,
             path: path.to_owned(),
-            body,
+            body: body.map(|body| ("application/json", body.to_string().into_bytes())),
             cookie: None,
             ip: "203.0.113.10".to_owned(),
             origin: ORIGIN.to_owned(),
@@ -218,7 +218,8 @@ pub struct Call {
     router: Router,
     method: Method,
     path: String,
-    body: Option<Value>,
+    /// Tipo e conteúdo.
+    body: Option<(&'static str, Vec<u8>)>,
     cookie: Option<String>,
     ip: String,
     origin: String,
@@ -228,6 +229,12 @@ impl Call {
     /// Token da sessão que vai no cookie.
     pub fn session(mut self, token: &str) -> Self {
         self.cookie = Some(format!("{COOKIE}={token}"));
+        self
+    }
+
+    /// Um arquivo no lugar do JSON.
+    pub fn file(mut self, content_type: &'static str, bytes: Vec<u8>) -> Self {
+        self.body = Some((content_type, bytes));
         self
     }
 
@@ -259,9 +266,9 @@ impl IntoFuture for Call {
                 request = request.header(header::COOKIE, cookie);
             }
             let request = match self.body {
-                Some(body) => request
-                    .header(header::CONTENT_TYPE, "application/json")
-                    .body(Body::from(body.to_string())),
+                Some((content_type, bytes)) => request
+                    .header(header::CONTENT_TYPE, content_type)
+                    .body(Body::from(bytes)),
                 None => request.body(Body::empty()),
             };
             let response = self.router.oneshot(request.unwrap()).await.unwrap();
@@ -272,6 +279,7 @@ impl IntoFuture for Call {
                 headers: parts.headers,
                 body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
                 text: String::from_utf8_lossy(&bytes).into_owned(),
+                bytes: bytes.to_vec(),
             }
         })
     }
@@ -283,6 +291,7 @@ pub struct Reply {
     pub headers: HeaderMap,
     pub body: Value,
     pub text: String,
+    pub bytes: Vec<u8>,
 }
 
 impl Reply {

@@ -290,7 +290,7 @@ Os testes leem o texto percorrendo `PagedDocument` (`FrameItem::Text`), sem bibl
 
 Auditoria: `tenant.logo_updated` e `tenant.logo_removed`, sem a imagem. Remover sem ter logo não audita.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -306,8 +306,8 @@ Auditoria: `tenant.logo_updated` e `tenant.logo_removed`, sem a imagem. Remover 
 | `link_ve_a_logo_so_enquanto_ve_o_documento` | Direto no banco: enviada, vista, aprovada e recusada leem 1; vencida e inventada, 0; escrever pelo link atinge 0 linhas |
 | `troca_e_auditoria_andam_juntas` | Com a auditoria quebrada: 500, e a logo antiga continua |
 
-- [ ] **Step 2: Aplicar a migration e ver falhar** `tenant_logo::`. **Step 3: Implementar. Step 4: Ver passar.**
-- [ ] **Step 5: Commit** `feat(api): logo da empresa`
+- [x] **Step 2: Aplicar a migration e ver falhar** `tenant_logo::`. **Step 3: Implementar. Step 4: Ver passar.**
+- [x] **Step 5: Commit** `feat(api): logo da empresa`
 
 ### Task 4: Fila de geração e PDF da empresa
 

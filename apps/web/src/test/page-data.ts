@@ -7,5 +7,11 @@ export const tenantData = <P extends string>(permissions: P[] = []) => ({
 		tenants: [],
 		last_tenant: 'atelie-lume'
 	},
-	tenant: { slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const, permissions }
+	tenant: {
+		slug: 'atelie-lume',
+		name: 'Ateliê Lume',
+		role: 'owner' as const,
+		permissions,
+		logo_updated_at: null
+	}
 });

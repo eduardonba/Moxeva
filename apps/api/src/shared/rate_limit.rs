@@ -61,6 +61,8 @@ pub static INVITATION_SENDER: Limit = Limit::new("invitation_sender", 40, HOUR);
 pub static INVITATION_RECIPIENT: Limit = Limit::new("invitation_recipient", 20, HOUR);
 /// Respostas pelo mesmo link de proposta. Só conta depois de o link existir.
 pub static PROPOSAL_ANSWER: Limit = Limit::new("proposal_answer", 10, 15 * MINUTE);
+/// Trocas da logo de uma empresa, também as recusadas: conferir uma imagem custa o mesmo.
+pub static TENANT_LOGO: Limit = Limit::new("tenant_logo", 10, HOUR);
 pub static USER: Limit = Limit::new("user", 300, MINUTE);
 pub static PUBLIC_IP: Limit = Limit::new("public_ip", 120, MINUTE);
 /// Recusas gravadas na auditoria por pessoa, empresa e permissão. As demais só recebem o 403.

@@ -36,5 +36,6 @@ mod signup;
 mod tenant_context;
 mod tenant_create;
 mod tenant_isolation;
+mod tenant_logo;
 mod tenant_profile;
 mod tenants;

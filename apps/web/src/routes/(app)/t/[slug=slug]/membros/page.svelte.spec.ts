@@ -49,7 +49,13 @@ const renderPage = ({
 				tenants: [],
 				last_tenant: 'atelie-lume'
 			},
-			tenant: { slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner', permissions },
+			tenant: {
+				slug: 'atelie-lume',
+				name: 'Ateliê Lume',
+				role: 'owner',
+				permissions,
+				logo_updated_at: null
+			},
 			form: defaults<Invite, FormMessage>(zod4(inviteSchema)),
 			members: {
 				items: [member],

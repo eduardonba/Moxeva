@@ -3,6 +3,7 @@
 pub mod access;
 mod context;
 mod dto;
+pub mod logo;
 pub mod profile;
 mod proposal_link;
 mod repo;

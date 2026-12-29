@@ -24,7 +24,8 @@ const renderLayout = (company = 'Ateliê Lume', person = 'Ana') =>
 				slug: 'atelie-lume',
 				name: company,
 				role: 'owner',
-				permissions: ['tenant.update']
+				permissions: ['tenant.update'],
+				logo_updated_at: null
 			}
 		},
 		params: { slug: 'atelie-lume' },

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tenant_logos (tenant_id, image) VALUES ($1, $2)\n         ON CONFLICT (tenant_id) DO UPDATE SET image = EXCLUDED.image",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fe935fcf156b6c616dcc586781699731789893d15f5dc16a1d7bb7100c35dcd6"
+}
