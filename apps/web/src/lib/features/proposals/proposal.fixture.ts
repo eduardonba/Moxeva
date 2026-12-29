@@ -124,5 +124,6 @@ export const publicProposal = (
 	document: proposalDocument(),
 	answer: null,
 	viewing_as_member: false,
+	logo: false,
 	...changes
 });

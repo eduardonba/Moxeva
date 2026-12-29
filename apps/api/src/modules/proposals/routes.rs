@@ -1,8 +1,8 @@
 use axum::{
     Json,
     extract::{Path, State, rejection::PathRejection},
-    http::StatusCode,
-    response::Response,
+    http::{StatusCode, header},
+    response::{IntoResponse, Response},
 };
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -17,8 +17,14 @@ use super::{
 use crate::{
     app::AppState,
     modules::{
-        auth::{TokenRequest, access::Visitor},
-        tenants::access::{Authorized, Member, ProposalsWrite},
+        auth::{
+            TokenRequest,
+            access::{PublicRequest, Visitor},
+        },
+        tenants::{
+            access::{Authorized, Member, ProposalsWrite},
+            logo::{self, ImageFile},
+        },
     },
     shared::{
         error::{AppError, Problem},
@@ -41,6 +47,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(open_proposal))
         .routes(routes!(mark_proposal_viewed))
         .routes(routes!(answer_proposal))
+        .routes(routes!(download_proposal))
+        .routes(routes!(read_proposal_logo))
 }
 
 /// Endereço da empresa e identificador. Um identificador malformado não existe.
@@ -427,4 +435,49 @@ async fn answer_proposal(
     ValidatedJson(input): ValidatedJson<AnswerRequest>,
 ) -> Result<Json<PublicProposal>, AppError> {
     public::answer(&state, &visitor, input).await.map(Json)
+}
+
+/// O PDF da proposta para quem tem o link. Não conta como visita nem entra no histórico.
+#[utoipa::path(
+    post,
+    path = "/v1/public/proposals/pdf",
+    tag = "proposals",
+    extensions(("x-access" = json!("public"))),
+    request_body = TokenRequest,
+    responses(
+        (status = 200, description = "O arquivo", body = PdfFile, content_type = "application/pdf"),
+        (status = 404, description = "Link vencido, trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`)", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "PDFs ou tentativas demais", body = Problem, content_type = "application/problem+json"),
+        (status = 503, description = "Outros PDFs estão sendo gerados (`busy`)", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn download_proposal(
+    State(state): State<AppState>,
+    PublicRequest(context): PublicRequest,
+    ValidatedJson(input): ValidatedJson<TokenRequest>,
+) -> Result<Response, AppError> {
+    let (name, bytes) = public::pdf(&state, &context, &input.token).await?;
+    Ok(pdf::response(&name, bytes))
+}
+
+/// A logo de hoje da empresa, para quem tem o link.
+#[utoipa::path(
+    post,
+    path = "/v1/public/proposals/logo",
+    tag = "proposals",
+    extensions(("x-access" = json!("public"))),
+    request_body = TokenRequest,
+    responses(
+        (status = 200, description = "A logo", body = ImageFile, content_type = "image/png"),
+        (status = 404, description = "Link vencido, trocado, cancelado, substituído ou inexistente, ou empresa sem logo: não dá para saber qual (`invalid-link`)", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn read_proposal_logo(
+    State(state): State<AppState>,
+    _request: PublicRequest,
+    ValidatedJson(input): ValidatedJson<TokenRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let image = public::logo(&state, &input.token).await?;
+    Ok(([(header::CONTENT_TYPE, logo::CONTENT_TYPE)], image))
 }

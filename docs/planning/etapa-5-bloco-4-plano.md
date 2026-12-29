@@ -373,7 +373,9 @@ Orçamento com proposta aprovada usa o documento congelado inteiro, inclusive os
 | `POST /v1/public/proposals/pdf` | 200 · 404 `invalid-link` · 429 · 503 |
 | `POST /v1/public/proposals/logo` | 200 `image/png` · 404 `invalid-link`, também sem logo |
 
-- [ ] **Step 1: Testes que falham**
+Saiu diferente: `LinkedProposal` ganhou `has_logo`, e `ProposalLinkTx` ganhou `closed_on()`, para o PDF dizer o dia da resposta. O limite `PDF_IP` só conta depois de o link existir. O caso `pdf_de_link_que_nao_vale` ficou nos testes que já comparavam as respostas, `todo_link_que_nao_vale_responde_igual` e `vencida_nao_entrega_nada`; a fila cheia tem o seu, `fila_do_pdf_pelo_link`.
+
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -383,8 +385,8 @@ Orçamento com proposta aprovada usa o documento congelado inteiro, inclusive os
 | `limite_por_endereco` | O 11º em 1 min do mesmo IP: 429; de outro IP, 200. Links inventados não gastam a fila |
 | `logo_nova_vale_para_proposta_antiga` | Trocar a logo depois do envio muda a imagem, e o `document` gravado continua igual |
 
-- [ ] **Step 2: Ver falhar** `proposal_link::`. **Step 3: Implementar. Step 4: Ver passar.**
-- [ ] **Step 5: Commit** `feat(api): PDF e logo pelo link da proposta`
+- [x] **Step 2: Ver falhar** `proposal_link::`. **Step 3: Implementar. Step 4: Ver passar.**
+- [x] **Step 5: Commit** `feat(api): PDF e logo pelo link da proposta`
 
 ### Task 6: O painel na API
 

@@ -13,7 +13,7 @@ use crate::{
         app_pool, unaudited_pool,
     },
     customers::with,
-    tenant_logo::{png, put_logo},
+    tenant_logo::BLUE,
     tenant_profile::blank,
 };
 
@@ -21,12 +21,12 @@ fn of_budget(budget: &Value) -> String {
     format!("/budgets/{}/pdf", id(budget))
 }
 
-fn of_proposal(proposal: &Value) -> String {
+pub fn of_proposal(proposal: &Value) -> String {
     format!("/proposals/{}/pdf", id(proposal))
 }
 
 /// O PDF, com o nome que o arquivo ganha.
-fn file(reply: &Reply) -> (&str, &[u8]) {
+pub fn file(reply: &Reply) -> (&str, &[u8]) {
     assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
     assert_eq!(reply.headers[header::CONTENT_TYPE], "application/pdf");
     assert!(reply.bytes.starts_with(b"%PDF"), "{}", reply.bytes.len());
@@ -34,7 +34,7 @@ fn file(reply: &Reply) -> (&str, &[u8]) {
     (name, &reply.bytes)
 }
 
-fn attachment(name: &str) -> String {
+pub fn attachment(name: &str) -> String {
     format!("attachment; filename=\"{name}\"")
 }
 
@@ -59,9 +59,7 @@ impl Desk {
 #[tokio::test]
 async fn pdf_do_orcamento_e_da_proposta() {
     let desk = Desk::new().await;
-    let logo = put_logo(&desk.app, &desk.tenant, png(60, 30, [0, 0, 255, 255]));
-    let logo = logo.session(&desk.ana.session).await;
-    assert_eq!(logo.status, StatusCode::NO_CONTENT);
+    desk.paint_logo(BLUE).await;
     let budget = desk.offer("Reforma").await;
     let (first, _) = desk.plant(&budget, 1, "rejected").await;
     let (second, _) = desk.plant(&budget, 2, "sent").await;

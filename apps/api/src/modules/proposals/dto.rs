@@ -156,6 +156,8 @@ pub struct PublicProposal {
     pub answer: Option<PublicAnswer>,
     /// Quem abriu é da empresa: a visita não conta, e não dá para responder.
     pub viewing_as_member: bool,
+    /// Se há uma logo para pedir.
+    pub logo: bool,
 }
 
 /// Os textos, com a data já lida.

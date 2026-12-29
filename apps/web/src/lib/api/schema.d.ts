@@ -318,6 +318,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/public/proposals/logo': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** A logo de hoje da empresa, para quem tem o link. */
+		post: operations['read_proposal_logo'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/public/proposals/open': {
 		parameters: {
 			query?: never;
@@ -329,6 +346,23 @@ export interface paths {
 		put?: never;
 		/** Mostra a proposta a quem tem o link. Não conta como visita. */
 		post: operations['open_proposal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/public/proposals/pdf': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** O PDF da proposta para quem tem o link. Não conta como visita nem entra no histórico. */
+		post: operations['download_proposal'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -2007,6 +2041,8 @@ export interface components {
 			answer: components['schemas']['PublicAnswer'] | null;
 			company: string;
 			document: components['schemas']['ProposalDocument'] | null;
+			/** @description Se há uma logo para pedir. */
+			logo: boolean;
 			/**
 			 * Format: int32
 			 * @description Número do orçamento.
@@ -3001,6 +3037,48 @@ export interface operations {
 			};
 		};
 	};
+	read_proposal_logo: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description A logo */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'image/png': components['schemas']['ImageFile'];
+				};
+			};
+			/** @description Link vencido, trocado, cancelado, substituído ou inexistente, ou empresa sem logo: não dá para saber qual (`invalid-link`) */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
 	open_proposal: {
 		parameters: {
 			query?: never;
@@ -3034,6 +3112,57 @@ export interface operations {
 			};
 			/** @description Tentativas demais */
 			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	download_proposal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description O arquivo */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/pdf': components['schemas']['PdfFile'];
+				};
+			};
+			/** @description Link vencido, trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`) */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description PDFs ou tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Outros PDFs estão sendo gerados (`busy`) */
+			503: {
 				headers: {
 					[name: string]: unknown;
 				};

@@ -8,7 +8,7 @@ use crate::{
     budgets::Desk,
     common::{
         TestTenant,
-        app::{Call, TestApp},
+        app::{Call, Reply, TestApp},
         unaudited_pool,
     },
 };
@@ -24,8 +24,8 @@ pub fn png(width: u32, height: u32, color: [u8; 4]) -> Vec<u8> {
     bytes.into_inner()
 }
 
-const BLUE: [u8; 4] = [0, 0, 255, 255];
-const RED: [u8; 4] = [255, 0, 0, 255];
+pub const BLUE: [u8; 4] = [0, 0, 255, 255];
+pub const RED: [u8; 4] = [255, 0, 0, 255];
 
 fn logo(app: &TestApp, tenant: &TestTenant, method: Method) -> Call {
     app.call(method, &format!("/v1/t/{}/logo", tenant.slug), None)
@@ -33,6 +33,15 @@ fn logo(app: &TestApp, tenant: &TestTenant, method: Method) -> Call {
 
 pub fn put_logo(app: &TestApp, tenant: &TestTenant, bytes: Vec<u8>) -> Call {
     logo(app, tenant, Method::PUT).file("image/png", bytes)
+}
+
+/// A cor da logo que veio na resposta.
+pub fn color_of(reply: &Reply) -> [u8; 4] {
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    assert_eq!(reply.headers[header::CONTENT_TYPE], "image/png");
+    assert_eq!(reply.headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+    let image = image::load_from_memory_with_format(&reply.bytes, ImageFormat::Png).unwrap();
+    image.to_rgba8().get_pixel(0, 0).0
 }
 
 impl Desk {
@@ -44,11 +53,20 @@ impl Desk {
             assert_eq!(reply.problem(), (404, "not-found"));
             return None;
         }
-        assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
-        assert_eq!(reply.headers[header::CONTENT_TYPE], "image/png");
-        assert_eq!(reply.headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
-        let image = image::load_from_memory_with_format(&reply.bytes, ImageFormat::Png).unwrap();
-        Some(image.to_rgba8().get_pixel(0, 0).0)
+        Some(color_of(&reply))
+    }
+
+    /// Troca a logo por uma de uma cor só.
+    pub async fn paint_logo(&self, color: [u8; 4]) {
+        let call = put_logo(&self.app, &self.tenant, png(60, 30, color));
+        let reply = call.session(&self.ana.session).await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{:?}", reply.body);
+    }
+
+    pub async fn drop_logo(&self) {
+        let call = logo(&self.app, &self.tenant, Method::DELETE);
+        let reply = call.session(&self.ana.session).await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT);
     }
 
     async fn logo_events(&self) -> Vec<String> {

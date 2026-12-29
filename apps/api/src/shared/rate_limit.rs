@@ -65,6 +65,8 @@ pub static PROPOSAL_ANSWER: Limit = Limit::new("proposal_answer", 10, 15 * MINUT
 pub static TENANT_LOGO: Limit = Limit::new("tenant_logo", 10, HOUR);
 /// PDFs pedidos por alguém da empresa, somando orçamentos e propostas.
 pub static PDF_USER: Limit = Limit::new("pdf_user", 20, MINUTE);
+/// PDFs pedidos por quem tem o link de uma proposta. Só conta depois de o link existir.
+pub static PDF_IP: Limit = Limit::new("pdf_ip", 10, MINUTE);
 pub static USER: Limit = Limit::new("user", 300, MINUTE);
 pub static PUBLIC_IP: Limit = Limit::new("public_ip", 120, MINUTE);
 /// Recusas gravadas na auditoria por pessoa, empresa e permissão. As demais só recebem o 403.

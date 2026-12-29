@@ -1012,6 +1012,58 @@
         "x-access": "public"
       }
     },
+    "/v1/public/proposals/logo": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "A logo de hoje da empresa, para quem tem o link.",
+        "operationId": "read_proposal_logo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "A logo",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageFile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link vencido, trocado, cancelado, substituído ou inexistente, ou empresa sem logo: não dá para saber qual (`invalid-link`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "public"
+      }
+    },
     "/v1/public/proposals/open": {
       "post": {
         "tags": [
@@ -1052,6 +1104,68 @@
           },
           "429": {
             "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "public"
+      }
+    },
+    "/v1/public/proposals/pdf": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "O PDF da proposta para quem tem o link. Não conta como visita nem entra no histórico.",
+        "operationId": "download_proposal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "O arquivo",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfFile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link vencido, trocado, cancelado, substituído ou inexistente: não dá para saber qual (`invalid-link`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PDFs ou tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outros PDFs estão sendo gerados (`busy`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8309,7 +8423,8 @@
           "valid_until",
           "document",
           "answer",
-          "viewing_as_member"
+          "viewing_as_member",
+          "logo"
         ],
         "properties": {
           "answer": {
@@ -8334,6 +8449,10 @@
                 "type": "null"
               }
             ]
+          },
+          "logo": {
+            "type": "boolean",
+            "description": "Se há uma logo para pedir."
           },
           "number": {
             "type": "integer",

@@ -1,14 +1,21 @@
 //! A proposta como o cliente a vê: sem conta, só com o link.
-use api::shared::token::Token;
-use axum::http::{Method, StatusCode};
+use std::time::Duration;
+
+use api::shared::{pdf::PdfQueue, token::Token};
+use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};
 
 use crate::{
     budgets::{Desk, content, hold, id},
-    common::app::Call,
+    common::{
+        app::{Call, TestApp},
+        app_pool,
+    },
     customers::{CPF, with},
+    pdf::{attachment, file, of_proposal},
     proposal_changes::link_of,
     proposals::{STATES, texts},
+    tenant_logo::{BLUE, RED, color_of},
 };
 
 const PATH: &str = "/v1/public/proposals";
@@ -24,6 +31,14 @@ fn open(desk: &Desk, token: &Token) -> Call {
 
 fn viewed(desk: &Desk, token: &Token) -> Call {
     on(desk, "viewed", json!({ "token": token.expose() }))
+}
+
+fn pdf(desk: &Desk, token: &Token) -> Call {
+    on(desk, "pdf", json!({ "token": token.expose() }))
+}
+
+fn logo(desk: &Desk, token: &Token) -> Call {
+    on(desk, "logo", json!({ "token": token.expose() }))
 }
 
 fn signed(token: &Token, decision: &str, name: &str, note: Option<&str>) -> Value {
@@ -51,7 +66,7 @@ async fn cliente_abre_a_proposta() {
     let expected = json!({
         "state": "sent", "company": "Empresa de teste", "number": 1,
         "valid_until": sent["valid_until"], "document": sent["document"], "answer": null,
-        "viewing_as_member": false,
+        "viewing_as_member": false, "logo": false,
     });
     let reply = open(&desk, &token).await;
     assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
@@ -64,6 +79,7 @@ async fn cliente_abre_a_proposta() {
 #[tokio::test]
 async fn todo_link_que_nao_vale_responde_igual() {
     let desk = Desk::new().await;
+    desk.paint_logo(BLUE).await;
     let budget = desk.offer("Trocado").await;
     let (replaced, old) = desk.sent(&budget).await;
     desk.on(&replaced, "link", None).await;
@@ -85,7 +101,7 @@ async fn todo_link_que_nao_vale_responde_igual() {
     dead.push(String::new());
     dead.push(valid.expose()[..63].to_owned());
     dead.push(valid.expose().to_uppercase());
-    for action in ["open", "viewed", "answer"] {
+    for action in ["open", "viewed", "answer", "pdf", "logo"] {
         let mut seen = None;
         for token in &dead {
             let mut body = json!({ "token": token });
@@ -106,6 +122,8 @@ async fn todo_link_que_nao_vale_responde_igual() {
 #[tokio::test]
 async fn vencida_nao_entrega_nada() {
     let desk = Desk::new().await;
+    desk.paint_logo(BLUE).await;
+    let invented = Token::generate().unwrap();
     for state in ["late", "expired"] {
         let budget = desk.offer("Título secreto").await;
         let (planted, token) = desk.plant(&budget, 1, state).await;
@@ -113,9 +131,15 @@ async fn vencida_nao_entrega_nada() {
         let expected = json!({
             "state": "expired", "company": "Empresa de teste", "number": budget["number"],
             "valid_until": desk.proposal(&planted).await["valid_until"], "document": null,
-            "answer": null, "viewing_as_member": false,
+            "answer": null, "viewing_as_member": false, "logo": false,
         });
         assert_eq!(reply.body, expected, "{state}");
+        for ask in [pdf, logo] {
+            let reply = ask(&desk, &token).await;
+            assert_eq!(reply.problem(), GONE, "{state}");
+            let unknown = ask(&desk, &invented).await;
+            assert_eq!(reply.fingerprint(), unknown.fingerprint());
+        }
         for hidden in [
             "45.00",
             "Versão",
@@ -662,4 +686,144 @@ async fn toda_situacao_tem_resposta() {
             None => assert_eq!(reply.problem(), GONE, "{state}"),
         }
     }
+}
+
+/// O mesmo arquivo que a empresa baixa, sem contar como visita nem ficar no histórico.
+#[tokio::test]
+async fn cliente_baixa_o_pdf() {
+    let desk = Desk::new().await;
+    desk.paint_logo(BLUE).await;
+    let budget = desk.offer("Aberta").await;
+    let (sent, waiting) = desk.sent(&budget).await;
+    let budget = desk.offer("Do cliente").await;
+    let (approved, yes) = desk.sent(&budget).await;
+    assert_eq!(approve(&desk, &yes).await.status, StatusCode::OK);
+    let budget = desk.offer("Da empresa").await;
+    let (rejected, no) = desk.sent(&budget).await;
+    desk.answers(&rejected, "rejected", None).await;
+
+    for (number, proposal, token) in [
+        (1, &sent, &waiting),
+        (2, &approved, &yes),
+        (3, &rejected, &no),
+    ] {
+        let before = desk.stored().await;
+        let audited = desk.app.db.events(desk.tenant.id).await.len();
+        let reply = pdf(&desk, token).await;
+        let (name, bytes) = file(&reply);
+        assert_eq!(name, attachment(&format!("proposta-{number}.pdf")));
+        assert_eq!(desk.stored().await, before);
+        assert_eq!(desk.app.db.events(desk.tenant.id).await.len(), audited);
+        let same = desk.get(&of_proposal(proposal)).await;
+        assert!(file(&same).1 == bytes, "{number}: a empresa baixa outro");
+    }
+}
+
+#[tokio::test]
+async fn membro_tambem_baixa_pelo_link() {
+    let desk = Desk::new().await;
+    desk.paint_logo(BLUE).await;
+    let budget = desk.offer("Reforma").await;
+    let (_, token) = desk.sent(&budget).await;
+    let viewer = desk.app.joins(&desk.tenant, "viewer").await;
+    for session in [&desk.ana.session, &viewer.session] {
+        file(&pdf(&desk, &token).session(session).await);
+        assert_eq!(color_of(&logo(&desk, &token).session(session).await), BLUE);
+    }
+}
+
+#[tokio::test]
+async fn limite_por_endereco() {
+    let desk = Desk::new().await;
+    let budget = desk.offer("Reforma").await;
+    let (_, token) = desk.sent(&budget).await;
+    for _ in 0..15 {
+        let invented = Token::generate().unwrap();
+        assert_eq!(pdf(&desk, &invented).await.problem(), GONE);
+    }
+    for _ in 0..10 {
+        file(&pdf(&desk, &token).await);
+    }
+    let reply = pdf(&desk, &token).await;
+    assert_eq!(reply.problem(), (429, "rate-limited"));
+    assert!(reply.headers.contains_key(header::RETRY_AFTER));
+    file(&pdf(&desk, &token).with_ip("198.51.100.9").await);
+}
+
+/// Quem inventa links não entra na fila, e quem espera nela não prende a conexão.
+#[tokio::test]
+async fn fila_do_pdf_pelo_link() {
+    let desk = Desk::new().await;
+    let budget = desk.offer("Reforma").await;
+    let (_, token) = desk.sent(&budget).await;
+    let ask = |app: &TestApp, action: &str, token: &Token| {
+        app.post(
+            &format!("{PATH}/{action}"),
+            json!({ "token": token.expose() }),
+        )
+    };
+    let full = TestApp::with(|state| state.pdf = PdfQueue::new(0, Duration::from_millis(10))).await;
+    let invented = Token::generate().unwrap();
+    assert_eq!(ask(&full, "pdf", &invented).await.problem(), GONE);
+    assert_eq!(ask(&full, "pdf", &token).await.problem(), (503, "busy"));
+
+    let app = TestApp::with(|state| {
+        state.db = app_pool(1);
+        state.pdf = PdfQueue::new(0, Duration::from_secs(120));
+    })
+    .await;
+    let others = async {
+        for _ in 0..10 {
+            let open = tokio::time::timeout(Duration::from_secs(30), ask(&app, "open", &token));
+            let reply = open.await.expect("sem conexão livre");
+            assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    };
+    tokio::select! {
+        reply = async { ask(&app, "pdf", &token).await } => panic!("o PDF não esperou: {}", reply.status),
+        () = others => {}
+    }
+}
+
+#[tokio::test]
+async fn logo_nova_vale_para_proposta_antiga() {
+    let desk = Desk::new().await;
+    let budget = desk.offer("Reforma").await;
+    let (_, token) = desk.sent(&budget).await;
+    // Sem logo, a resposta é a de um link que não vale: a página nem pede a imagem.
+    let without = open(&desk, &token).await;
+    assert_eq!(without.body["logo"], false);
+    assert_eq!(logo(&desk, &token).await.problem(), GONE);
+    let stored = desk.stored().await;
+
+    let mut files = vec![pdf(&desk, &token).await.bytes];
+    for color in [RED, BLUE] {
+        desk.paint_logo(color).await;
+        let opened = open(&desk, &token).await;
+        assert_eq!(
+            opened.body,
+            with(without.body.clone(), "logo", json!(true)),
+            "o documento não muda"
+        );
+        assert_eq!(color_of(&logo(&desk, &token).await), color);
+        let reply = pdf(&desk, &token).await;
+        file(&reply);
+        assert!(files.iter().all(|before| *before != reply.bytes));
+        files.push(reply.bytes);
+    }
+    let answered = approve(&desk, &token).await;
+    assert_eq!(answered.body["logo"], true, "{:?}", answered.body);
+    assert_eq!(color_of(&logo(&desk, &token).await), BLUE);
+    desk.drop_logo().await;
+    assert_eq!(open(&desk, &token).await.body["logo"], false);
+    assert_eq!(logo(&desk, &token).await.problem(), GONE);
+    let documents = |rows: &[String]| -> Vec<Value> {
+        let rows = rows
+            .iter()
+            .map(|row| serde_json::from_str::<Value>(row).unwrap());
+        rows.filter_map(|row| row.get("document").cloned())
+            .collect()
+    };
+    assert_eq!(documents(&desk.stored().await), documents(&stored));
 }

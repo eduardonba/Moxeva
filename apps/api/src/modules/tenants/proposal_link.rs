@@ -11,7 +11,7 @@ use super::context::{Scope, switch};
 use crate::{
     app::Settings,
     modules::proposals::{Decision, ProposalState},
-    shared::{audit, error::AppError, request::RequestContext, token::Token},
+    shared::{audit, date, error::AppError, request::RequestContext, token::Token},
 };
 
 /// O que a API lê com o link.
@@ -30,6 +30,8 @@ pub struct LinkedProposal {
     pub closed_at: Option<OffsetDateTime>,
     /// Só se foi o cliente quem respondeu.
     pub decision_name: Option<String>,
+    /// Se a empresa tem logo. Falso se a proposta venceu.
+    pub has_logo: bool,
 }
 
 /// De onde veio um pedido, para o registro da proposta.
@@ -68,7 +70,9 @@ impl ProposalLinkTx {
                       (p.document->>'number')::integer AS "number!",
                       p.valid_until AS "valid_until!",
                       CASE WHEN s.state <> 'expired' THEN p.document::text END AS document,
-                      p.closed_at, p.decision_name
+                      p.closed_at, p.decision_name,
+                      EXISTS (SELECT 1 FROM tenant_logos l
+                              WHERE l.tenant_id = p.tenant_id) AS "has_logo!"
                FROM proposals p,
                     LATERAL (SELECT proposal_state(p.status, p.valid_until, p.first_viewed_at)
                              AS state) s
@@ -94,12 +98,32 @@ impl ProposalLinkTx {
                 document: row.document,
                 closed_at: row.closed_at,
                 decision_name: row.decision_name,
+                has_logo: row.has_logo,
             },
         }))
     }
 
     pub fn proposal(&self) -> &LinkedProposal {
         &self.proposal
+    }
+
+    /// A logo de hoje. Vazio também se a proposta venceu: quem barra é o banco.
+    pub async fn logo(&mut self) -> Result<Option<Vec<u8>>, AppError> {
+        let image = sqlx::query_scalar!(
+            "SELECT image FROM tenant_logos WHERE tenant_id = $1",
+            self.proposal.tenant_id,
+        )
+        .fetch_optional(&mut *self.tx)
+        .await?;
+        Ok(image)
+    }
+
+    /// O dia em que a proposta foi respondida.
+    pub async fn closed_on(&mut self) -> Result<Option<Date>, AppError> {
+        match self.proposal.closed_at {
+            Some(at) => date::local_day(&mut self.tx, at).await.map(Some),
+            None => Ok(None),
+        }
     }
 
     /// Só a primeira visita vira evento. Fora do prazo ou já respondida, nada muda.

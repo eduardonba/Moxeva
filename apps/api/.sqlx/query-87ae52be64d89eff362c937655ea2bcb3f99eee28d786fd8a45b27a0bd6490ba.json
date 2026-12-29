@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id, p.tenant_id, p.sent_by, s.state AS \"state!\",\n                      p.document->'company'->>'name' AS \"company!\",\n                      (p.document->>'number')::integer AS \"number!\",\n                      p.valid_until AS \"valid_until!\",\n                      CASE WHEN s.state <> 'expired' THEN p.document::text END AS document,\n                      p.closed_at, p.decision_name\n               FROM proposals p,\n                    LATERAL (SELECT proposal_state(p.status, p.valid_until, p.first_viewed_at)\n                             AS state) s\n               WHERE p.link_hash = $1",
+  "query": "SELECT p.id, p.tenant_id, p.sent_by, s.state AS \"state!\",\n                      p.document->'company'->>'name' AS \"company!\",\n                      (p.document->>'number')::integer AS \"number!\",\n                      p.valid_until AS \"valid_until!\",\n                      CASE WHEN s.state <> 'expired' THEN p.document::text END AS document,\n                      p.closed_at, p.decision_name,\n                      EXISTS (SELECT 1 FROM tenant_logos l\n                              WHERE l.tenant_id = p.tenant_id) AS \"has_logo!\"\n               FROM proposals p,\n                    LATERAL (SELECT proposal_state(p.status, p.valid_until, p.first_viewed_at)\n                             AS state) s\n               WHERE p.link_hash = $1",
   "describe": {
     "columns": [
       {
@@ -92,6 +92,12 @@
             "name": "decision_name"
           }
         }
+      },
+      {
+        "ordinal": 10,
+        "name": "has_logo!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -109,8 +115,9 @@
       true,
       null,
       true,
-      true
+      true,
+      null
     ]
   },
-  "hash": "1ecb597ecf3a500822a4ad199ad3ec35d7ed62ba4c8fbac2932e77e221bbb148"
+  "hash": "87ae52be64d89eff362c937655ea2bcb3f99eee28d786fd8a45b27a0bd6490ba"
 }

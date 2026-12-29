@@ -4,8 +4,9 @@
 use uuid::Uuid;
 
 use super::{
-    document::StoredDocument,
+    document::{ProposalDocument, StoredDocument},
     dto::{AnswerRequest, PublicAnswer, PublicProposal, PublicState},
+    sheet::{self, Signer},
     state::{Decision, ProposalState},
 };
 use crate::{
@@ -15,8 +16,13 @@ use crate::{
         tenants::{LinkedProposal, ProposalLinkTx, Trace, UserTx},
     },
     shared::{
-        background::deliver, error::AppError, mail::templates, rate_limit::PROPOSAL_ANSWER,
-        secret::Secret, token::Token,
+        background::deliver,
+        error::AppError,
+        mail::templates,
+        rate_limit::{PDF_IP, PROPOSAL_ANSWER},
+        request::RequestContext,
+        secret::Secret,
+        token::Token,
     },
 };
 
@@ -64,6 +70,37 @@ pub async fn answer(
     shown(&proposal, false)
 }
 
+/// O nome do arquivo e o PDF. Vencida, a proposta não tem documento, e o link não vale para isto.
+pub async fn pdf(
+    state: &AppState,
+    request: &RequestContext,
+    token: &Secret,
+) -> Result<(String, Vec<u8>), AppError> {
+    let mut tx = begin(state, &parse(token)?).await?;
+    let document = document(tx.proposal())?.ok_or(AppError::InvalidLink)?;
+    state.limiter.hit(&PDF_IP, &request.rate_key(), "")?;
+    let (closed_on, logo) = (tx.closed_on().await?, tx.logo().await?);
+    let proposal = tx.proposal();
+    let by = match &proposal.decision_name {
+        Some(name) => Signer::Client(name),
+        None => Signer::Company(&proposal.company),
+    };
+    let notice = sheet::notice(proposal.state, closed_on, Some(by));
+    // Devolve a conexão antes de gerar.
+    drop(tx);
+    let bytes = state
+        .pdf
+        .render(sheet::proposal(&document, notice, logo))
+        .await?;
+    Ok((sheet::proposal_file(&document), bytes))
+}
+
+/// Sem logo, a resposta é a mesma de um link que não vale.
+pub async fn logo(state: &AppState, token: &Secret) -> Result<Vec<u8>, AppError> {
+    let mut tx = begin(state, &parse(token)?).await?;
+    tx.logo().await?.ok_or(AppError::InvalidLink)
+}
+
 /// Um token malformado é como um que não existe.
 fn parse(token: &Secret) -> Result<Token, AppError> {
     Token::parse(token.expose()).ok_or(AppError::InvalidLink)
@@ -104,6 +141,15 @@ async fn why_closed(state: &AppState, token: &Token) -> Result<AppError, AppErro
     })
 }
 
+/// O que foi enviado, se ainda pode ser visto.
+fn document(proposal: &LinkedProposal) -> Result<Option<ProposalDocument>, AppError> {
+    let stored = proposal.document.as_deref();
+    Ok(stored
+        .map(StoredDocument::parse)
+        .transpose()?
+        .map(|document| document.shown))
+}
+
 fn shown(proposal: &LinkedProposal, viewing_as_member: bool) -> Result<PublicProposal, AppError> {
     let (state, decision) = match proposal.state {
         ProposalState::Sent | ProposalState::Viewed => (PublicState::Sent, None),
@@ -114,11 +160,6 @@ fn shown(proposal: &LinkedProposal, viewing_as_member: bool) -> Result<PublicPro
             return Err(AppError::Internal("proposta sem link foi aberta"));
         }
     };
-    let document = proposal
-        .document
-        .as_deref()
-        .map(StoredDocument::parse)
-        .transpose()?;
     let answer = decision
         .zip(proposal.closed_at)
         .map(|(decision, at)| PublicAnswer {
@@ -136,9 +177,10 @@ fn shown(proposal: &LinkedProposal, viewing_as_member: bool) -> Result<PublicPro
         company: proposal.company.clone(),
         number: proposal.number,
         valid_until: proposal.valid_until,
-        document: document.map(|document| document.shown),
+        document: document(proposal)?,
         answer,
         viewing_as_member,
+        logo: proposal.has_logo,
     })
 }
 
