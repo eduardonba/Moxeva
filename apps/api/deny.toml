@@ -29,6 +29,8 @@ ignore = true
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# O crate documents é local e sem versão. Só vale para crates com publish = false.
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

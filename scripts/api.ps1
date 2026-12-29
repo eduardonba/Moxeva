@@ -16,8 +16,8 @@ switch ($Command) {
     'seed-demo' { cargo run --manifest-path $manifest -- seed-demo }
     'openapi' { cargo run --quiet --manifest-path $manifest -- openapi }
     'check'   {
-        cargo fmt --manifest-path $manifest --check
-        if ($?) { cargo clippy --manifest-path $manifest --all-targets -- -D warnings }
+        cargo fmt --all --manifest-path $manifest --check
+        if ($?) { cargo clippy --manifest-path $manifest --workspace --all-targets -- -D warnings }
     }
     'prepare' {
         # Atualiza apps/api/.sqlx, os metadados que as macros do SQLx usam para compilar sem banco.
@@ -37,7 +37,7 @@ switch ($Command) {
     'test'    {
         # Os testes de integracao usam a role dona das tabelas (precisa de CREATEDB).
         $env:DATABASE_URL = $env:MIGRATION_DATABASE_URL
-        cargo test --manifest-path $manifest @Rest
+        cargo test --manifest-path $manifest --workspace @Rest
     }
 }
 # Sem isto o script terminaria com sucesso mesmo quando o cargo falha.

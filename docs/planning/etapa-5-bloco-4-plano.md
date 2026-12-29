@@ -185,13 +185,13 @@ Códigos do campo `logo`: `required`; `unsupported` "Use uma imagem PNG ou JPEG.
 **Interfaces:**
 - Produces: `documents::render(sheet: &Sheet) -> Result<Vec<u8>, RenderError>`, ainda com uma folha simples: título, tabela de itens e total.
 
-- [ ] **Step 1: Anotar o tempo de hoje.** No computador de desenvolvimento, com tudo já compilado, mudar uma linha de `apps/api/src/modules/budgets/service.rs` e rodar `cargo build` três vezes. Anotar a mediana e o tamanho do executável final.
-- [ ] **Step 2: Criar o crate** com as bibliotecas da tabela e o modelo mínimo. `[workspace] members = ["crates/documents"]` fica em `apps/api/Cargo.toml`, porque os `[profile]` só valem na raiz.
-- [ ] **Step 3: Medir de novo**, do mesmo jeito, e mais: primeira compilação inteira; PDF de 200 itens em desenvolvimento e na versão final (mediana de 20); memória da API antes e depois de 100 PDFs; tamanho do executável.
-- [ ] **Step 4: Decidir.** Recompilar até 30 s mais lento **e** PDF final em até 3 s: seguir. Senão, **parar** e comparar as medidas e a alternativa, `forme-pdf`. Se só o PDF em desenvolvimento for lento, usar `opt-level = 2` nos pacotes do Typst em `[profile.dev.package]` e medir a compilação outra vez.
-- [ ] **Step 5: `cargo deny check`.** A especificação espera avisos de duas bibliotecas de fontes sem manutenção. A política recusa dependências sem versão, e um crate local conta como uma: ligar `allow-wildcard-paths`, que só vale para crates não publicados. Conferir também as licenças do que vem com o Typst; uma licença nova na lista precisa ser permissiva. Cada exceção vai com o identificador, o motivo e a data de revisão em `deny.toml` e em `docs/security/vulnerability-management.md`, seção 4.
-- [ ] **Step 6: Registrar as medidas** em `security-test-results.md`, na seção "Etapa 5, bloco 4".
-- [ ] **Step 7: Commit** `feat(api): gerador de PDF medido`
+- [x] **Step 1: Anotar o tempo de hoje.** No computador de desenvolvimento, com tudo já compilado, mudar uma linha de `apps/api/src/modules/budgets/service.rs` e rodar `cargo build` três vezes. Anotar a mediana e o tamanho do executável final.
+- [x] **Step 2: Criar o crate** com as bibliotecas da tabela e o modelo mínimo. `[workspace] members = ["crates/documents"]` fica em `apps/api/Cargo.toml`, porque os `[profile]` só valem na raiz.
+- [x] **Step 3: Medir de novo**, do mesmo jeito, e mais: primeira compilação inteira; PDF de 200 itens em desenvolvimento e na versão final (mediana de 20); memória da API antes e depois de 100 PDFs; tamanho do executável.
+- [x] **Step 4: Decidir.** Recompilar até 30 s mais lento **e** PDF final em até 3 s: seguir. Senão, **parar** e comparar as medidas e a alternativa, `forme-pdf`. Se só o PDF em desenvolvimento for lento, usar `opt-level = 2` nos pacotes do Typst em `[profile.dev.package]` e medir a compilação outra vez.
+- [ ] **Step 5: `cargo deny check`.** (Licenças conferidas à mão em 2026-12-29; a ferramenta roda no GitHub depois do push.) A especificação espera avisos de duas bibliotecas de fontes sem manutenção. A política recusa dependências sem versão, e um crate local conta como uma: ligar `allow-wildcard-paths`, que só vale para crates não publicados. Conferir também as licenças do que vem com o Typst; uma licença nova na lista precisa ser permissiva. Cada exceção vai com o identificador, o motivo e a data de revisão em `deny.toml` e em `docs/security/vulnerability-management.md`, seção 4.
+- [x] **Step 6: Registrar as medidas** em `security-test-results.md`, na seção "Etapa 5, bloco 4".
+- [x] **Step 7: Commit** `feat(api): gerador de PDF medido`
 
 ### Task 2: O documento em PDF
 

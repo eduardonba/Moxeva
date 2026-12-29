@@ -2,6 +2,43 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-29 — Etapa 5, bloco 4 (PDF, logo e painel), ambiente local Windows
+
+**Em andamento.** Por enquanto, só a medição do Typst (Tarefa 1), feita no computador de desenvolvimento, que tem disco mecânico e 12 GB de memória.
+
+**Decisão: o Typst fica.** Os dois limites da especificação foram respeitados:
+
+| Medida | Limite | Resultado |
+|---|---:|---:|
+| Recompilar a API depois de uma mudança comum | até 30 s a mais | **13,7 s a mais** (de 20,9 para 34,6 s) |
+| PDF de 200 itens na versão final | até 3 s | **0,61 s** |
+
+**Recompilar**, em 7 rodadas de cada, sem contar a primeira:
+
+| Situação | Mediana | Menor e maior |
+|---|---:|---:|
+| Sem o Typst | 20,9 s | 20,2 a 23,9 s |
+| Com o Typst | 27,3 s | 25,8 a 28,4 s |
+| Com o Typst otimizado em desenvolvimento (**como ficou**) | 34,6 s | 30,4 a 46,3 s |
+
+Uma medição anterior, de 3 rodadas, foi descartada: com o Typst, deu 656, 60 e 28 s, números espalhados demais para decidir. A mediana dela, 60 s, passaria do limite. As 7 rodadas de cada situação foram feitas para tirar a dúvida.
+
+**Gerar o PDF**, com descrições de cerca de 500 letras:
+
+| Itens | Versão final (20 rodadas) | Desenvolvimento | Desenvolvimento, Typst otimizado |
+|---|---:|---:|---:|
+| 1 | 12 ms | — | — |
+| 20 | 73 ms | — | 181 ms |
+| 200 | 608 ms (pior: 776 ms) | 15,5 s | 1,3 s |
+
+**O que mais mudou:**
+
+- **Memória:** em 100 PDFs seguidos de 200 itens, o programa de medição não passou de 51 MB, sem crescer. Na API, a medida fica para a Tarefa 9.
+- **Executável da API:** de 13,7 para 49,9 MB na versão final, e de 20,8 para 82,2 MB em desenvolvimento.
+- **Primeira compilação:** a API sem o Typst leva 5 min 34 s em desenvolvimento. As bibliotecas novas somaram 44 min, com o resto já compilado. A versão final inteira levou 37 min. Só se repete quando a pasta de compilação é apagada ou uma versão muda.
+
+**Bibliotecas:** entraram 202, e nenhuma versão que já existia mudou. As licenças declaradas de 200 estão na lista de `deny.toml`; as outras duas (`crunchy` e `fontconfig-parser`) não são usadas no Windows e não foram baixadas. **Pendente:** o `cargo deny`, que não está instalado aqui e roda no GitHub depois do push. A especificação espera avisos de duas bibliotecas de fontes sem manutenção.
+
 ## 2026-12-26 — Etapa 5, bloco 3 (propostas por link), ambiente Linux na nuvem
 
 Rodado na mesma máquina temporária do bloco 2: 4 processadores, PostgreSQL 18.7 em contêiner e Chromium. Os tempos abaixo são dela, e não do computador de desenvolvimento.

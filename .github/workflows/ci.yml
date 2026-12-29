@@ -59,10 +59,10 @@ jobs:
           workspaces: apps/api
 
       - name: Formatação
-        run: cargo fmt --check
+        run: cargo fmt --all --check
 
       - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Criar roles e banco
         working-directory: .
@@ -86,7 +86,7 @@ jobs:
             || { echo "::error::apps/api/.sqlx desatualizado: rode 'scripts/api.ps1 prepare'."; exit 1; }
 
       - name: Testes
-        run: cargo test --locked
+        run: cargo test --locked --workspace
 
       - name: OpenAPI versionado está atualizado
         run: |

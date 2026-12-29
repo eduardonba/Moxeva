@@ -1,3 +1,7 @@
+# Os [profile] só valem aqui, na raiz.
+[workspace]
+members = ["crates/documents"]
+
 [package]
 name = "api"
 version = "0.1.0"
@@ -17,6 +21,7 @@ path = "src/main.rs"
 test = false
 
 [dependencies]
+documents = { path = "crates/documents" }
 axum = "0.8.9"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "signal", "net", "io-util", "time"] }
 tower = { version = "0.5.3", features = ["limit", "util"] }
@@ -87,6 +92,34 @@ debug = false
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+
+# Sem otimização, um PDF de 200 itens leva 15 s em desenvolvimento.
+[profile.dev.package.comemo]
+opt-level = 2
+[profile.dev.package.krilla]
+opt-level = 2
+[profile.dev.package.rustybuzz]
+opt-level = 2
+[profile.dev.package.subsetter]
+opt-level = 2
+[profile.dev.package.ttf-parser]
+opt-level = 2
+[profile.dev.package.typst]
+opt-level = 2
+[profile.dev.package.typst-eval]
+opt-level = 2
+[profile.dev.package.typst-layout]
+opt-level = 2
+[profile.dev.package.typst-library]
+opt-level = 2
+[profile.dev.package.typst-pdf]
+opt-level = 2
+[profile.dev.package.typst-realize]
+opt-level = 2
+[profile.dev.package.typst-syntax]
+opt-level = 2
+[profile.dev.package.typst-utils]
+opt-level = 2
 
 [lints.rust]
 unsafe_code = "forbid"
