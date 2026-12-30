@@ -1,8 +1,8 @@
 # Etapa 6, bloco 2 — Planos, assinatura simulada e limites: plano de implementação
 
-> **Situação:** **proposto em 2026-12-30, aguarda aprovação.** Nada daqui foi programado, e nenhum código começa antes da aprovação. A migration, as disputas pela última vaga e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
+> **Situação:** **aprovado em 2026-12-30**, com as [quatro recomendações do fim](#escolhas). A programação começou no mesmo dia, a partir de `6ba65fa`. A migration, as disputas pela última vaga e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
-**Só quer ver o que falta escolher?** Vá direto às [escolhas](#escolhas) e ao [que acontece com quem já usa](#o-que-acontece-com-quem-já-usa).
+**Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas) e ao [que acontece com quem já usa](#o-que-acontece-com-quem-já-usa).
 
 **Objetivo:** cada empresa tem um plano, com limites de pessoas, clientes e propostas por mês que a API faz valer, e o Dono troca de plano sozinho, sem cobrança.
 
@@ -597,24 +597,24 @@ Cobrança, cartão, nota, período de teste e cupom. O administrador do Moxeva t
 
 ## Escolhas
 
-Os planos, os limites, os preços e o que acontece ao passar do limite já foram aprovados em 2026-12-29. Faltam estas quatro, da mais cara para a mais barata de mudar depois. **Aprovar o plano aprova as recomendações.**
+Os planos, os limites, os preços e o que acontece ao passar do limite já foram aprovados em 2026-12-29. As recomendações destas quatro foram **aprovadas em 2026-12-30**. Da mais cara para a mais barata de mudar depois.
 
 **1. Os 10.000 clientes do plano Equipe.** Hoje o Moxeva guarda no máximo 10.000 clientes por empresa, **contando os arquivados**. O plano promete 10.000 **ativos**. Mudar a promessa ou o máximo?
 - *Para quem usa:* só importa a uma empresa enorme. Com 9.000 ativos e 1.000 arquivados, ela não cadastra mais nenhum, mesmo no plano maior.
-- *Recomendação:* deixar o máximo como está e dizer isso na página do plano: "Cada empresa guarda até 10.000 clientes, contando os arquivados." As telas foram medidas com esse tamanho.
+- *Aprovado em 2026-12-30:* deixar o máximo como está e dizer isso na página do plano: "Cada empresa guarda até 10.000 clientes, contando os arquivados." As telas foram medidas com esse tamanho.
 - *Mudar depois:* aumentar é médio, porque pede medir as telas de novo. O texto é barato.
 
 **2. Onde fica a página do plano.** Vendas e Leitura não abrem Configurações, e todos precisam poder ver o limite em que esbarram.
 - *Para quem usa:* um item "Plano" no menu aparece para todo mundo. Dentro de Configurações, só Dono e Administrador o achariam.
-- *Recomendação:* um item "Plano" no menu, para todos. Só o Dono vê os botões de troca.
+- *Aprovado em 2026-12-30:* um item "Plano" no menu, para todos. Só o Dono vê os botões de troca.
 - *Mudar depois:* barato. É um link.
 
 **3. As propostas já enviadas no mês em que isto começar.** Contam para o limite, ou a contagem começa do zero?
 - *Para quem usa:* contando, uma empresa que já enviou 10 neste mês só envia para um orçamento novo no dia 1º, ou subindo de plano, de graça.
-- *Recomendação:* contar. O número da tela é sempre "orçamentos enviados neste mês", sem uma exceção para explicar, e no dia 1º a diferença some sozinha.
+- *Aprovado em 2026-12-30:* contar. O número da tela é sempre "orçamentos enviados neste mês", sem uma exceção para explicar, e no dia 1º a diferença some sozinha.
 - *Mudar depois:* não faz sentido mudar: só vale no primeiro mês.
 
 **4. O plano da conta de demonstração.** Grátis, como as outras, ou Equipe, para nunca esbarrar em limite?
 - *Para quem usa:* no Grátis, ela mostra os limites funcionando. Para convidar mais de uma pessoa, é preciso subir de plano, com um clique.
-- *Recomendação:* Grátis. É o que um cliente novo vai ver.
+- *Aprovado em 2026-12-30:* Grátis. É o que um cliente novo vai ver.
 - *Mudar depois:* barato. É um clique na própria conta.
