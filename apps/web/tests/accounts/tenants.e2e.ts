@@ -1,9 +1,17 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+	addBudget,
+	addCustomer,
 	clientIp,
 	createTenant,
+	downloadPdf,
 	expect,
+	fillBudget,
+	looseItem,
+	newPerson,
 	PASSWORD,
+	png,
+	sendProposal,
 	signIn,
 	signOut,
 	signUp,
@@ -144,6 +152,80 @@ test('trocar de empresa só com o teclado', async ({ page }) => {
 	await expect(page.getByText('Empresa A · Dono')).toBeVisible();
 });
 
+const RED = png(300, 100, [200, 30, 30]);
+const BLUE = png(100, 100, [30, 30, 200]);
+const upload = (buffer: Buffer, name = 'logo.png', mimeType = 'image/png') => ({
+	name,
+	mimeType,
+	buffer
+});
+const picker = (page: Page) => page.getByLabel('Escolher imagem');
+const sendLogo = (page: Page) => page.getByRole('button', { name: 'Enviar imagem' }).click();
+/** Largura e altura da imagem que apareceu de verdade na tela. */
+const sizeOf = (image: Locator) =>
+	image.evaluate(async (element: HTMLImageElement) => {
+		await element.decode();
+		return [element.naturalWidth, element.naturalHeight];
+	});
+
+test('logo: enviar, ver na proposta e com o cliente, trocar e remover', async ({
+	page,
+	browser
+}) => {
+	test.slow(); // É o caminho inteiro, dos dois lados.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const customer = await addCustomer(page, address, { Nome: 'Ótica Central' });
+	const budget = await addBudget(page, customer, 'Reforma da loja');
+	await fillBudget(page, budget, [looseItem('Lente')]);
+	const sent = await sendProposal(page, budget);
+	const client = await newPerson(browser);
+	await client.goto(sent.link);
+	await expect(client.getByRole('article').getByRole('img')).toHaveCount(0);
+
+	await page.goto(`${address}/configuracoes`);
+	const current = page.getByRole('img', { name: 'Logo de Ateliê Lume' });
+	await expect(page.getByText('Nenhuma logo ainda.')).toBeVisible();
+	// O tipo e o nome são de imagem, e o conteúdo não é.
+	await picker(page).setInputFiles(upload(Buffer.from('<svg onload="alert(1)"/>')));
+	await sendLogo(page);
+	await expect(picker(page)).toHaveAttribute('aria-invalid', 'true');
+	await expect(current).toHaveCount(0);
+	await picker(page).setInputFiles(upload(png(10, 10, [0, 0, 0], 1_100_000)));
+	await expect(page.getByText('A imagem passa de 1 MB. Use uma menor.')).toBeVisible();
+
+	await picker(page).setInputFiles(upload(RED));
+	await sendLogo(page);
+	await expect(page.getByText('Logo atualizada')).toBeVisible();
+	expect(await sizeOf(current)).toEqual([300, 100]);
+	// Uma proposta já enviada também a mostra.
+	await page.goto(sent.address);
+	const onSheet = (person: Page) =>
+		person.getByRole('article').getByRole('img', { name: 'Ateliê Lume' });
+	expect(await sizeOf(onSheet(page))).toEqual([300, 100]);
+	expect((await downloadPdf(page)).start).toBe('%PDF');
+	await client.reload();
+	expect(await sizeOf(onSheet(client))).toEqual([300, 100]);
+	expect((await downloadPdf(client)).start).toBe('%PDF');
+
+	await page.goto(`${address}/configuracoes`);
+	await picker(page).setInputFiles(upload(BLUE));
+	await sendLogo(page);
+	await expect.poll(() => sizeOf(current)).toEqual([100, 100]);
+	await client.reload();
+	expect(await sizeOf(onSheet(client))).toEqual([100, 100]);
+
+	await page.getByRole('button', { name: 'Remover', exact: true }).click();
+	await expect(page.getByRole('dialog')).toContainText('inclusive das já enviadas');
+	await page.getByRole('button', { name: 'Remover logo' }).click();
+	await expect(page.getByText('Logo removida')).toBeVisible();
+	await expect(current).toHaveCount(0);
+	await client.reload();
+	await expect(client.getByRole('article')).toContainText('Ateliê Lume');
+	await expect(client.getByRole('article').getByRole('img')).toHaveCount(0);
+	expect((await client.goto(`${sent.link}/logo`))?.status()).toBe(404);
+});
+
 test.describe('sem JavaScript', () => {
 	test.use({ javaScriptEnabled: false });
 
@@ -166,5 +248,28 @@ test.describe('sem JavaScript', () => {
 		await expect(page).toHaveURL('/empresas');
 		await page.getByRole('link', { name: 'Ateliê Luz' }).click();
 		await expect(page).toHaveURL(address);
+	});
+
+	test('logo: enviar, recusar uma grande demais e remover', async ({ page }) => {
+		await signUp(page);
+		const address = await createTenant(page, 'Ateliê Lume');
+		await page.goto(`${address}/configuracoes`);
+		// Uma passa do limite da API e a outra, do limite do servidor do site.
+		for (const size of [1_100_000, 2_500_000]) {
+			await picker(page).setInputFiles(upload(png(10, 10, [0, 0, 0], size)));
+			await sendLogo(page);
+			await expect(
+				page.getByText('A imagem passa de 1 MB. Use uma menor.'),
+				String(size)
+			).toBeVisible();
+		}
+		await picker(page).setInputFiles(upload(RED));
+		await sendLogo(page);
+		await expect(page.getByText('Logo atualizada')).toBeVisible();
+		await expect(page.getByRole('img', { name: 'Logo de Ateliê Lume' })).toBeVisible();
+		await page.getByRole('button', { name: 'Remover', exact: true }).click();
+		await expect(page.getByRole('alert')).toContainText('Remover a logo?');
+		await page.getByRole('button', { name: 'Remover logo' }).click();
+		await expect(page.getByText('Nenhuma logo ainda.')).toBeVisible();
 	});
 });

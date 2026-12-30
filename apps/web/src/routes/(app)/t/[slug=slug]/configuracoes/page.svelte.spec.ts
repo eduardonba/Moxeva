@@ -98,8 +98,10 @@ describe('/t/[slug]/configuracoes', () => {
 		const forms = [...container.querySelectorAll('form')];
 		const fields = (form: HTMLFormElement) =>
 			[...new FormData(form).keys()].filter((field) => !field.startsWith('__'));
+		expect(forms[1].enctype).toBe('multipart/form-data');
 		expect(forms.map((form) => [form.getAttribute('action'), fields(form)])).toEqual([
 			['?/nome', ['name']],
+			['?/logo', ['logo']],
 			['?/dados', Object.keys(profile)]
 		]);
 	});

@@ -2,8 +2,9 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, bloco 2, orçamentos, e bloco 3, propostas por link, concluídos; falta o bloco 4, PDF e painel, com o [plano](docs/planning/etapa-5-bloco-4-plano.md) à espera de aprovação.
+> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, bloco 2, orçamentos, e bloco 3, propostas por link, concluídos; bloco 4, PDF, logo e painel, pronto no código e à espera da conferência no celular e no papel ([relatório](docs/planning/etapa-5-bloco-4-decisoes-e-pendencias.md)).
 >
+> - Etapa 5, bloco 4: orçamentos e propostas em PDF, gerados pela própria API com Typst, sem serviço externo, rede nem disco; o que se digita nunca vira código do documento; logo conferida pelo conteúdo e refeita pela API, com o mesmo isolamento do resto; geração em fila, com limites por pessoa e por IP; painel com indicadores definidos um a um, calculados na hora e testados, e um gráfico que só carrega quando aparece.
 > - Etapa 5, bloco 3: propostas em versões, enviadas por um link que o cliente abre sem cadastro para aprovar ou recusar; o que foi enviado fica congelado, garantido por gatilho no banco; o link guardado só como hash e refeito com uma chave da API; um contexto de Row Level Security em que o link só alcança a própria proposta; respostas simultâneas com um só resultado; histórico de quem viu e respondeu.
 > - Etapa 5, bloco 2: orçamentos com itens do catálogo ou avulsos, descontos e cálculo exato, feito só na API; numeração por empresa sem repetição, mesmo com pedidos simultâneos; o que não foi salvo sobrevive a recarregar a página e a entrar de novo; edição simultânea percebida; itens reordenados pelo teclado, com aviso ao leitor de tela; duplicação e histórico.
 > - Etapa 5, bloco 1: clientes com contatos, produtos e serviços; busca que ignora acentos, filtros e páginas; CPF e CNPJ conferidos, inclusive o CNPJ com letras; edição simultânea percebida sem perder o que foi digitado; preços em decimal exato, do banco à tela; tudo funciona sem JavaScript.
@@ -41,7 +42,7 @@ Resumo (detalhes no guia):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\db-init.ps1   # uma vez: roles e banco
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 migrate
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo  # opcional: conta com uma empresa vazia; mostra a senha uma vez
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo  # opcional: conta com dados de demonstração; mostra a senha uma vez
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 serve  # API em :8080
 pnpm install
 pnpm web:dev                                                                # web em :5173

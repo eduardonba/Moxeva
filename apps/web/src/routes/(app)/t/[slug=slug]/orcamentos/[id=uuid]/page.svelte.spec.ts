@@ -165,6 +165,35 @@ describe('/t/[slug]/orcamentos/[id]', () => {
 		expect(button('Descartar').query()).toBeNull();
 	});
 
+	describe('PDF', () => {
+		const pdf = () => page.getByRole('link', { name: 'Baixar PDF', exact: true });
+		const saved = page.getByText('O PDF traz a última versão salva.');
+
+		it.each([true, false])('do orçamento com itens, para qualquer função: %s', async (canWrite) => {
+			await show({}, canWrite);
+			await expect
+				.element(pdf())
+				.toHaveAttribute('href', `/t/atelie-lume/orcamentos/${BUDGET_ID}/pdf`);
+			await expect.element(pdf()).not.toHaveAttribute('download');
+			expect(saved.query()).toBeNull();
+		});
+
+		it('sem itens, não', async () => {
+			await show({ items: [], subtotal: '0.00', total: '0.00' });
+			await expect.element(button('Duplicar')).toBeVisible();
+			expect(pdf().query()).toBeNull();
+		});
+
+		it('com mudanças por salvar, avisa o que vem nele e não tira a pessoa da página', async () => {
+			await show();
+			await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Outro');
+			await expect.element(saved).toBeVisible();
+			await expect.element(pdf()).toHaveAccessibleDescription('O PDF traz a última versão salva.');
+			// Na mesma aba, o navegador perguntaria se a pessoa quer sair sem salvar.
+			await expect.element(pdf()).toHaveAttribute('target', '_blank');
+		});
+	});
+
 	it('quem só lê vê tudo, sem nenhuma ação', async () => {
 		const { container } = await show({ archived: true }, false);
 		await expect.element(page.getByText('Reforma da loja')).toBeVisible();

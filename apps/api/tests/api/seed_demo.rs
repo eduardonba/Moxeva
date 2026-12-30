@@ -1,19 +1,27 @@
 //! Conta de demonstração para desenvolvimento.
 use std::process::Command;
 
-use api::{app::Settings, cli, shared::secret::Secret};
+use api::demo;
 use axum::http::StatusCode;
+use serde_json::Value;
 
-use crate::common::{
-    app::{AUDIT_IP_KEY, ORIGIN, SHARE_LINK_KEY, TestApp},
-    unique_email,
-};
+use crate::common::{app::TestApp, unique_email};
 
-fn settings() -> Settings {
-    Settings {
-        app_origin: ORIGIN.into(),
-        audit_ip_key: Secret::new(AUDIT_IP_KEY),
-        share_link_key: Secret::new(SHARE_LINK_KEY),
+const MARK: &str = "(demonstração)";
+
+/// Todo texto que a tela mostra como nome de cliente, de item ou título.
+fn names(value: &Value, found: &mut Vec<String>) {
+    match value {
+        Value::Array(values) => values.iter().for_each(|value| names(value, found)),
+        Value::Object(fields) => {
+            for (field, value) in fields {
+                match value.as_str() {
+                    Some(name) if field == "name" || field == "title" => found.push(name.into()),
+                    _ => names(value, found),
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -21,7 +29,7 @@ fn settings() -> Settings {
 async fn cria_conta_e_empresa_de_demonstracao() {
     let app = TestApp::new().await;
     let email = unique_email("demo");
-    let password = cli::seed(&settings(), &app.db.app, &email).await.unwrap();
+    let password = demo::seed(&app.state, &email).await.unwrap();
     assert_eq!(password.expose().len(), 24);
     let session = app.login(&email, password.expose()).await;
     let me = app.get("/v1/me").session(&session).await;
@@ -29,14 +37,75 @@ async fn cria_conta_e_empresa_de_demonstracao() {
     assert_eq!(tenants.len(), 1, "{:?}", me.body);
     assert_eq!(tenants[0]["name"], "Empresa de demonstração");
     assert_eq!(tenants[0]["role"], "owner");
+    // A sessão que montou os dados não fica aberta.
+    let sessions = app.get("/v1/me/sessions").session(&session).await;
+    assert_eq!(
+        sessions.body.as_array().unwrap().len(),
+        1,
+        "{:?}",
+        sessions.body
+    );
+}
+
+#[tokio::test]
+async fn demonstracao_tem_dados_identificados() {
+    let app = TestApp::new().await;
+    let email = unique_email("demo");
+    let password = demo::seed(&app.state, &email).await.unwrap();
+    let session = app.login(&email, password.expose()).await;
+    let me = app.get("/v1/me").session(&session).await;
+    let slug = me.body["tenants"][0]["slug"].as_str().unwrap();
+    let read = async |rest: &str| {
+        let reply = app
+            .get(&format!("/v1/t/{slug}{rest}"))
+            .session(&session)
+            .await;
+        assert_eq!(reply.status, StatusCode::OK, "{rest}: {:?}", reply.body);
+        reply.body
+    };
+
+    let mut found = Vec::new();
+    for (rest, total) in [
+        ("/customers", 4),
+        ("/catalog", 6),
+        ("/budgets", 6),
+        ("/proposals", 5),
+    ] {
+        let page = read(rest).await;
+        assert_eq!(page["total"], total, "{rest}: {page:?}");
+        names(&page, &mut found);
+    }
+    let budgets = read("/budgets").await;
+    let mut states: Vec<_> = Vec::new();
+    for budget in budgets["items"].as_array().unwrap() {
+        states.push(budget["state"].as_str().unwrap_or("none").to_owned());
+        let details = read(&format!("/budgets/{}", budget["id"].as_str().unwrap())).await;
+        assert!(!details["items"].as_array().unwrap().is_empty());
+        names(&details["items"], &mut found);
+        names(&details["customer"], &mut found);
+    }
+    states.sort();
+    assert_eq!(
+        states,
+        ["approved", "draft", "none", "rejected", "sent", "viewed"]
+    );
+    assert!(found.len() > 30, "{found:?}");
+    for name in &found {
+        assert!(name.ends_with(MARK), "{name}");
+    }
+
+    let dashboard = read("/dashboard").await;
+    assert_eq!(dashboard["conversion"], 50, "{dashboard:?}");
+    app.state.background.idle().await;
+    assert!(app.state.mailer.sent().is_empty());
 }
 
 #[tokio::test]
 async fn rodar_de_novo_nao_muda_nada() {
     let app = TestApp::new().await;
     let email = unique_email("demo");
-    let password = cli::seed(&settings(), &app.db.app, &email).await.unwrap();
-    let error = cli::seed(&settings(), &app.db.app, &email)
+    let password = demo::seed(&app.state, &email).await.unwrap();
+    let error = demo::seed(&app.state, &email)
         .await
         .unwrap_err()
         .to_string();
@@ -44,7 +113,11 @@ async fn rodar_de_novo_nao_muda_nada() {
     let session = app.login(&email, password.expose()).await;
     let me = app.get("/v1/me").session(&session).await;
     assert_eq!(me.status, StatusCode::OK);
-    assert_eq!(me.body["tenants"].as_array().unwrap().len(), 1);
+    let tenants = me.body["tenants"].as_array().unwrap();
+    assert_eq!(tenants.len(), 1);
+    let budgets = format!("/v1/t/{}/budgets", tenants[0]["slug"].as_str().unwrap());
+    let budgets = app.get(&budgets).session(&session).await;
+    assert_eq!(budgets.body["total"], 6, "{:?}", budgets.body);
 }
 
 /// A configuração é válida e nada escuta na porta do banco: se o comando tentasse conectar, o erro

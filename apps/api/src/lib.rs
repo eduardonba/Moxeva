@@ -6,6 +6,7 @@
 
 pub mod app;
 pub mod cli;
+pub mod demo;
 pub mod modules;
 pub mod openapi;
 pub mod shared;

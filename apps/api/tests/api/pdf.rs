@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use api::shared::pdf::PdfQueue;
 use axum::http::{Method, StatusCode, header};
+use documents::{Sheet, SheetItem, render};
 use serde_json::{Value, json};
 
 use crate::{
@@ -13,6 +14,7 @@ use crate::{
         app_pool, unaudited_pool,
     },
     customers::with,
+    proposals::day,
     tenant_logo::BLUE,
     tenant_profile::blank,
 };
@@ -89,6 +91,56 @@ async fn toda_proposta_enviada_tem_pdf() {
         let budget = desk.offer("Reforma").await;
         let (proposal, _) = desk.plant(&budget, 1, state).await;
         file(&desk.get(&of_proposal(&proposal)).await);
+    }
+}
+
+/// Quem recebe o PDF adiante precisa ver que a proposta não vale mais. Compara com a folha montada
+/// aqui, porque o texto dentro do arquivo vem comprimido.
+#[tokio::test]
+async fn pdf_diz_que_nao_vale_mais() {
+    let desk = Desk::new().await;
+    let on = |iso: String| {
+        let mut parts: Vec<_> = iso.split('-').collect();
+        parts.reverse();
+        parts.join("/")
+    };
+    let (past, today) = (on(day(&desk, -1).await), on(day(&desk, 0).await));
+    let future = on(day(&desk, 10).await);
+    let expired = format!("Esta proposta venceu em {past}.");
+    let canceled = format!("Esta proposta foi cancelada em {today} e não vale mais.");
+    for (state, valid_until, notice) in [
+        ("sent", &future, None),
+        ("late", &past, Some(&expired)),
+        ("expired", &past, Some(&expired)),
+        ("canceled", &future, Some(&canceled)),
+    ] {
+        let budget = desk.offer("Reforma").await;
+        let (proposal, _) = desk.plant(&budget, 1, state).await;
+        let customer = budget["customer"]["name"].as_str().unwrap();
+        let expected = Sheet {
+            heading: format!("Proposta {}", budget["number"]),
+            facts: vec![
+                "Enviada em 01/01/2026".to_owned(),
+                format!("Válida até {valid_until}"),
+            ],
+            notice: notice.cloned(),
+            title: "Versão 1".to_owned(),
+            company: vec!["Empresa de teste".to_owned()],
+            customer: vec![customer.to_owned()],
+            items: vec![SheetItem {
+                name: "Instalação".to_owned(),
+                description: Some("Com material\nincluso".to_owned()),
+                quantity: "1,5 hora".to_owned(),
+                unit_price: "R$\u{a0}33,33".to_owned(),
+                discount: Some("10%".to_owned()),
+                total: "R$\u{a0}45,00".to_owned(),
+            }],
+            totals: vec![("Total".to_owned(), "R$\u{a0}45,00".to_owned())],
+            closing: Some(("Condições".to_owned(), "Condições próprias".to_owned())),
+            ..Sheet::default()
+        };
+        let reply = desk.get(&of_proposal(&proposal)).await;
+        assert!(file(&reply).1 == render(&expected).unwrap(), "{state}");
     }
 }
 
@@ -197,23 +249,25 @@ async fn sem_vaga_da_503_e_nao_registra() {
 async fn gerar_nao_prende_conexao() {
     let desk = Desk::new().await;
     let budget = desk.offer("Reforma").await;
+    let (proposal, _) = desk.plant(&budget, 1, "sent").await;
     // Uma conexão só, e um PDF que espera muito mais do que os outros pedidos.
     let app = TestApp::with(|state| {
         state.db = app_pool(1);
         state.pdf = PdfQueue::new(0, Duration::from_secs(120));
     })
     .await;
-    let path = of_budget(&budget);
-    let others = async {
-        for _ in 0..10 {
-            let reply = tokio::time::timeout(Duration::from_secs(30), desk.ask(&app, "")).await;
-            assert_eq!(reply.expect("sem conexão livre").status, StatusCode::OK);
-            tokio::time::sleep(Duration::from_millis(100)).await;
+    for path in [of_budget(&budget), of_proposal(&proposal)] {
+        let others = async {
+            for _ in 0..10 {
+                let reply = tokio::time::timeout(Duration::from_secs(30), desk.ask(&app, "")).await;
+                assert_eq!(reply.expect("sem conexão livre").status, StatusCode::OK);
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        };
+        tokio::select! {
+            reply = desk.ask(&app, &path) => panic!("{path} não esperou: {}", reply.status),
+            () = others => {}
         }
-    };
-    tokio::select! {
-        reply = desk.ask(&app, &path) => panic!("o PDF não esperou: {}", reply.status),
-        () = others => {}
     }
 }
 

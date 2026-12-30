@@ -56,7 +56,16 @@
 				{/if}
 			</p>
 		{/snippet}
-		<ProposalDocument document={proposal.document} level={1} {banner} />
+		<!-- No alto, longe de Aprovar e Recusar. `reload`: é um arquivo, e não uma página do site. -->
+		<Button href="{page.url.pathname}/pdf" class="self-end" data-sveltekit-reload>
+			Baixar PDF
+		</Button>
+		<ProposalDocument
+			document={proposal.document}
+			level={1}
+			logo={proposal.logo ? `${page.url.pathname}/logo` : undefined}
+			{banner}
+		/>
 	{:else}
 		<div bind:this={outcome} tabindex="-1" class="flex flex-col gap-3 py-8">
 			{#if refusal?.late}

@@ -1,6 +1,6 @@
 # Modelagem de ameaças (STRIDE)
 
-Última revisão: 2026-12-24 (Etapa 4, bloco 2: empresas e isolamento). Revisar a cada módulo novo e sempre que um limite de confiança mudar.
+Última revisão: 2026-12-30 (Etapa 5, bloco 4: PDF, logo e painel). Revisar a cada módulo novo e sempre que um limite de confiança mudar.
 
 Legenda de status: **Impl.** implementado e testado · **Parcial** parte implementada · **Plan.** planejado (etapa indicada).
 
@@ -104,12 +104,18 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | S | Sessão admin roubada | Sessões curtas (30 min inatividade), MFA prioritário | Plan. (6+) |
 | R | Ação admin sem rastro | Auditoria obrigatória de toda ação | Plan. (6) |
 
-### 3.6 Exportação de documentos (PDF)
+### 3.6 Exportação de documentos (PDF), logo e painel
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
-| I | Exportar documento de outra empresa | Mesma autorização da leitura, antes de gerar | Plan. (5) |
-| D | Gerar PDFs enormes em massa | Semáforo, timeout, limite de itens, rate limit | Plan. (5) |
-| I/E | Template acessa arquivos ou rede | Typst com resolvedor de arquivos próprio, sem rede | Plan. (5) |
+| I | Exportar documento de outra empresa | Mesma autorização da leitura, antes de gerar. Pelo link, só a própria proposta, e nada se ela venceu ou o link não vale | **Impl.** (`pdf.rs`, `proposal_link.rs`) |
+| D | Gerar PDFs enormes em massa | Até 200 itens e textos limitados; 2 gerações ao mesmo tempo, espera de até 5 s e depois 503; 20 por minuto por pessoa e 10 por IP no link. O Typst não deixa interromper uma geração: a vaga só volta quando ela termina, e ninguém segura conexão do banco enquanto espera | **Impl.** (`shared/pdf.rs`, `pdf.rs`, `proposal_link.rs`) |
+| I/E | Texto digitado vira código do modelo, ou o modelo acessa arquivos ou rede | O texto entra só como dado, sem `eval`; o gerador só conhece o modelo, as fontes embutidas e a logo daquele documento | **Impl.** (`crates/documents/src/tests.rs`) |
+| I | Dados de um documento ficarem na memória do gerador | O que o Typst guardou é apagado depois de cada PDF | **Impl.** (`crates/documents/src/tests.rs`) |
+| R | Exportar sem deixar rastro | A exportação pela empresa é registrada antes de o arquivo sair; se o registro falha, o PDF não sai. A baixada pelo link não é registrada | **Impl.** (`pdf.rs`) |
+| S | Passar adiante o PDF de uma proposta que não vale mais | O PDF baixado pela equipe diz se ela foi aprovada, recusada, cancelada ou venceu. Um PDF baixado antes disso não muda | **Impl.** (`pdf.rs`), em parte |
+| T/E | Arquivo malicioso enviado como logo | Tipo conferido pelo conteúdo, só PNG e JPEG; SVG recusado; a imagem é refeita pela API, sem metadados nem nada escondido | **Impl.** (`tenants/logo.rs`, `tenant_logo.rs`) |
+| D | Imagem pequena no envio e enorme na memória | Até 1 MB e 4.000 × 4.000 pixels, conferidos no cabeçalho antes de abrir; limite de memória; uma por vez; 10 trocas por hora em cada empresa | **Impl.** (`tenants/logo.rs`, `tenant_logo.rs`) |
+| I | O painel somar números de outra empresa | Consulta filtrada e RLS, como nas listas | **Impl.** (`dashboard.rs`, `tenant_isolation.rs`) |
 
 ### 3.7 Gestão de usuários
 | STRIDE | Ameaça | Mitigação | Status |

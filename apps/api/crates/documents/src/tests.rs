@@ -240,30 +240,95 @@ fn emoji_some_e_letra_sem_desenho_vira_interrogacao() -> Outcome {
     Ok(())
 }
 
-#[test]
-fn palavra_enorme_nao_invade_a_coluna() -> Outcome {
-    let mut sheet = sheet(1);
-    sheet.items[0].name = "W".repeat(120);
-    // Os maiores valores que cabem no banco: a coluna do item fica no mínimo.
-    let money = "R$ 999.999.999.999,99".to_owned();
-    sheet.items[0].unit_price = money.clone();
-    sheet.items[0].discount = Some(money.clone());
-    sheet.items[0].total = money;
-    let runs = runs(&layout(&sheet)?);
-    let limit = position(&runs, "Quantidade").left;
-    let name: Vec<&Run> = runs
-        .iter()
-        .filter(|run| run.text.starts_with('W'))
-        .collect();
-    assert!(!name.is_empty());
-    for run in name {
-        assert!(run.right <= limit, "{run:?} passa de {limit}");
+/// Os maiores valores que cabem no banco: a coluna do item fica no mínimo.
+fn largest(sheet: &mut Sheet) {
+    let money = "R$\u{a0}999.999.999.999,99".to_owned();
+    for item in &mut sheet.items {
+        item.unit_price = money.clone();
+        item.discount = Some(money.clone());
+        item.total = money.clone();
     }
-    let page = 595.3 - 56.0;
-    assert!(
-        runs.iter().all(|run| run.right <= page),
-        "algo saiu da margem"
-    );
+    for (_, value) in &mut sheet.totals {
+        *value = money.clone();
+    }
+}
+
+#[test]
+fn texto_nao_invade_a_coluna_do_lado() -> Outcome {
+    let words = ["Impermeabilização", &"W".repeat(24), &"W".repeat(120)];
+    for (word, large) in words.iter().flat_map(|word| [(word, false), (word, true)]) {
+        let mut sheet = sheet(1);
+        sheet.items[0].name = (*word).to_owned();
+        sheet.items[0].description = Some((*word).to_owned());
+        sheet.items[0].quantity = "999.999.999,999 MMMMMMMMMMMM".to_owned();
+        if large {
+            largest(&mut sheet);
+        }
+        let runs = runs(&layout(&sheet)?);
+        let row = position(&runs, "Quantidade");
+        let price = position(&runs, &sheet.items[0].unit_price).left;
+        let (mut name, mut quantity) = (String::new(), String::new());
+        let below = |run: &&Run| run.page > row.page || run.y > row.y;
+        for run in runs.iter().filter(below) {
+            if run.left < row.left - 1.0 && word.contains(&squeeze(&run.text)) {
+                assert!(run.right <= row.left, "{word} {large}: {run:?}");
+                name.push_str(&run.text);
+            } else if run.left > row.left - 1.0
+                && squeeze(&sheet.items[0].quantity).contains(&squeeze(&run.text))
+            {
+                assert!(
+                    run.right <= price,
+                    "{word} {large}: {run:?} passa de {price}"
+                );
+                quantity.push_str(&run.text);
+            }
+        }
+        // Quebrar não pode sumir com nada.
+        assert_eq!(squeeze(&name), word.repeat(2));
+        assert_eq!(squeeze(&quantity), squeeze(&sheet.items[0].quantity));
+        let page = 595.3 - 56.0;
+        assert!(
+            runs.iter().all(|run| run.right <= page),
+            "algo saiu da margem"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn palavra_que_cabe_nao_quebra() -> Outcome {
+    let mut sheet = sheet(1);
+    sheet.items[0].name = "Impermeabilização".to_owned();
+    sheet.items[0].quantity = "1,5 quilogramas".to_owned();
+    let runs = runs(&layout(&sheet)?);
+    position(&runs, "Impermeabilização");
+    assert!(runs.iter().any(|run| run.text.contains("quilogramas")));
+    Ok(())
+}
+
+/// Poucas quebras, mas uma linha que ocupa várias.
+#[test]
+fn item_alto_sem_muitas_quebras_aparece_inteiro() -> Outcome {
+    for large in [false, true] {
+        let mut sheet = sheet(2);
+        let lines: Vec<String> = (0..39).map(|line| format!("l{line}.")).collect();
+        let words: Vec<String> = (0..60).map(|word| format!("p{word}.")).collect();
+        for item in &mut sheet.items {
+            item.description = Some(format!("{}\n{}", lines.join("\n"), words.join(" ")));
+        }
+        if large {
+            largest(&mut sheet);
+        }
+        let document = layout(&sheet)?;
+        let bottom = document.pages()[0].frame.height().to_pt() - 50.0;
+        let runs = runs(&document);
+        let body = runs.iter().filter(|run| !run.text.contains("Página"));
+        let text: String = body.clone().map(|run| run.text.as_str()).collect();
+        assert_eq!(text.matches("p59.").count(), 2);
+        let footer = |run: &&Run| run.y > bottom + 10.0 && run.y < bottom + 40.0;
+        let lost: Vec<&Run> = body.filter(|run| run.y > bottom && !footer(run)).collect();
+        assert!(lost.is_empty(), "{large}: {lost:?}");
+    }
     Ok(())
 }
 
@@ -332,15 +397,19 @@ fn modelo_passa_na_norma_de_acessibilidade() -> Outcome {
     Ok(())
 }
 
+/// O maior documento que a API aceita, com palavras e só com quebras de linha.
 #[test]
 fn textos_no_limite() -> Outcome {
-    let mut sheet = sheet(200);
-    for item in &mut sheet.items {
-        item.description = Some("palavra ".repeat(62));
+    for piece in ["palavra ", "a\n"] {
+        let filled = |size: usize| piece.repeat(size / piece.len());
+        let mut sheet = sheet(200);
+        for item in &mut sheet.items {
+            item.description = Some(filled(500));
+        }
+        sheet.intro = Some(filled(5_000));
+        sheet.closing = Some(("Condições".to_owned(), filled(10_000)));
+        assert!(render(&sheet)?.starts_with(b"%PDF"));
     }
-    sheet.intro = Some("palavra ".repeat(625));
-    sheet.closing = Some(("Condições".to_owned(), "palavra ".repeat(1_250)));
-    assert!(render(&sheet)?.starts_with(b"%PDF"));
     Ok(())
 }
 

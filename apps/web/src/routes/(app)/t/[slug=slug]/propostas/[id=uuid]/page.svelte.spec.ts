@@ -182,6 +182,36 @@ describe('rascunho', () => {
 	});
 });
 
+describe('PDF e logo', () => {
+	const pdf = () => page.getByRole('link', { name: 'Baixar PDF', exact: true });
+
+	it('rascunho não oferece o PDF', async () => {
+		await show();
+		await expect.element(page.getByRole('article', { name: 'Proposta 12' })).toBeVisible();
+		expect(pdf().query()).toBeNull();
+	});
+
+	it.each(['sent', 'viewed', 'approved', 'rejected', 'expired', 'canceled'] as const)(
+		'%s oferece, também para quem só lê',
+		async (state) => {
+			await show({ state }, { canWrite: false });
+			await expect
+				.element(pdf())
+				.toHaveAttribute('href', `/t/atelie-lume/propostas/${PROPOSAL_ID}/pdf`);
+			await expect.element(pdf()).not.toHaveAttribute('download');
+		}
+	);
+
+	it('a folha mostra a logo de agora, que muda de endereço a cada troca', async () => {
+		const data = await props({});
+		data.data.tenant.logo_updated_at = '2026-12-29T12:00:00.5Z' as never;
+		await render(Page, data);
+		await expect
+			.element(page.getByRole('img', { name: 'Ateliê Lume' }))
+			.toHaveAttribute('src', '/api/v1/t/atelie-lume/logo?v=2026-12-29T12%3A00%3A00.5Z');
+	});
+});
+
 describe('enviada', () => {
 	it('mostra o aviso, o link para copiar e a folha', async () => {
 		const notice = { kind: 'success', text: 'Link gerado. Copie e mande para o cliente.' };

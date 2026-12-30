@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT day AS \"day!\", day::timestamp AT TIME ZONE 'America/Sao_Paulo' AS \"at!\"\n           FROM (SELECT CASE $1::text\n                   WHEN 'day' THEN app_today() - 29\n                   WHEN 'week' THEN app_today() - 89\n                   ELSE (date_trunc('month', app_today()::timestamp) - interval '11 months')::date\n                 END AS day) d",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "day!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "5637ac4a6b4d8e5179de91f214f374477f4519d30a6453ab0a7e77a388a82834"
+}
