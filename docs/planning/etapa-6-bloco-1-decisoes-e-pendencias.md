@@ -45,3 +45,4 @@ Nenhum defeito importante. Estes pontos menores foram corrigidos:
 
 - **"Nada aconteceu ainda" numa empresa parada há mais de um ano** não é bem verdade. O texto foi aprovado assim, e a linha de baixo diz que a tela mostra o último ano. Mudar é barato.
 - **O filtro lista também quem só agiu há mais de um ano.** Escolher essa pessoa mostra uma lista vazia.
+- **Os downloads de PDF ocupam boa parte da lista** na conta de demonstração, visto no uso real em 2026-12-30. Falta decidir se devem aparecer; até lá, nada muda.
