@@ -142,7 +142,7 @@ No PR em rascunho, no commit `c7abfec`, passaram os três trabalhos do CI (API, 
 | 2 em `main.rs` e 1 num teste de e-mail | Alarmes falsos, marcados no código com o motivo |
 | 2 em testes do orçamento: expressão regular montada | Trocada por texto exato |
 
-**CodeQL: falta uma decisão.** A análise termina, mas o GitHub recusa o resultado com "Code scanning is not enabled for this repository". A permissão que faltava (`actions: read`) entrou, e não era a causa principal. O repositório é privado, e a [licença do CodeQL](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md) só permite análise automática de código aberto ou com a licença paga do GitHub. As opções são contratar, tornar o repositório público ou desligar o fluxo `codeql.yml`. Até lá, **não se sabe se ele achou algo**; o Semgrep cobre parte do mesmo trabalho.
+**CodeQL: em pausa até o repositório ficar público** (decisão de 2026-12-30; ver `vulnerability-management.md`, seção 6). A análise termina, mas o GitHub recusa o resultado com "Code scanning is not enabled for this repository". A permissão que faltava (`actions: read`) entrou, e não era a causa principal. O repositório é privado, e a [licença do CodeQL](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md) só permite análise automática de código aberto ou com a licença paga do GitHub. As opções são contratar, tornar o repositório público ou desligar o fluxo `codeql.yml`. Enquanto ele não roda, **não se sabe se ele achou algo**; o Semgrep cobre parte do mesmo trabalho.
 
 ### Imagens de Docker
 
