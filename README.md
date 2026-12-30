@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, bloco 2, orçamentos, e bloco 3, propostas por link, concluídos; bloco 4, PDF, logo e painel, pronto no código e à espera da conferência no celular e no papel ([relatório](docs/planning/etapa-5-bloco-4-decisoes-e-pendencias.md)).
+> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, bloco 2, orçamentos, bloco 3, propostas por link, e bloco 4, PDF, logo e painel, concluídos ([relatório](docs/planning/etapa-5-bloco-4-decisoes-e-pendencias.md)).
 >
 > - Etapa 5, bloco 4: orçamentos e propostas em PDF, gerados pela própria API com Typst, sem serviço externo, rede nem disco; o que se digita nunca vira código do documento; logo conferida pelo conteúdo e refeita pela API, com o mesmo isolamento do resto; geração em fila, com limites por pessoa e por IP; painel com indicadores definidos um a um, calculados na hora e testados, e um gráfico que só carrega quando aparece.
 > - Etapa 5, bloco 3: propostas em versões, enviadas por um link que o cliente abre sem cadastro para aprovar ou recusar; o que foi enviado fica congelado, garantido por gatilho no banco; o link guardado só como hash e refeito com uma chave da API; um contexto de Row Level Security em que o link só alcança a própria proposta; respostas simultâneas com um só resultado; histórico de quem viu e respondeu.

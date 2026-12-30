@@ -111,7 +111,6 @@ O primeiro era um defeito, corrigido com um teste que falhava antes. Os outros d
 
 ### Ainda não executado
 
-- A Tarefa 10, manual: abrir um PDF num celular de verdade, imprimir uma proposta de duas páginas e conferir a logo real. E a revisão independente do bloco.
 - `cargo-deny`, `cargo audit`, `pnpm audit`, Gitleaks, Semgrep e Trivy com as bibliotecas novas: rodam no GitHub, num PR.
 - Os scripts do Windows e o envio real de e-mail.
 

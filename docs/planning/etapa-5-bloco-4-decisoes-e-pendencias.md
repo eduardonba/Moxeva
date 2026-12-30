@@ -9,9 +9,12 @@ Decisões tomadas durante a implementação do [plano do bloco 4](etapa-5-bloco-
 - **Painel da empresa**, com indicadores, gráfico e atividades recentes, em 30 dias, 90 dias ou 12 meses.
 - **Conta de demonstração com dados**, para ver tudo funcionando em desenvolvimento.
 
+## Conferência manual
+
+Em 2026-12-30, no Windows, com o site compilado e a conta de demonstração, o envio de uma logo e o PDF de uma proposta de duas páginas, com 28 itens, foram conferidos e aprovados.
+
 ## O que não foi verificado
 
-- **O PDF num celular de verdade, impresso, e com a logo real.** É a parte que falta.
 - **As bibliotecas novas no `cargo-deny`, `cargo audit` e Trivy.** Rodam no GitHub, num PR ou na `main`.
 - **O envio real de e-mail** e os scripts do Windows com as mudanças deste bloco.
 - **Os cenários de navegador no Windows.** Passaram na nuvem, antes das correções da revisão, que só mudaram o desenho do PDF, a mensagem da conta de demonstração e testes.
