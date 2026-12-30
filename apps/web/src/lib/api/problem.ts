@@ -1,4 +1,5 @@
 /** O que a pessoa lê em cada recusa da API. Vale no servidor do site e no navegador. */
+import { formatCount, formatWhole } from '#lib/utils/format.js';
 import {
 	FORBIDDEN_MESSAGE,
 	IN_USE_MESSAGE,
@@ -123,21 +124,17 @@ const KNOWN = new Map([
 
 type PlanLimit = NonNullable<Problem['limit']>;
 
-const whole = new Intl.NumberFormat('pt-BR');
-const counted = (count: number, one: string, many: string): string =>
-	`${whole.format(count)} ${count === 1 ? one : many}`;
-
 /** O limite, o uso de agora e a saída. Com um plano menor, o uso pode ser maior que o limite. */
 function describeLimit({ resource, plan, max, used, largest }: PlanLimit): string {
 	const upTo = `O plano ${plan} vai até `;
-	const now = whole.format(used);
+	const now = formatWhole(used);
 	switch (resource) {
 		case 'members':
-			return `${upTo}${counted(max, 'pessoa', 'pessoas')}, contando os convites em aberto, e a empresa já tem ${now}. ${largest ? 'É o maior plano.' : 'Um Dono pode mudar de plano.'}`;
+			return `${upTo}${formatCount(max, 'pessoa', 'pessoas')}, contando os convites em aberto, e a empresa já tem ${now}. ${largest ? 'É o maior plano.' : 'Um Dono pode mudar de plano.'}`;
 		case 'customers':
-			return `${upTo}${counted(max, 'cliente ativo', 'clientes ativos')}, e a empresa já tem ${now}. Arquive algum${largest ? '.' : ', ou peça a um Dono para mudar de plano.'}`;
+			return `${upTo}${formatCount(max, 'cliente ativo', 'clientes ativos')}, e a empresa já tem ${now}. Arquive algum${largest ? '.' : ', ou peça a um Dono para mudar de plano.'}`;
 		case 'proposals':
-			return `${upTo}${counted(max, 'proposta', 'propostas')} por mês, e a empresa já enviou ${now}. A contagem recomeça no dia 1º${largest ? '.' : ', ou um Dono pode mudar de plano.'}`;
+			return `${upTo}${formatCount(max, 'proposta', 'propostas')} por mês, e a empresa já enviou ${now}. A contagem recomeça no dia 1º${largest ? '.' : ', ou um Dono pode mudar de plano.'}`;
 	}
 }
 

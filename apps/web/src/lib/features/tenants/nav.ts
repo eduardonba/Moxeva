@@ -1,4 +1,5 @@
 import AddressBook from 'phosphor-svelte/lib/AddressBook';
+import Gauge from 'phosphor-svelte/lib/Gauge';
 import GearSix from 'phosphor-svelte/lib/GearSix';
 import House from 'phosphor-svelte/lib/House';
 import Package from 'phosphor-svelte/lib/Package';
@@ -39,6 +40,12 @@ export function tenantNav({ slug, permissions }: Tenant): NavSection[] {
 			icon: UsersThree
 		});
 	}
+	// Todos esbarram nos limites, e por isso todos veem quanto falta. Só o Dono troca o plano.
+	items.push({
+		label: 'Plano',
+		href: resolve('/(app)/t/[slug=slug]/configuracoes/plano', { slug }),
+		icon: Gauge
+	});
 	if (permissions.includes('tenant.update')) {
 		items.push({
 			label: 'Configurações',
