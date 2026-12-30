@@ -622,10 +622,10 @@ Saiu diferente:
 
 ### Task 10: Documentação, revisão e fechamento
 
-- [ ] **Step 1:** Marcar os critérios do bloco 4 na especificação, cada um com o arquivo que o prova.
-- [ ] **Step 2:** Atualizar `threat-model.md` (imagem enviada, PDF, fila), `security-checklist.md`, `security-test-results.md`, `vulnerability-management.md`, ADR-0007 (pacotes a mais, medidas e limites reais), `docs/api/openapi.json` e o README.
-- [ ] **Step 3:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
-- [ ] **Step 4:** Relatório em português simples: o que foi feito, o que não foi verificado, cada decisão com o custo de mudar.
+- [x] **Step 1:** Marcar os critérios do bloco 4 na especificação, cada um com o arquivo que o prova.
+- [x] **Step 2:** Atualizar `threat-model.md` (imagem enviada, PDF, fila), `security-checklist.md`, `security-test-results.md`, `vulnerability-management.md`, ADR-0007 (pacotes a mais, medidas e limites reais), `docs/api/openapi.json` e o README.
+- [x] **Step 3:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
+- [x] **Step 4:** Relatório em português simples: o que foi feito, o que não foi verificado, cada decisão com o custo de mudar.
 - [ ] **Step 5, manual:** abrir um PDF no celular, imprimir uma proposta de duas páginas e conferir a logo numa proposta de verdade.
 
 ## Critérios de pronto e onde cada um é provado

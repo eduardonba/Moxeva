@@ -16,6 +16,18 @@ O código que veio da nuvem (`5da6504`), testado de novo no computador de desenv
 
 Os cenários de navegador (Playwright) não foram repetidos aqui: passaram na nuvem, e o disco deste computador está quase cheio.
 
+**Depois da revisão independente**, com quatro correções no desenho do PDF: **535 testes da API**, formatação e Clippy passaram de novo. O site não mudou. Os quatro defeitos eram menores, e cada teste novo falhava antes ([lista](../planning/etapa-5-bloco-4-decisoes-e-pendencias.md#o-que-a-revisão-independente-achou)).
+
+**O maior documento que a API aceita**, com 200 itens feitos quase só de quebras de linha, em desenvolvimento e antes das correções:
+
+| Descrições | Tempo | Pico de memória do programa |
+|---|---:|---:|
+| Palavras comuns | 1,3 s | 77 MB |
+| Uma letra por linha | 4,5 s | 185 MB |
+| Só linhas em branco | 4,7 s | 153 MB |
+
+Na versão final, que é cerca de duas vezes mais rápida (0,61 s contra 1,3 s no documento comum), a mesma proporção daria perto de 2,2 s. **É uma estimativa:** esse caso não foi medido nela. As correções deixaram o documento comum 0,1 s mais lento em desenvolvimento.
+
 ## 2026-12-30 — Etapa 5, bloco 4 (PDF, logo e painel), ambiente Linux na nuvem
 
 Tarefas 6 a 9. Máquina temporária com 4 processadores e 15 GB, PostgreSQL 18.7 em contêiner e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. O bloco só fecha com a Tarefa 10.
