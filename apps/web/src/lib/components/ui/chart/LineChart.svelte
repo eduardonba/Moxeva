@@ -1,6 +1,7 @@
 <!--
   Gráfico de linha (LayerChart) com as cores dos tokens. A série 1 também ganha área
-  preenchida com o azul de apoio (token --selected-marker) a 20%. Legenda sempre visível.
+  preenchida com o azul de apoio (token --selected-marker) a 20%. Legenda sempre visível. O eixo de
+  baixo pula nomes até caberem sem encostar uns nos outros.
   Use LazyLineChart nas telas: este componente puxa o LayerChart inteiro.
 -->
 <script lang="ts">
@@ -33,7 +34,7 @@
 			y={(d: Record<string, unknown>) => series.map((s) => value(s.key)(d))}
 			yDomain={[0, maxValue || 1]}
 			yNice
-			padding={{ left: 40, bottom: 24, top: 8, right: 8 }}
+			padding={{ left: 'auto', bottom: 28, top: 8, right: 8 }}
 		>
 			<Svg aria-label={label} role="img">
 				<Axis
@@ -41,12 +42,17 @@
 					grid={{ class: 'stroke-line' }}
 					rule={false}
 					format={formatValue}
-					tickLabelProps={{ class: 'fill-fg-muted text-xs' }}
+					tickMarks={false}
+					tickLabelProps={{ class: 'fill-fg-muted stroke-none text-xs' }}
 				/>
 				<Axis
 					placement="bottom"
 					rule={{ class: 'stroke-line' }}
-					tickLabelProps={{ class: 'fill-fg-muted text-xs' }}
+					tickSpacing={72}
+					tickOcclusion
+					tickLength={8}
+					tickMarks={false}
+					tickLabelProps={{ class: 'fill-fg-muted stroke-none text-xs' }}
 				/>
 				{#if first}
 					<Area y1={value(first.key)} class="chart-area fill-selected-marker/20" line={false} />

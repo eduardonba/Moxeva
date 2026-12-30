@@ -14,23 +14,23 @@
 
 ## Bibliotecas novas, aprovadas
 
-| Pacote | Versão | Para quê | Observação |
-|---|---|---|---|
-| `typst`, `typst-pdf` | `=0.15.1` | PDF | Já previstos na especificação. Licença Apache-2.0, Rust 1.92 ou mais novo (o projeto usa 1.100.1) |
-| `typst-layout` | `=0.15.1` | O tipo `PagedDocument`, que nesta versão mora nele | **Não estava na especificação.** Já vem junto com `typst`: não baixa nada a mais |
-| `comemo` | `0.5.1` | Esvaziar a memória do Typst depois de cada PDF | **Não estava na especificação.** Também já vem junto |
-| `image` | `0.25`, só PNG e JPEG | Conferir e regravar a logo | Já prevista. O Typst usa a mesma |
-| Inter, em quatro arquivos TTF | 4.1 | Letra do PDF | Já prevista. Licença OFL, com o texto da licença ao lado |
+| Pacote                        | Versão                | Para quê                                           | Observação                                                                                        |
+| ----------------------------- | --------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `typst`, `typst-pdf`          | `=0.15.1`             | PDF                                                | Já previstos na especificação. Licença Apache-2.0, Rust 1.92 ou mais novo (o projeto usa 1.100.1) |
+| `typst-layout`                | `=0.15.1`             | O tipo `PagedDocument`, que nesta versão mora nele | **Não estava na especificação.** Já vem junto com `typst`: não baixa nada a mais                  |
+| `comemo`                      | `0.5.1`               | Esvaziar a memória do Typst depois de cada PDF     | **Não estava na especificação.** Também já vem junto                                              |
+| `image`                       | `0.25`, só PNG e JPEG | Conferir e regravar a logo                         | Já prevista. O Typst usa a mesma                                                                  |
+| Inter, em quatro arquivos TTF | 4.1                   | Letra do PDF                                       | Já prevista. Licença OFL, com o texto da licença ao lado                                          |
 
 No site, nada novo: o LayerChart já está instalado.
 
 ## Onde cada parte pode ser feita
 
-| Tarefa | Nuvem | Computador de desenvolvimento |
-|---|---|---|
-| 1. Medir o Typst | Só como referência | **Precisa ser nele.** A especificação pede a medida na máquina de desenvolvimento |
-| 2 a 9 | Sim | Sim |
-| 10. Conferir no celular e imprimir | Não | **Sim** |
+| Tarefa                             | Nuvem              | Computador de desenvolvimento                                                                |
+| ---------------------------------- | ------------------ | --------------------------------------------------------------------------------- |
+| 1. Medir o Typst                   | Só como referência | **Precisa ser nele.** A especificação pede a medida na máquina de desenvolvimento |
+| 2 a 9                              | Sim                | Sim                                                                               |
+| 10. Conferir no celular e imprimir | Não                | **Sim**                                                                           |
 
 ## Restrições globais
 
@@ -83,26 +83,26 @@ Feito em 2026-12-26, no PostgreSQL 18.7 da nuvem, e desfeito.
 
 **Definições do painel.** Oito orçamentos com situações escolhidas, em 30 dias:
 
-| Orçamento | Versões | Na taxa | No gráfico |
-|---|---|---|---|
-| 1 | Vencida (100), depois aprovada (120) | 1 aprovado de 1 | Enviado 120; aprovado 120 |
-| 2 | Recusada (200), depois enviada em aberto (210) | Não conta | Enviado 210 |
-| 3 | Venceu sem ninguém gravar (300) | Vencido, no dia em que venceu | Enviado 300 |
-| 4 | Enviada e cancelada (400) | Não conta | Enviado 400 |
-| 5 | Recusada (500), depois cancelada (510) | Não conta | Enviado 510 |
-| 6 | Aprovada há 40 dias (600) | Fora do período | Nada |
-| 7 | Aprovada hoje (700) | 1 aprovado de 1 | Enviado 700; aprovado 700 |
-| 8 | Sem proposta | Não conta | Nada |
+| Orçamento | Versões                                        | Na taxa                       | No gráfico                |
+| --------- | ---------------------------------------------- | ----------------------------- | ------------------------- |
+| 1         | Vencida (100), depois aprovada (120)           | 1 aprovado de 1               | Enviado 120; aprovado 120 |
+| 2         | Recusada (200), depois enviada em aberto (210) | Não conta                     | Enviado 210               |
+| 3         | Venceu sem ninguém gravar (300)                | Vencido, no dia em que venceu | Enviado 300               |
+| 4         | Enviada e cancelada (400)                      | Não conta                     | Enviado 400               |
+| 5         | Recusada (500), depois cancelada (510)         | Não conta                     | Enviado 510               |
+| 6         | Aprovada há 40 dias (600)                      | Fora do período               | Nada                      |
+| 7         | Aprovada hoje (700)                            | 1 aprovado de 1               | Enviado 700; aprovado 700 |
+| 8         | Sem proposta                                   | Não conta                     | Nada                      |
 
 Resultado: em aberto, 1 (210); aprovadas, 2 (820); taxa, 2 ÷ 3 = 67%. Todos como a seção 4.7 define.
 
 **Tempo**, com 20 mil orçamentos, 40 mil propostas e 10 mil clientes, somando as três consultas:
 
-| Período | Primeira versão das consultas | Versão deste plano |
-|---|---:|---:|
-| 30 dias | 112 a 123 ms | 50 a 60 ms |
-| 90 dias | 156 ms | 55 a 80 ms |
-| 12 meses | 138 ms | 65 a 105 ms |
+| Período  | Primeira versão das consultas | Versão deste plano |
+| -------- | ----------------------------: | -----------------: |
+| 30 dias  |                  112 a 123 ms |         50 a 60 ms |
+| 90 dias  |                        156 ms |         55 a 80 ms |
+| 12 meses |                        138 ms |        65 a 105 ms |
 
 Em 12 meses, uma das medidas passou um pouco da meta. O que mais pesava era refazer a conta de datas em cada linha: por isso a API calcula o primeiro dia **antes** e o envia pronto. Um índice com todos os campos do painel não ajudou e **não entra**.
 
@@ -147,42 +147,44 @@ O `.down.sql` apaga os dois índices e a tabela.
 
 ## Contrato de erros
 
-| Status | `type` | Quando | O que a pessoa lê |
-|---|---|---|---|
-| 409 | `proposal-draft` | PDF de um rascunho | "Gere o link antes de baixar o PDF." |
-| 404 | `invalid-link` | PDF ou logo por link vencido, trocado, cancelado ou inventado: os quatro iguais | A página do link que não vale |
-| 404 | `not-found` | Empresa sem logo | Nada: a tela não pede a imagem |
-| 422 | `validation`, campo `logo` | Veja abaixo | — |
-| 413 | `payload-too-large` | Logo acima de 1 MB | "A imagem passa de 1 MB. Use uma menor." |
-| 429 | `rate-limited` | Limites acima | O texto que já existe |
-| 503 | `busy` | Mais de 5 s esperando a vez | "Muitos PDFs sendo gerados agora. Tente de novo em instantes." |
+| Status | `type`                     | Quando                                                                          | O que a pessoa lê                                              |
+| ------ | -------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 409    | `proposal-draft`           | PDF de um rascunho                                                              | "Gere o link antes de baixar o PDF."                           |
+| 404    | `invalid-link`             | PDF ou logo por link vencido, trocado, cancelado ou inventado: os quatro iguais | A página do link que não vale                                  |
+| 404    | `not-found`                | Empresa sem logo                                                                | Nada: a tela não pede a imagem                                 |
+| 422    | `validation`, campo `logo` | Veja abaixo                                                                     | —                                                              |
+| 413    | `payload-too-large`        | Logo acima de 1 MB                                                              | "A imagem passa de 1 MB. Use uma menor."                       |
+| 429    | `rate-limited`             | Limites acima                                                                   | O texto que já existe                                          |
+| 503    | `busy`                     | Mais de 5 s esperando a vez                                                     | "Muitos PDFs sendo gerados agora. Tente de novo em instantes." |
 
 Códigos do campo `logo`: `required`; `unsupported` "Use uma imagem PNG ou JPEG."; `too_large` "A imagem passa de 4.000 × 4.000 pixels."; `unreadable` "Não foi possível ler esta imagem. Tente salvá-la de novo."
 
 ## Arquivos
 
-| Arquivo | Papel |
-|---|---|
-| `apps/api/crates/documents/src/lib.rs` | `Sheet`, `render` e o `World` fechado |
-| `apps/api/crates/documents/src/text.rs` | Deixa um texto imprimível |
-| `apps/api/crates/documents/src/sheet.typ` | O modelo |
-| `apps/api/crates/documents/fonts/` | Quatro TTF e a licença |
-| `apps/api/src/shared/pdf.rs` | Fila de 2 vagas e resposta HTTP |
-| `apps/api/src/modules/tenants/logo.rs` | Conferir, regravar, guardar e ler a logo |
-| `apps/api/src/modules/dashboard/` | `routes`, `service`, `repo` e `dto` |
-| `apps/web/src/lib/features/dashboard/` | Cartões, gráfico, atividades e próximos passos |
-| `apps/web/src/lib/features/tenants/LogoForm.svelte` | Envio e remoção da logo |
-| `apps/web/src/lib/server/api/file.ts` | Entrega um arquivo da API ou uma página de erro |
+| Arquivo                                             | Papel                                           |
+| --------------------------------------------------- | ----------------------------------------------- |
+| `apps/api/crates/documents/src/lib.rs`              | `Sheet`, `render` e o `World` fechado           |
+| `apps/api/crates/documents/src/text.rs`             | Deixa um texto imprimível                       |
+| `apps/api/crates/documents/src/sheet.typ`           | O modelo                                        |
+| `apps/api/crates/documents/fonts/`                  | Quatro TTF e a licença                          |
+| `apps/api/src/shared/pdf.rs`                        | Fila de 2 vagas e resposta HTTP                 |
+| `apps/api/src/modules/tenants/logo.rs`              | Conferir, regravar, guardar e ler a logo        |
+| `apps/api/src/modules/dashboard/`                   | `routes`, `service`, `repo` e `dto`             |
+| `apps/web/src/lib/features/dashboard/`              | Cartões, gráfico, atividades e próximos passos  |
+| `apps/web/src/lib/features/tenants/LogoForm.svelte` | Envio e remoção da logo                         |
+| `apps/web/src/lib/server/api/file.ts`               | Entrega um arquivo da API ou uma página de erro |
 
 ---
 
 ### Task 1: Medir o Typst antes de construir em cima
 
 **Files:**
+
 - Create: `apps/api/crates/documents/{Cargo.toml,src/lib.rs,src/sheet.typ,fonts/*}`
 - Modify: `apps/api/Cargo.toml` (`[workspace]`, dependência `documents`), `apps/api/deny.toml`, `docs/security/security-test-results.md`
 
 **Interfaces:**
+
 - Produces: `documents::render(sheet: &Sheet) -> Result<Vec<u8>, RenderError>`, ainda com uma folha simples: título, tabela de itens e total.
 
 - [x] **Step 1: Anotar o tempo de hoje.** No computador de desenvolvimento, com tudo já compilado, mudar uma linha de `apps/api/src/modules/budgets/service.rs` e rodar `cargo build` três vezes. Anotar a mediana e o tamanho do executável final.
@@ -196,11 +198,13 @@ Códigos do campo `logo`: `required`; `unsupported` "Use uma imagem PNG ou JPEG.
 ### Task 2: O documento em PDF
 
 **Files:**
+
 - Modify: `apps/api/crates/documents/src/{lib.rs,sheet.typ}`, `.github/workflows/ci.yml`, `scripts/api.ps1` (`--workspace` em `test` e `clippy`, `--all` em `fmt`)
 - Create: `apps/api/crates/documents/src/text.rs`
 - Test: no próprio crate
 
 **Interfaces:**
+
 - Produces:
 
 ```rust
@@ -247,19 +251,19 @@ Os testes leem o texto percorrendo `PagedDocument` (`FrameItem::Text`), sem bibl
 
 - [x] **Step 1: Testes que falham**
 
-| Teste | Verificação |
-|---|---|
-| `cabecalho_repete_em_cada_pagina` | 200 itens: mais de uma página, e "Quantidade" aparece uma vez em cada página que tem itens |
-| `codigo_do_typst_sai_como_foi_digitado` | `#eval("1+1")`, `$x$`, `*a*`, `@b`, `= T`, `#image("/etc/passwd")` e `// c` em **todos** os campos de texto saem iguais |
-| `gerador_nao_alcanca_arquivos` | `World::file` e `World::source` com outro caminho e com um pacote: recusados |
-| `emoji_some_e_letra_sem_desenho_vira_interrogacao` | "Festa 🎉 da Ana" → "Festa da Ana"; "山田" → "??"; o PDF é gerado |
-| `palavra_enorme_nao_invade_a_coluna` | Nome de 120 letras sem espaço: nenhum texto da coluna Item passa do limite dela |
-| `quebras_de_linha_sao_mantidas` | "a\n\nb" ocupa três linhas |
-| `total_nao_fica_sozinho` | Com 1 a 60 itens, o total está sempre na mesma página que o último item |
-| `coluna_de_desconto_so_se_houver` | Com e sem desconto |
-| `modelo_passa_na_norma_de_acessibilidade` | `PdfStandards::new(&[PdfStandard::Ua_1])` com logo e 200 itens: sem erro |
-| `textos_no_limite` | 200 itens com descrição de 500, apresentação de 5.000 e condições de 10.000: gera |
-| `memoria_e_esvaziada` | Um texto único do primeiro PDF não aparece no segundo, e `comemo::evict(0)` roda também quando a geração falha |
+| Teste                                              | Verificação                                                                                                             |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `cabecalho_repete_em_cada_pagina`                  | 200 itens: mais de uma página, e "Quantidade" aparece uma vez em cada página que tem itens                              |
+| `codigo_do_typst_sai_como_foi_digitado`            | `#eval("1+1")`, `$x$`, `*a*`, `@b`, `= T`, `#image("/etc/passwd")` e `// c` em **todos** os campos de texto saem iguais |
+| `gerador_nao_alcanca_arquivos`                     | `World::file` e `World::source` com outro caminho e com um pacote: recusados                                            |
+| `emoji_some_e_letra_sem_desenho_vira_interrogacao` | "Festa 🎉 da Ana" → "Festa da Ana"; "山田" → "??"; o PDF é gerado                                                       |
+| `palavra_enorme_nao_invade_a_coluna`               | Nome de 120 letras sem espaço: nenhum texto da coluna Item passa do limite dela                                         |
+| `quebras_de_linha_sao_mantidas`                    | "a\n\nb" ocupa três linhas                                                                                              |
+| `total_nao_fica_sozinho`                           | Com 1 a 60 itens, o total está sempre na mesma página que o último item                                                 |
+| `coluna_de_desconto_so_se_houver`                  | Com e sem desconto                                                                                                      |
+| `modelo_passa_na_norma_de_acessibilidade`          | `PdfStandards::new(&[PdfStandard::Ua_1])` com logo e 200 itens: sem erro                                                |
+| `textos_no_limite`                                 | 200 itens com descrição de 500, apresentação de 5.000 e condições de 10.000: gera                                       |
+| `memoria_e_esvaziada`                              | Um texto único do primeiro PDF não aparece no segundo, e `comemo::evict(0)` roda também quando a geração falha          |
 
 - [x] **Step 2: Ver falhar** com `cargo test -p documents`.
 - [x] **Step 3: Implementar** `render` e `printable`.
@@ -269,22 +273,24 @@ Os testes leem o texto percorrendo `PagedDocument` (`FrameItem::Text`), sem bibl
 ### Task 3: A logo na API
 
 **Files:**
+
 - Create: a migration deste plano (`.up.sql` e `.down.sql`), `apps/api/src/modules/tenants/logo.rs`
 - Modify: `modules/tenants/{mod.rs,routes.rs,dto.rs}`, `shared/rate_limit.rs`, `apps/api/Cargo.toml` (`image`)
 - Test: `apps/api/tests/api/{tenant_logo.rs,records_schema.rs,tenant_isolation.rs}`, testes unitários em `logo.rs`
 
 **Interfaces:**
+
 - Produces:
   - `logo::clean(bytes: &[u8]) -> Result<Vec<u8>, FieldError>`, pura. Roda em `spawn_blocking`, com uma vaga só.
   - `logo::read(tx: &mut TenantTx) -> Result<Option<Vec<u8>>, AppError>`
   - `rate_limit::TENANT_LOGO`: `Limit::new("tenant_logo", 10, HOUR)`
   - `TenantDetails.logo_updated_at: Option<OffsetDateTime>`
 
-| Rota | Acesso | Resposta |
-|---|---|---|
-| `GET /v1/t/{slug}/logo` | Membro | 200 `image/png` · 404 `not-found` |
-| `PUT /v1/t/{slug}/logo`, a imagem no corpo | `tenant.update` | 204 · 413 · 422 · 429 |
-| `DELETE /v1/t/{slug}/logo` | `tenant.update` | 204, também sem logo |
+| Rota                                       | Acesso          | Resposta                          |
+| ------------------------------------------ | --------------- | --------------------------------- |
+| `GET /v1/t/{slug}/logo`                    | Membro          | 200 `image/png` · 404 `not-found` |
+| `PUT /v1/t/{slug}/logo`, a imagem no corpo | `tenant.update` | 204 · 413 · 422 · 429             |
+| `DELETE /v1/t/{slug}/logo`                 | `tenant.update` | 204, também sem logo              |
 
 **`clean`, nesta ordem:** formato pelo conteúdo, só PNG ou JPEG (conferir a lista **explicitamente**: o Typst ativa GIF e WebP na mesma biblioteca); dimensões pelo cabeçalho, antes de decodificar; decodificar com `Limits` de 4.000 × 4.000 e 64 MB; aplicar a rotação do EXIF; reduzir a 512 de lado, sem nunca ampliar; converter para RGBA de 8 bits; gravar PNG.
 
@@ -292,19 +298,19 @@ Auditoria: `tenant.logo_updated` e `tenant.logo_removed`, sem a imagem. Remover 
 
 - [x] **Step 1: Testes que falham**
 
-| Teste | Verificação |
-|---|---|
-| `logo_vira_png_pequeno` | PNG 2.000 × 1.000 → PNG 512 × 256. JPEG → PNG. 100 × 50 continua 100 × 50. A transparência fica |
-| `foto_do_celular_fica_em_pe` | JPEG 300 × 200 com EXIF 6 → 200 × 300, com o canto certo da cor certa |
-| `nada_escondido_sobrevive` | Texto depois do fim do PNG, num bloco `tEXt` e no EXIF: ausente do resultado |
-| `o_que_nao_e_imagem_e_recusado` | SVG, GIF, WebP, HTML e PDF com `Content-Type: image/png`: `unsupported`. Vazio: `required`. PNG cortado: `unreadable` |
-| `imagem_gigante_e_recusada_sem_abrir` | PNG de poucos KB que declara 50.000 × 50.000: `too_large`, sem alocar a imagem |
-| `mais_de_1_mb` | 1.048.576 bytes passa do limite de corpo; um a mais: 413 |
-| `quem_pode_trocar` | Dono e Administrador trocam; Vendas e Leitura: 403, mas leem |
-| `logo_de_outra_empresa` | `GET`, `PUT` e `DELETE` pelo endereço de outra: 404, e a dela não muda |
-| `limite_de_trocas` | A 11ª em 1 h: 429. As recusadas por formato também contam |
+| Teste                                       | Verificação                                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `logo_vira_png_pequeno`                     | PNG 2.000 × 1.000 → PNG 512 × 256. JPEG → PNG. 100 × 50 continua 100 × 50. A transparência fica                         |
+| `foto_do_celular_fica_em_pe`                | JPEG 300 × 200 com EXIF 6 → 200 × 300, com o canto certo da cor certa                                                   |
+| `nada_escondido_sobrevive`                  | Texto depois do fim do PNG, num bloco `tEXt` e no EXIF: ausente do resultado                                            |
+| `o_que_nao_e_imagem_e_recusado`             | SVG, GIF, WebP, HTML e PDF com `Content-Type: image/png`: `unsupported`. Vazio: `required`. PNG cortado: `unreadable`   |
+| `imagem_gigante_e_recusada_sem_abrir`       | PNG de poucos KB que declara 50.000 × 50.000: `too_large`, sem alocar a imagem                                          |
+| `mais_de_1_mb`                              | 1.048.576 bytes passa do limite de corpo; um a mais: 413                                                                |
+| `quem_pode_trocar`                          | Dono e Administrador trocam; Vendas e Leitura: 403, mas leem                                                            |
+| `logo_de_outra_empresa`                     | `GET`, `PUT` e `DELETE` pelo endereço de outra: 404, e a dela não muda                                                  |
+| `limite_de_trocas`                          | A 11ª em 1 h: 429. As recusadas por formato também contam                                                               |
 | `link_ve_a_logo_so_enquanto_ve_o_documento` | Direto no banco: enviada, vista, aprovada e recusada leem 1; vencida e inventada, 0; escrever pelo link atinge 0 linhas |
-| `troca_e_auditoria_andam_juntas` | Com a auditoria quebrada: 500, e a logo antiga continua |
+| `troca_e_auditoria_andam_juntas`            | Com a auditoria quebrada: 500, e a logo antiga continua                                                                 |
 
 - [x] **Step 2: Aplicar a migration e ver falhar** `tenant_logo::`. **Step 3: Implementar. Step 4: Ver passar.**
 - [x] **Step 5: Commit** `feat(api): logo da empresa`
@@ -312,11 +318,13 @@ Auditoria: `tenant.logo_updated` e `tenant.logo_removed`, sem a imagem. Remover 
 ### Task 4: Fila de geração e PDF da empresa
 
 **Files:**
+
 - Create: `apps/api/src/shared/pdf.rs`, `apps/api/src/modules/proposals/sheet.rs`
 - Modify: `app.rs` (`AppState.pdf: PdfQueue`), `cli.rs`, `shared/{error.rs,rate_limit.rs}`, `modules/{budgets,proposals}/{routes.rs,service.rs}`, `tests/api/common/app.rs`
 - Test: `apps/api/tests/api/pdf.rs`, unitários em `pdf.rs` e `sheet.rs`
 
 **Interfaces:**
+
 - Consumes: `documents::{Sheet, render}`, `logo::read`, `StoredDocument`, `repo::live`.
 - Produces:
   - `PdfQueue::new(slots: usize, wait: Duration)` e `PdfQueue::render(&self, sheet: Sheet) -> Result<Vec<u8>, AppError>`. A vaga (`OwnedSemaphorePermit`) entra na tarefa de `spawn_blocking`: quem desiste não a devolve antes da hora. Sem vaga a tempo: `AppError::Busy`.
@@ -327,12 +335,12 @@ Auditoria: `tenant.logo_updated` e `tenant.logo_removed`, sem a imagem. Remover 
   - `rate_limit::PDF_USER` (20 em 1 min). O `PDF_IP` (10 em 1 min) nasce na Task 5, que é quem o usa
   - `AppError::ProposalDraft` → 409 `proposal-draft`
 
-| Rota | Acesso | Resposta |
-|---|---|---|
-| `GET /v1/t/{slug}/budgets/{id}/pdf` | Membro | 200 · 404 · 429 · 503 |
+| Rota                                  | Acesso | Resposta                                     |
+| ------------------------------------- | ------ | -------------------------------------------- |
+| `GET /v1/t/{slug}/budgets/{id}/pdf`   | Membro | 200 · 404 · 429 · 503                        |
 | `GET /v1/t/{slug}/proposals/{id}/pdf` | Membro | 200 · 404 · 409 `proposal-draft` · 429 · 503 |
 
-**Textos de `notice`:** enviada e visualizada, nenhum; aprovada, "Aprovada por Maria Souza em 26/12/2026." ou, se a empresa registrou, "Registrada como aprovada por *empresa* em …"; recusada, igual, com "Recusada"; vencida, "Esta proposta venceu em …"; cancelada, "Esta proposta foi cancelada em … e não vale mais."
+**Textos de `notice`:** enviada e visualizada, nenhum; aprovada, "Aprovada por Maria Souza em 26/12/2026." ou, se a empresa registrou, "Registrada como aprovada por _empresa_ em …"; recusada, igual, com "Recusada"; vencida, "Esta proposta venceu em …"; cancelada, "Esta proposta foi cancelada em … e não vale mais."
 
 **Ordem de um pedido:** limite → fotografia do banco (documento, logo) → fechar a transação → gerar → auditoria `budget.exported` ou `proposal.exported` com `{"number": 12}` → responder. **Nenhuma conexão fica presa durante a geração**: duas gerações lentas não podem parar a API.
 
@@ -340,20 +348,20 @@ Orçamento com proposta aprovada usa o documento congelado inteiro, inclusive os
 
 - [x] **Step 1: Testes que falham**
 
-| Teste | Verificação |
-|---|---|
-| `pdf_do_orcamento_e_da_proposta` | 200, começa com `%PDF`, `orcamento-12.pdf`, `proposta-12.pdf` e, na versão 2, `proposta-12-v2.pdf` |
-| `titulo_nao_vai_para_o_nome_do_arquivo` | Título com `"`, `/` e quebra de linha: o mesmo nome fixo |
-| `pdf_de_outra_empresa` | As duas rotas pelo endereço de outra empresa e com `id` alheio: 404, sem auditoria |
-| `rascunho_nao_tem_pdf` | 409 `proposal-draft` |
-| `aprovado_exporta_o_que_foi_aprovado` | Orçamento, cliente e empresa mudados depois da aprovação: `sheet::budget` traz os valores antigos |
-| `folha_mascara_o_cpf` | O CPF do cliente nunca aparece inteiro nas duas folhas; e-mail, telefone e endereço dele não aparecem |
-| `folha_diz_que_nao_vale_mais` | Cada situação e o texto exato acima |
-| `todas_as_funcoes_exportam` | Leitura: 200 |
-| `tres_ao_mesmo_tempo` | Com 2 vagas presas, o terceiro espera; passados 5 s, 503. Se quem ocupava desistir, a vaga continua ocupada até a geração acabar |
-| `gerar_nao_prende_conexao` | Banco com 1 conexão e uma geração parada: outro pedido ao banco responde |
-| `limite_por_pessoa` | O 21º em 1 min: 429 com `Retry-After`; outra pessoa passa |
-| `exportar_e_auditoria_andam_juntos` | Auditoria quebrada: 500 e nenhum byte do PDF. Um 503 não deixa registro |
+| Teste                                   | Verificação                                                                                                                      |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `pdf_do_orcamento_e_da_proposta`        | 200, começa com `%PDF`, `orcamento-12.pdf`, `proposta-12.pdf` e, na versão 2, `proposta-12-v2.pdf`                               |
+| `titulo_nao_vai_para_o_nome_do_arquivo` | Título com `"`, `/` e quebra de linha: o mesmo nome fixo                                                                         |
+| `pdf_de_outra_empresa`                  | As duas rotas pelo endereço de outra empresa e com `id` alheio: 404, sem auditoria                                               |
+| `rascunho_nao_tem_pdf`                  | 409 `proposal-draft`                                                                                                             |
+| `aprovado_exporta_o_que_foi_aprovado`   | Orçamento, cliente e empresa mudados depois da aprovação: `sheet::budget` traz os valores antigos                                |
+| `folha_mascara_o_cpf`                   | O CPF do cliente nunca aparece inteiro nas duas folhas; e-mail, telefone e endereço dele não aparecem                            |
+| `folha_diz_que_nao_vale_mais`           | Cada situação e o texto exato acima                                                                                              |
+| `todas_as_funcoes_exportam`             | Leitura: 200                                                                                                                     |
+| `tres_ao_mesmo_tempo`                   | Com 2 vagas presas, o terceiro espera; passados 5 s, 503. Se quem ocupava desistir, a vaga continua ocupada até a geração acabar |
+| `gerar_nao_prende_conexao`              | Banco com 1 conexão e uma geração parada: outro pedido ao banco responde                                                         |
+| `limite_por_pessoa`                     | O 21º em 1 min: 429 com `Retry-After`; outra pessoa passa                                                                        |
+| `exportar_e_auditoria_andam_juntos`     | Auditoria quebrada: 500 e nenhum byte do PDF. Um 503 não deixa registro                                                          |
 
 - [x] **Step 2: Ver falhar** `pdf::`. **Step 3: Implementar. Step 4: Ver passar.**
 - [x] **Step 5: Commit** `feat(api): PDF de orçamentos e propostas`
@@ -361,29 +369,31 @@ Orçamento com proposta aprovada usa o documento congelado inteiro, inclusive os
 ### Task 5: PDF e logo pelo link
 
 **Files:**
+
 - Modify: `modules/proposals/{public.rs,routes.rs,dto.rs}`, `modules/tenants/proposal_link.rs`
 - Test: `apps/api/tests/api/proposal_link.rs`
 
 **Interfaces:**
+
 - Consumes: `PdfQueue::render`, `sheet::{proposal, notice}`, `PDF_IP`.
 - Produces: `ProposalLinkTx::logo(&mut self) -> Result<Option<Vec<u8>>, AppError>`; `PublicProposal.logo: bool`, falso quando venceu.
 
-| Rota, com `{"token"}` no corpo | Resposta |
-|---|---|
-| `POST /v1/public/proposals/pdf` | 200 · 404 `invalid-link` · 429 · 503 |
+| Rota, com `{"token"}` no corpo   | Resposta                                              |
+| -------------------------------- | ----------------------------------------------------- |
+| `POST /v1/public/proposals/pdf`  | 200 · 404 `invalid-link` · 429 · 503                  |
 | `POST /v1/public/proposals/logo` | 200 `image/png` · 404 `invalid-link`, também sem logo |
 
 Saiu diferente: `LinkedProposal` ganhou `has_logo`, e `ProposalLinkTx` ganhou `closed_on()`, para o PDF dizer o dia da resposta. O limite `PDF_IP` só conta depois de o link existir. O caso `pdf_de_link_que_nao_vale` ficou nos testes que já comparavam as respostas, `todo_link_que_nao_vale_responde_igual` e `vencida_nao_entrega_nada`; a fila cheia tem o seu, `fila_do_pdf_pelo_link`.
 
 - [x] **Step 1: Testes que falham**
 
-| Teste | Verificação |
-|---|---|
-| `cliente_baixa_o_pdf` | Enviada, aprovada e recusada: 200, com o nome de arquivo fixo. Não conta como visualização e não cria evento |
-| `pdf_de_link_que_nao_vale` | Vencida, trocada, cancelada, inventada e malformada: respostas **idênticas** (`fingerprint`), nas duas rotas |
-| `membro_tambem_baixa_pelo_link` | 200 |
-| `limite_por_endereco` | O 11º em 1 min do mesmo IP: 429; de outro IP, 200. Links inventados não gastam a fila |
-| `logo_nova_vale_para_proposta_antiga` | Trocar a logo depois do envio muda a imagem, e o `document` gravado continua igual |
+| Teste                                 | Verificação                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `cliente_baixa_o_pdf`                 | Enviada, aprovada e recusada: 200, com o nome de arquivo fixo. Não conta como visualização e não cria evento |
+| `pdf_de_link_que_nao_vale`            | Vencida, trocada, cancelada, inventada e malformada: respostas **idênticas** (`fingerprint`), nas duas rotas |
+| `membro_tambem_baixa_pelo_link`       | 200                                                                                                          |
+| `limite_por_endereco`                 | O 11º em 1 min do mesmo IP: 429; de outro IP, 200. Links inventados não gastam a fila                        |
+| `logo_nova_vale_para_proposta_antiga` | Trocar a logo depois do envio muda a imagem, e o `document` gravado continua igual                           |
 
 - [x] **Step 2: Ver falhar** `proposal_link::`. **Step 3: Implementar. Step 4: Ver passar.**
 - [x] **Step 5: Commit** `feat(api): PDF e logo pelo link da proposta`
@@ -391,11 +401,13 @@ Saiu diferente: `LinkedProposal` ganhou `has_logo`, e `ProposalLinkTx` ganhou `c
 ### Task 6: O painel na API
 
 **Files:**
+
 - Create: `apps/api/src/modules/dashboard/{mod.rs,routes.rs,service.rs,repo.rs,dto.rs}`
 - Modify: `modules/mod.rs`, `openapi.rs`
 - Test: `apps/api/tests/api/dashboard.rs`
 
 **Interfaces:**
+
 - Produces: `GET /v1/t/{slug}/dashboard?period=30d|90d|12m`, para qualquer membro. Sem `period`, `30d`; outro valor, 422.
 
 ```rust
@@ -471,19 +483,19 @@ Saiu diferente: uma proposta com situação `expired` conta pelo `valid_until`, 
 
 - [x] **Step 1: Testes que falham**
 
-| Teste | Verificação |
-|---|---|
-| `cada_indicador_segue_a_definicao` | Os oito orçamentos da [tabela do ensaio](#ensaio-no-banco): em aberto 1 (210.00), aprovadas 2 (820.00), encerrados 3, conversão 67, e os pontos nos dias certos |
-| `vencida_seguida_de_aprovada_conta_uma_vez` | Conversão 100, e não 50 |
-| `sem_encerrados_a_taxa_e_vazia` | `null`, nunca 0. Com uma recusada: 0 |
-| `cartoes_sao_a_soma_do_grafico` | Nos três períodos, `approved.total` é a soma de `points[].approved` |
-| `dia_de_sao_paulo` | Aprovada às 02:30 UTC conta no dia anterior |
-| `pontos_de_cada_periodo` | 30 pontos por dia; 13 ou 14 por semana, o primeiro em `from` e os outros em segundas; 12 por mês, sempre no dia 1º. Dias vazios vêm com zero |
-| `aprovado_vale_o_que_foi_aprovado` | Orçamento editado depois do envio: "criados" soma o valor aprovado |
-| `arquivados_continuam_contando` | Orçamento arquivado conta; cliente arquivado, não |
-| `atividades_recentes` | 10, na ordem; rascunho, troca de link e cancelamento não aparecem; `by_company` certo nos dois casos |
-| `painel_so_da_propria_empresa` | Duas empresas com dados: nenhum número se mistura. Quem não participa: 404 |
-| `empresa_nova` | `started` falso, totais zero e pontos zerados. Depois de criar e excluir um orçamento, verdadeiro |
+| Teste                                       | Verificação                                                                                                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cada_indicador_segue_a_definicao`          | Os oito orçamentos da [tabela do ensaio](#ensaio-no-banco): em aberto 1 (210.00), aprovadas 2 (820.00), encerrados 3, conversão 67, e os pontos nos dias certos |
+| `vencida_seguida_de_aprovada_conta_uma_vez` | Conversão 100, e não 50                                                                                                                                         |
+| `sem_encerrados_a_taxa_e_vazia`             | `null`, nunca 0. Com uma recusada: 0                                                                                                                            |
+| `cartoes_sao_a_soma_do_grafico`             | Nos três períodos, `approved.total` é a soma de `points[].approved`                                                                                             |
+| `dia_de_sao_paulo`                          | Aprovada às 02:30 UTC conta no dia anterior                                                                                                                     |
+| `pontos_de_cada_periodo`                    | 30 pontos por dia; 13 ou 14 por semana, o primeiro em `from` e os outros em segundas; 12 por mês, sempre no dia 1º. Dias vazios vêm com zero                    |
+| `aprovado_vale_o_que_foi_aprovado`          | Orçamento editado depois do envio: "criados" soma o valor aprovado                                                                                              |
+| `arquivados_continuam_contando`             | Orçamento arquivado conta; cliente arquivado, não                                                                                                               |
+| `atividades_recentes`                       | 10, na ordem; rascunho, troca de link e cancelamento não aparecem; `by_company` certo nos dois casos                                                            |
+| `painel_so_da_propria_empresa`              | Duas empresas com dados: nenhum número se mistura. Quem não participa: 404                                                                                      |
+| `empresa_nova`                              | `started` falso, totais zero e pontos zerados. Depois de criar e excluir um orçamento, verdadeiro                                                               |
 
 - [x] **Step 2: Ver falhar** `dashboard::`. **Step 3: Implementar. Step 4: Ver passar.**
 - [x] **Step 5: Commit** `feat(api): painel da empresa`
@@ -491,14 +503,17 @@ Saiu diferente: uma proposta com situação `expired` conta pelo `valid_until`, 
 ### Task 7: PDF e logo no site
 
 **Files:**
+
 - Create: `lib/server/api/file.ts`, `lib/features/tenants/LogoForm.svelte`; `+server.ts` em `(app)/t/[slug=slug]/orcamentos/[id=uuid]/pdf`, `(app)/t/[slug=slug]/propostas/[id=uuid]/pdf`, `p/[token]/pdf` e `p/[token]/logo`
 - Modify: `ProposalDocument.svelte` (`logo?: string`), páginas de orçamento, proposta, `/p/[token]` e configurações, `lib/api/problem.ts`, `compose.yaml` e `playwright.accounts.config.ts` (`BODY_SIZE_LIMIT` `2M`)
 - Test: `file.spec.ts`, `logo-form.svelte.spec.ts`, `proposal-document.svelte.spec.ts` e os testes das páginas
 
 **Interfaces:**
+
 - Produces: `deliver(event: RequestEvent, upstream: Response): Response`. Repassa só `content-type` e `content-disposition`, com `cache-control: private, no-store`. Se a API recusou, chama `error()` com o texto do contrato, para a pessoa ver uma página, e não um JSON.
 
 **Na tela:**
+
 - "Baixar PDF" é um link comum, sem o atributo `download`: assim um erro abre a página de erro em vez de baixar um arquivo quebrado. Fica no orçamento salvo e com itens, na proposta que não é rascunho e na página do cliente, longe de Aprovar e Recusar. No orçamento com mudanças por salvar, uma linha avisa: "O PDF traz a última versão salva."
 - Logo em Configurações, para quem tem `tenant.update`: a imagem atual sobre fundo claro, "Escolher imagem", "Remover" e a ajuda "PNG ou JPEG, até 1 MB. Aparece nas propostas e nos PDFs, inclusive nas já enviadas." O navegador confere tamanho e tipo antes de enviar. Sem JavaScript, o formulário funciona.
 - A imagem usa `?v=` com a data da troca, para a nova aparecer na hora. Na folha, altura máxima de 64 px e `alt` com o nome da empresa.
@@ -514,14 +529,14 @@ Saiu diferente:
 
 - [x] **Step 1: Testes que falham**
 
-| Teste | Verificação |
-|---|---|
-| `entrega o arquivo` | Só os cabeçalhos permitidos saem; nenhum `set-cookie` |
-| `mostra uma página quando a API recusa` | 404, 409, 429 e 503 viram `error()` com o texto do contrato |
-| `o link vencido não oferece o PDF` | A página do cliente vencida não tem o link nem pede a logo |
-| `rascunho não oferece o PDF` | Nem na página, nem no orçamento sem itens |
-| `recusa antes de enviar` | Arquivo de 1.048.577 bytes e `image/svg+xml`: aviso no campo, nenhum envio |
-| `folha com e sem logo` | Com logo, uma imagem com o nome da empresa; sem logo, nenhuma imagem |
+| Teste                                   | Verificação                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| `entrega o arquivo`                     | Só os cabeçalhos permitidos saem; nenhum `set-cookie`                      |
+| `mostra uma página quando a API recusa` | 404, 409, 429 e 503 viram `error()` com o texto do contrato                |
+| `o link vencido não oferece o PDF`      | A página do cliente vencida não tem o link nem pede a logo                 |
+| `rascunho não oferece o PDF`            | Nem na página, nem no orçamento sem itens                                  |
+| `recusa antes de enviar`                | Arquivo de 1.048.577 bytes e `image/svg+xml`: aviso no campo, nenhum envio |
+| `folha com e sem logo`                  | Com logo, uma imagem com o nome da empresa; sem logo, nenhuma imagem       |
 
 - [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** com `pnpm --filter web test:unit`.
 - [x] **Step 5: Commit** `feat(web): PDF e logo`
@@ -529,15 +544,18 @@ Saiu diferente:
 ### Task 8: O painel no site
 
 **Files:**
+
 - Create: `lib/features/dashboard/{Indicators.svelte,SentApprovedChart.svelte,RecentActivity.svelte,NextSteps.svelte,PeriodLinks.svelte,dashboard.ts}`, `(app)/t/[slug=slug]/+page.server.ts`
 - Modify: `(app)/t/[slug=slug]/+page.svelte`, `lib/components/ui/chart/LineChart.svelte` (marcas do eixo espaçadas)
 - Test: `dashboard.spec.ts`, `dashboard.svelte.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `GET /v1/t/{slug}/dashboard`, `LazyLineChart`, `formatCurrency`, `formatDay`.
 - Produces: `parsePeriod(value: string | null): '30d' | '90d' | '12m'`; `pointLabel(day: string, period): string` ("26/12", "Semana de 21/12" e "dez. 2026"); `activityText(activity): string`.
 
 **Na tela:**
+
 - O período fica no endereço (`?periodo=90d`), em três links com `aria-current`. Funciona sem JavaScript e com o botão Voltar. Um valor desconhecido vira 30 dias.
 - Cinco cartões, cada um com o número, o valor e **a definição numa linha curta**: "Clientes ativos hoje", "Criados no período", "Enviadas e no prazo, hoje", "Aprovadas no período", "Aprovados entre os encerrados: 2 de 3". Sem encerrados, a taxa mostra "—" e "Nenhuma proposta encerrada no período".
 - O gráfico só é carregado quando entra na tela (`IntersectionObserver`). Abaixo, "Ver os números" abre uma tabela com os mesmos dados, que também atende quem usa leitor de tela ou está sem JavaScript.
@@ -545,24 +563,32 @@ Saiu diferente:
 - Empresa nova: "Cadastre um cliente" e "Monte o primeiro orçamento", com o que já foi feito marcado, no lugar dos cartões. Quem só lê vê o texto sem os botões.
 - Se o painel falhar, o Início abre com um aviso e "Tentar de novo". O resto do menu continua funcionando.
 
-- [ ] **Step 1: Testes que falham**
+Saiu diferente:
 
-| Teste | Verificação |
-|---|---|
-| `período do endereço` | Os três valores, ausente e inventado |
-| `taxa vazia é um traço` | `null` → "—"; `0` → "0%" |
-| `resposta registrada pela empresa não parece do cliente` | Os dois textos exatos |
-| `tabela e gráfico têm os mesmos números` | Um por ponto, com os valores em reais |
-| `empresa nova vê os próximos passos` | Sem cartões; com `customers` maior que zero, o primeiro passo marcado |
-| `leitura não vê botões que não pode usar` | Sem `customers.write` e `budgets.write` |
-| `eixo legível a 375 px` | 30 pontos: nenhuma marca se sobrepõe |
+- No eixo, a semana é só "21/12": "Semana de 21/12" não cabe a 375 px. O nome completo está na tabela.
+- Sem nada enviado nem aprovado no período, a tela diz isso no lugar do gráfico e da tabela.
+- "Novo orçamento" foi para o alto do Início, e "Convidar pessoas" ficou abaixo dos próximos passos, só para quem pode.
+- Os testes da carga e da página ficaram junto da rota (`page.server.spec.ts` e `page.svelte.spec.ts`).
 
-- [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar.**
-- [ ] **Step 5: Commit** `feat(web): painel da empresa`
+- [x] **Step 1: Testes que falham**
+
+| Teste                                                    | Verificação                                                           |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `período do endereço`                                    | Os três valores, ausente e inventado                                  |
+| `taxa vazia é um traço`                                  | `null` → "—"; `0` → "0%"                                              |
+| `resposta registrada pela empresa não parece do cliente` | Os dois textos exatos                                                 |
+| `tabela e gráfico têm os mesmos números`                 | Um por ponto, com os valores em reais                                 |
+| `empresa nova vê os próximos passos`                     | Sem cartões; com `customers` maior que zero, o primeiro passo marcado |
+| `leitura não vê botões que não pode usar`                | Sem `customers.write` e `budgets.write`                               |
+| `eixo legível a 375 px`                                  | 30 pontos: nenhuma marca se sobrepõe                                  |
+
+- [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar.**
+- [x] **Step 5: Commit** `feat(web): painel da empresa`
 
 ### Task 9: Demonstração, ponta a ponta e medições
 
 **Files:**
+
 - Modify: `apps/api/src/cli.rs`, `tests/api/seed_demo.rs`, `tests/accounts/{proposals,budgets,tenants,a11y}.e2e.ts`, `infra/docker/api.Dockerfile` (se faltar algo ao crate)
 - Create: `tests/accounts/dashboard.e2e.ts`
 
@@ -570,15 +596,15 @@ Saiu diferente:
 
 - [ ] **Step 1: Testes que falham**
 
-| Teste | Verificação |
-|---|---|
-| `demonstracao_tem_dados_identificados` | As seis situações existem; nenhum nome ou título sem "(demonstração)"; nenhum e-mail enviado |
-| `rodar_de_novo_nao_muda_nada` (já existe) | Continua passando, também para os dados novos |
-| Cenário "PDF pela empresa e pelo cliente" | Baixa nos dois lados, com o nome certo e `%PDF`; o cliente está sem sessão |
-| Cenário "Vencida" (já existe) | Repete a prova: `/p/<token>/pdf` e `/logo` dão a página do link que não vale |
-| Cenário "Logo" | Envia, vê na folha e na página do cliente, troca, remove; e sem JavaScript |
-| Cenário "Painel" | Empresa nova → próximos passos → orçamento, envio e aprovação → os números mudam; troca de período; sem JavaScript |
-| Acessibilidade | Painel, configurações com logo e folha com logo, nos dois temas, a 375 px e no computador |
+| Teste                                     | Verificação                                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `demonstracao_tem_dados_identificados`    | As seis situações existem; nenhum nome ou título sem "(demonstração)"; nenhum e-mail enviado                       |
+| `rodar_de_novo_nao_muda_nada` (já existe) | Continua passando, também para os dados novos                                                                      |
+| Cenário "PDF pela empresa e pelo cliente" | Baixa nos dois lados, com o nome certo e `%PDF`; o cliente está sem sessão                                         |
+| Cenário "Vencida" (já existe)             | Repete a prova: `/p/<token>/pdf` e `/logo` dão a página do link que não vale                                       |
+| Cenário "Logo"                            | Envia, vê na folha e na página do cliente, troca, remove; e sem JavaScript                                         |
+| Cenário "Painel"                          | Empresa nova → próximos passos → orçamento, envio e aprovação → os números mudam; troca de período; sem JavaScript |
+| Acessibilidade                            | Painel, configurações com logo e folha com logo, nos dois temas, a 375 px e no computador                          |
 
 - [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
 - [ ] **Step 5: Medir**, com a versão final: PDF de 1, 20 e 200 itens; 10 pedidos ao mesmo tempo; memória depois de 200 PDFs; painel nos três períodos com 20 mil orçamentos; JavaScript inicial de cada página; imagem Docker da API.
@@ -595,17 +621,17 @@ Saiu diferente:
 
 ## Critérios de pronto e onde cada um é provado
 
-| Critério da especificação | Tarefa | Prova |
-|---|---|---|
-| Medição do Typst registrada e dentro dos limites | 1, 9 | Tabela em `security-test-results.md` |
-| 200 itens repetem o cabeçalho | 2 | `cabecalho_repete_em_cada_pagina` |
-| Texto que parece código sai como foi digitado | 2 | `codigo_do_typst_sai_como_foi_digitado`, `gerador_nao_alcanca_arquivos` |
-| Ninguém exporta documento de outra empresa | 4, 5 | `pdf_de_outra_empresa`, `pdf_de_link_que_nao_vale` |
-| Arquivo disfarçado, SVG e imagem gigante recusados | 3 | `o_que_nao_e_imagem_e_recusado`, `imagem_gigante_e_recusada_sem_abrir` |
-| Cada indicador com teste da definição | 6 | `cada_indicador_segue_a_definicao`, `vencida_seguida_de_aprovada_conta_uma_vez` |
-| Limites de PDF e metas medidos | 4, 5, 9 | `limite_por_pessoa`, `limite_por_endereco` e as medições |
-| `seed-demo` com dados identificados | 9 | `demonstracao_tem_dados_identificados` |
-| Vencida não entrega PDF (repetido do bloco 3) | 5, 9 | `pdf_de_link_que_nao_vale`; cenário "Vencida" |
+| Critério da especificação                          | Tarefa  | Prova                                                                           |
+| -------------------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| Medição do Typst registrada e dentro dos limites   | 1, 9    | Tabela em `security-test-results.md`                                            |
+| 200 itens repetem o cabeçalho                      | 2       | `cabecalho_repete_em_cada_pagina`                                               |
+| Texto que parece código sai como foi digitado      | 2       | `codigo_do_typst_sai_como_foi_digitado`, `gerador_nao_alcanca_arquivos`         |
+| Ninguém exporta documento de outra empresa         | 4, 5    | `pdf_de_outra_empresa`, `pdf_de_link_que_nao_vale`                              |
+| Arquivo disfarçado, SVG e imagem gigante recusados | 3       | `o_que_nao_e_imagem_e_recusado`, `imagem_gigante_e_recusada_sem_abrir`          |
+| Cada indicador com teste da definição              | 6       | `cada_indicador_segue_a_definicao`, `vencida_seguida_de_aprovada_conta_uma_vez` |
+| Limites de PDF e metas medidos                     | 4, 5, 9 | `limite_por_pessoa`, `limite_por_endereco` e as medições                        |
+| `seed-demo` com dados identificados                | 9       | `demonstracao_tem_dados_identificados`                                          |
+| Vencida não entrega PDF (repetido do bloco 3)      | 5, 9    | `pdf_de_link_que_nao_vale`; cenário "Vencida"                                   |
 
 ## Fora deste bloco
 
