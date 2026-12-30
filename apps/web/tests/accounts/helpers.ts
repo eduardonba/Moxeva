@@ -210,6 +210,27 @@ export async function callApi<T = unknown>(
 export const usePlan = (page: Page, address: string, plan: 'free' | 'professional' | 'team') =>
 	callApi(page, 'PUT', `${address}/subscription`, { plan });
 
+/** Cadastra pela API tantos clientes, sem passar pela tela. Devolve o último. */
+export async function fillCustomers(page: Page, address: string, count: number): Promise<string> {
+	let id = '';
+	for (let i = 1; i <= count; i++) {
+		const body = { kind: 'person', name: `Cliente ${i}`, address: null, notes: null };
+		const empty = { document: null, email: null, phone: null };
+		const path = `${address}/customers`;
+		({ id } = await callApi<{ id: string }>(page, 'POST', path, { ...body, ...empty }));
+	}
+	return `${address}/clientes/${id}`;
+}
+
+/** Cria pela API um orçamento com um item, pronto para virar proposta. */
+export async function readyBudget(page: Page, customer: string, title: string): Promise<string> {
+	const [address, customer_id] = customer.split('/clientes/');
+	const body = { customer_id, title };
+	const { id } = await callApi<{ id: string }>(page, 'POST', `${address}/budgets`, body);
+	await fillBudget(page, `${address}/orcamentos/${id}`, [looseItem('Lente')]);
+	return `${address}/orcamentos/${id}`;
+}
+
 /** Daqui a tantos dias, como a API recebe uma data. */
 export const dayFromNow = (days: number): string =>
 	new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);

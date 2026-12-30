@@ -37,3 +37,15 @@ export function runSql(sql: string): void {
 	}
 	throw new Error('psql não encontrado. Ele vem com o PostgreSQL ("Command Line Tools").');
 }
+
+/** O mesmo, dentro de uma empresa. `address` é o dela, como `/t/atelie-lume`. */
+export function runTenantSql(address: string, sql: string): void {
+	const tenant = `(SELECT id FROM tenants WHERE slug = '${address.split('/').at(-1)}')`;
+	runSql(`
+		SET LOCAL row_security = on;
+		ALTER TABLE tenants NO FORCE ROW LEVEL SECURITY;
+		SELECT set_config('app.tenant_id', ${tenant}::text, true);
+		ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
+		${sql}
+	`);
+}

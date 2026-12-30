@@ -1,12 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { runTenantSql } from './database.js';
 import {
 	addBudget,
 	addCustomer,
 	addItem,
+	callApi,
 	createTenant,
 	expect,
 	fillBudget,
+	fillCustomers,
 	invite,
 	joinWithNewAccount,
 	looseItem,
@@ -14,6 +17,7 @@ import {
 	newPerson,
 	png,
 	readLink,
+	readyBudget,
 	sendProposal,
 	signUp,
 	test,
@@ -223,6 +227,90 @@ test('membros', async ({ page, browser }) => {
 	await check(page, 'convidar com erro');
 	await page.goto('/empresas');
 	await check(page, 'suas empresas com a saída');
+});
+
+test('plano', async ({ page }) => {
+	test.slow(); // São 44 análises do axe: 11 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	const plan = `${address}/configuracoes/plano`;
+	await page.goto(plan);
+	await check(page, 'plano, longe dos limites');
+	const customer = await fillCustomers(page, address, 40);
+	await invite(page, address, newEmail(), 'Vendas');
+	await page.goto(plan);
+	await expect(page.getByText('Perto do limite')).toBeVisible();
+	await expect(page.getByText('No limite', { exact: true })).toBeVisible();
+	await check(page, 'plano, perto e no limite');
+	await page.goto(`${address}/clientes/novo`);
+	await expect(page.getByRole('note')).toBeVisible();
+	await check(page, 'novo cliente com o aviso');
+	await page.goto(`${address}/orcamentos/novo`);
+	await expect(page.getByRole('note')).toBeVisible();
+	await check(page, 'novo orçamento com o aviso');
+	await page.goto(`${address}/membros`);
+	await page.getByLabel('E-mail').fill(newEmail());
+	await page.getByRole('button', { name: 'Enviar convite', exact: true }).click();
+	await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+	await check(page, 'membros com o aviso e a recusa');
+
+	for (let i = 1; i <= 8; i++) {
+		await sendProposal(page, await readyBudget(page, customer, `Orçamento ${i}`));
+	}
+	const [, id] = (await readyBudget(page, customer, 'Mais um')).split('/orcamentos/');
+	const draft = await callApi<{ id: string }>(page, 'POST', `${address}/budgets/${id}/proposals`);
+	await page.goto(`${address}/propostas/${draft.id}`);
+	await expect(page.getByRole('note')).toBeVisible();
+	await check(page, 'rascunho com o aviso');
+	await page.goto(customer);
+	await page.getByRole('button', { name: 'Arquivar' }).click();
+	await expect(page.getByRole('button', { name: 'Desarquivar' })).toBeVisible();
+	await fillCustomers(page, address, 1);
+	await page.reload();
+	await expect(page.getByRole('note')).toBeVisible();
+	await check(page, 'cliente arquivado com o aviso');
+
+	await usePlan(page, address, 'team');
+	await page.goto(plan);
+	// Só com o teclado: descer abre a pergunta com o foco dentro dela, e Escape devolve o foco.
+	const lower = page.getByRole('button', { name: 'Mudar para o Grátis' });
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await lower.focus();
+	await page.keyboard.press('Enter');
+	const dialog = page.getByRole('dialog', { name: 'Mudar para o Grátis?' });
+	await expect(dialog).toBeVisible();
+	expect(await dialog.evaluate((box) => box.contains(document.activeElement))).toBe(true);
+	await check(page, 'pergunta de descer');
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await usePlan(page, address, 'free');
+	for (let i = 0; i < 2; i++) {
+		const body = { email: newEmail(), role: 'viewer' };
+		await callApi(page, 'POST', `${address}/invitations`, body);
+	}
+	runTenantSql(
+		address,
+		"UPDATE subscriptions SET next_plan_on = date_trunc('month', app_today()::timestamp)::date;"
+	);
+	await page.goto(plan);
+	await expect(page.getByText('Acima do limite')).toBeVisible();
+	await check(page, 'plano, acima do limite');
+	await usePlan(page, address, 'team');
+	await page.reload();
+	// Enviado direto, como antes de o JavaScript carregar.
+	await page
+		.locator('form[action="?/descer"]')
+		.first()
+		.evaluate((form: HTMLFormElement) => {
+			form.submit();
+		});
+	await expect(page.getByRole('main').getByRole('alert')).toContainText('Mudar para o');
+	await check(page, 'pergunta de descer na página');
+	await usePlan(page, address, 'free');
+	await page.goto(plan);
+	await expect(page.getByRole('button', { name: 'Continuar no Equipe' })).toBeVisible();
+	await check(page, 'plano com a troca marcada');
 });
 
 test('clientes', async ({ page }) => {
