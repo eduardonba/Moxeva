@@ -7,14 +7,18 @@ Decisões tomadas durante a implementação do [plano do bloco 1](etapa-6-bloco-
 - **Tela de auditoria**, em Configurações, para Dono e Administrador. Cada linha é uma frase, como "Ana mudou telefone do cliente Padaria Sol.", com o dia e a hora. Dá para filtrar por pessoa, assunto e período.
 - **O histórico dos orçamentos ganhou um lugar só dele.** Antes, saía da auditoria, que vai ter prazo no bloco 4. Quem usa não vê diferença.
 
-## Falta fazer
+## Conferência manual
 
-**Atualizar o banco de desenvolvimento** (Tarefa 5, passo 1 do plano). A mudança copia o histórico dos orçamentos, confere a cópia e desfaz tudo se algo diferir. Antes, uma cópia de segurança. Enquanto isso não for feito, a versão nova não funciona naquele computador, e o bloco não está fechado.
+Feita em 2026-12-30, no computador de desenvolvimento (Windows), com o site compilado e a API desta versão.
+
+- **Cópia de segurança** antes, restaurada num banco de teste: as contagens de todas as tabelas e a impressão digital do histórico bateram com as do original.
+- **Banco atualizado** (Tarefa 5, passo 1 do plano): 14 eventos em 7 orçamentos, com a mesma impressão digital antes e depois.
+- **Tela conferida pelo site**, na conta de demonstração: lista, filtro por assunto, "Mais antigas", aviso de datas trocadas e o histórico de um orçamento antigo.
+- **Entrou na `main`** no mesmo dia (PR 8).
 
 ## O que não foi verificado
 
-- **A atualização do banco de desenvolvimento**, acima.
-- **Os scripts do Windows.** Nenhum mudou neste bloco.
+- **Os testes automáticos no Windows.** Rodaram só em Linux. Os scripts do Windows não mudaram neste bloco.
 - **Um leitor de tela de verdade.** A acessibilidade foi conferida por programa e pelo teclado.
 
 ## O que a revisão independente achou

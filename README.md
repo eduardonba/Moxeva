@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 5 (módulos comerciais) concluída. Etapa 6 (planos, administração, auditoria e dados pessoais) em andamento: bloco 1, auditoria consultável, programado ([relatório](docs/planning/etapa-6-bloco-1-decisoes-e-pendencias.md)).
+> **Status:** em construção. Etapa 5 (módulos comerciais) concluída. Etapa 6 (planos, administração, auditoria e dados pessoais) em andamento: bloco 1, auditoria consultável, concluído ([relatório](docs/planning/etapa-6-bloco-1-decisoes-e-pendencias.md)).
 >
 > - Etapa 6, bloco 1: o Dono e o Administrador veem, em frases, o que cada pessoa fez na empresa, com filtros por pessoa, assunto e período; as ações são uma lista fechada, da API ao site, e uma sem frase não compila; consultas em menos de 5 ms com 500 mil registros; histórico do orçamento em tabela própria, copiado por uma migration que confere o resultado e desfaz tudo se algo diferir.
 > - Etapa 5, bloco 4: orçamentos e propostas em PDF, gerados pela própria API com Typst, sem serviço externo, rede nem disco; o que se digita nunca vira código do documento; logo conferida pelo conteúdo e refeita pela API, com o mesmo isolamento do resto; geração em fila, com limites por pessoa e por IP; painel com indicadores definidos um a um, calculados na hora e testados, e um gráfico que só carrega quando aparece.
