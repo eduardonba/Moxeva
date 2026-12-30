@@ -107,7 +107,14 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Link público: token de 256 bits, hash, validade, revogação, limites, `noindex` e a mesma resposta para o que não vale — `proposal_link.rs`, `hooks.server.spec.ts`, `proposals.e2e.ts`
 - [x] Link público: fora de logs, auditoria, eventos e `Referer` — `tests/logs.rs`, `proposal_link.rs`, `proposals.e2e.ts`
 - [ ] Link público: proxy de produção sem gravar o caminho de `/p/` nos logs de acesso (Etapa 7)
-- [ ] PDF: autorização antes de gerar, Typst sem rede/arquivos, semáforo e timeout
+- [x] PDF: autorização antes de gerar, e nada por link que não vale ou venceu — `pdf.rs`, `proposal_link.rs`
+- [x] PDF: texto digitado nunca vira código, e o gerador não alcança arquivos nem rede — `crates/documents/src/tests.rs`
+- [x] PDF: dois por vez, espera de até 5 s e limites por pessoa e por IP, sem segurar conexão do banco — `shared/pdf.rs`, `pdf.rs`, `proposal_link.rs`
+- [x] PDF: exportação pela empresa auditada antes de o arquivo sair; nome de arquivo sem texto digitado — `pdf.rs`
+- [x] Logo: tipo pelo conteúdo, SVG e imagem gigante recusados, imagem refeita sem metadados — `tenants/logo.rs`, `tenant_logo.rs`
+- [x] Logo: RLS na tabela, também no contexto do link — `tenant_isolation.rs`, `proposals_schema.rs`
+- [x] Painel: só os números da própria empresa — `dashboard.rs`
+- [ ] PDF e logo: bibliotecas novas conferidas por `cargo-deny`, `cargo audit` e Trivy no GitHub
 
 ### Administração, planos e auditoria (Etapa 6)
 - [ ] `platform_admins` só via CLI; sub-router e pool separados

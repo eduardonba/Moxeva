@@ -2,6 +2,20 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-30 — Etapa 5, bloco 4 (PDF, logo e painel), conferência no Windows
+
+O código que veio da nuvem (`5da6504`), testado de novo no computador de desenvolvimento.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| API | 531 testes, com PostgreSQL de verdade | `cargo test --workspace` | Passou |
+| API | Formatação e Clippy, sem avisos | `cargo fmt`, `cargo clippy` | Passou |
+| Site | 1.296 testes; tipos, Prettier e ESLint sem avisos | Vitest, `svelte-check` | Passou |
+| Contrato | OpenAPI e tipos do site gerados de novo, sem nenhuma diferença | `git status` | Passou |
+| Segredos | Os 12 commits da ramificação | Gitleaks | Nenhum encontrado |
+
+Os cenários de navegador (Playwright) não foram repetidos aqui: passaram na nuvem, e o disco deste computador está quase cheio.
+
 ## 2026-12-30 — Etapa 5, bloco 4 (PDF, logo e painel), ambiente Linux na nuvem
 
 Tarefas 6 a 9. Máquina temporária com 4 processadores e 15 GB, PostgreSQL 18.7 em contêiner e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. O bloco só fecha com a Tarefa 10.

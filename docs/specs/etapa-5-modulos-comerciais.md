@@ -384,14 +384,14 @@ Propostas, link, página do cliente e os dados da empresa (4.6), sem a logo.
 ### Bloco 4 — PDF, logo e painel
 
 **Pronto quando**
-- [ ] A medição do Typst está registrada e dentro dos limites da seção 8
-- [ ] O PDF de 200 itens repete o cabeçalho da tabela em cada página
-- [ ] Texto que parece código do Typst sai impresso como foi digitado
-- [ ] Ninguém exporta documento de outra empresa
-- [ ] Arquivo disfarçado de imagem, SVG e imagem gigante são recusados
-- [ ] Cada indicador do painel tem teste com a definição da seção 4.7, inclusive versão vencida seguida de aprovada
-- [ ] Os limites de PDF da seção 9.2 e as metas da seção 12 foram medidos
-- [ ] `api seed-demo` cria clientes, orçamentos e propostas, todos identificados como demonstração
+- [x] A medição do Typst está registrada e dentro dos limites da seção 8 ([resultados](../security/security-test-results.md))
+- [x] O PDF de 200 itens repete o cabeçalho da tabela em cada página (`crates/documents/src/tests.rs`)
+- [x] Texto que parece código do Typst sai impresso como foi digitado (`crates/documents/src/tests.rs`)
+- [x] Ninguém exporta documento de outra empresa (`pdf.rs`, `proposal_link.rs`)
+- [x] Arquivo disfarçado de imagem, SVG e imagem gigante são recusados (testes unitários de `tenants/logo.rs`, `tenant_logo.rs`)
+- [x] Cada indicador do painel tem teste com a definição da seção 4.7, inclusive versão vencida seguida de aprovada (`dashboard.rs`, `tests/accounts/dashboard.e2e.ts`)
+- [x] Os limites de PDF da seção 9.2 e as metas da seção 12 foram medidos (`pdf.rs`, `proposal_link.rs`; [resultados](../security/security-test-results.md)). O painel de 12 meses passou da meta por 1 ms, com 20 mil orçamentos
+- [x] `api seed-demo` cria clientes, orçamentos e propostas, todos identificados como demonstração (`seed_demo.rs`)
 
 ## 14. Testes
 

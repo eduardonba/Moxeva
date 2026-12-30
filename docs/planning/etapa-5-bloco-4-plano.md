@@ -635,12 +635,12 @@ Saiu diferente:
 | Medição do Typst registrada e dentro dos limites   | 1, 9    | Tabela em `security-test-results.md`                                            |
 | 200 itens repetem o cabeçalho                      | 2       | `cabecalho_repete_em_cada_pagina`                                               |
 | Texto que parece código sai como foi digitado      | 2       | `codigo_do_typst_sai_como_foi_digitado`, `gerador_nao_alcanca_arquivos`         |
-| Ninguém exporta documento de outra empresa         | 4, 5    | `pdf_de_outra_empresa`, `pdf_de_link_que_nao_vale`                              |
+| Ninguém exporta documento de outra empresa         | 4, 5    | `pdf_de_outra_empresa`, `todo_link_que_nao_vale_responde_igual`                  |
 | Arquivo disfarçado, SVG e imagem gigante recusados | 3       | `o_que_nao_e_imagem_e_recusado`, `imagem_gigante_e_recusada_sem_abrir`          |
 | Cada indicador com teste da definição              | 6       | `cada_indicador_segue_a_definicao`, `vencida_seguida_de_aprovada_conta_uma_vez` |
 | Limites de PDF e metas medidos                     | 4, 5, 9 | `limite_por_pessoa`, `limite_por_endereco` e as medições                        |
 | `seed-demo` com dados identificados                | 9       | `demonstracao_tem_dados_identificados`                                          |
-| Vencida não entrega PDF (repetido do bloco 3)      | 5, 9    | `pdf_de_link_que_nao_vale`; cenário "Vencida"                                   |
+| Vencida não entrega PDF (repetido do bloco 3)      | 5, 9    | `vencida_nao_entrega_nada`; cenário "Vencida"                                   |
 
 ## Fora deste bloco
 

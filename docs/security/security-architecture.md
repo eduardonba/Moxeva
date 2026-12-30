@@ -127,6 +127,16 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | Até 10 respostas em 15 minutos por link, além do limite por IP | `shared/rate_limit.rs` | `proposal_link.rs` |
 | Página do cliente sem cache, sem busca, sem `Referer` com o link e sem a sessão de quem abre | `src/hooks.server.ts`, `src/routes/p/[token]` | `hooks.server.spec.ts`, `proposals.e2e.ts` |
 
+### PDF, logo e painel (Etapa 5, bloco 4)
+| Controle | Onde | Verificação |
+|---|---|---|
+| Autorização antes de gerar; toda a equipe exporta o que pode ler; pelo link, só a própria proposta, enquanto ela mostra o documento | `modules/budgets`, `modules/proposals` | `pdf.rs`, `proposal_link.rs` |
+| Texto digitado entra como dado; o gerador não alcança disco, rede nem pacotes, e a memória dele é esvaziada depois de cada PDF | `crates/documents` | `crates/documents/src/tests.rs` |
+| Dois PDFs por vez, espera de até 5 s e depois 503; a vaga só volta quando a geração termina, e nenhuma conexão do banco fica presa | `shared/pdf.rs` | testes unitários, `pdf.rs`, `proposal_link.rs` |
+| 20 PDFs por minuto por pessoa, 10 por IP no link, e 10 trocas de logo por hora em cada empresa | `shared/rate_limit.rs` | `pdf.rs`, `proposal_link.rs`, `tenant_logo.rs` |
+| Logo conferida pelo conteúdo, aberta com limite de memória e refeita em PNG; o arquivo recebido nunca é guardado nem servido | `modules/tenants/logo.rs` | testes unitários, `tenant_logo.rs` |
+| A logo e os números do painel são só da própria empresa, por consulta filtrada e RLS | `modules/tenants/repo.rs`, `modules/dashboard/repo.rs`, migration | `tenant_isolation.rs`, `proposals_schema.rs`, `dashboard.rs` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|
@@ -159,7 +169,6 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 
 | Etapa | Controle |
 |---|---|
-| 5 — PDF | Autorização antes de gerar; Typst sem acesso a rede ou arquivos; semáforo e timeout (ADR-0007) |
 | 6 — Auditoria | Tela de consulta e política de retenção |
 | 7 — Produção | Logs de acesso do proxy sem o caminho de `/p/`, que contém o link da proposta; TLS e HSTS no Caddy, Docker secrets, imagens por digest, backups com teste de restauração, OWASP ZAP contra o ambiente de homologação |
 
