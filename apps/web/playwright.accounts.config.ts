@@ -38,8 +38,8 @@ export default defineConfig({
 				HOST: 'localhost',
 				ORIGIN: ACCOUNTS_URL,
 				API_INTERNAL_URL: ACCOUNTS_API_URL,
-				// O mesmo de compose.yaml: o padrão, 512 KB, recusaria um orçamento de 200 itens.
-				BODY_SIZE_LIMIT: '1M',
+				// O mesmo de compose.yaml.
+				BODY_SIZE_LIMIT: '2M',
 				// Cada cenário se apresenta com um IP próprio: o limite por IP é real e compartilhado.
 				ADDRESS_HEADER: 'x-e2e-client-ip'
 			}

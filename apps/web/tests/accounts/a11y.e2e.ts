@@ -12,6 +12,7 @@ import {
 	looseItem,
 	newEmail,
 	newPerson,
+	png,
 	readLink,
 	sendProposal,
 	signUp,
@@ -137,6 +138,45 @@ test('convite, em cada situação', async ({ page, browser }) => {
 	await check(guest, 'convite que não funciona mais');
 	await connected.context().close();
 	await guest.context().close();
+});
+
+test('painel e logo', async ({ page, browser }) => {
+	test.slow(); // São 28 análises do axe: 7 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const name = 'Marcenaria e Reformas do Bairro Alto '.repeat(3).slice(0, 80);
+	const address = await createTenant(page, name);
+	const customer = await addCustomer(page, address, { Nome: 'W'.repeat(120) });
+	await page.goto(address);
+	await check(page, 'início com o primeiro passo feito');
+
+	await page.goto(`${address}/configuracoes`);
+	const logo = (buffer: Buffer) => ({ name: 'logo.png', mimeType: 'image/png', buffer });
+	await page.getByLabel('Escolher imagem').setInputFiles(logo(Buffer.from('nada')));
+	await page.getByRole('button', { name: 'Enviar imagem' }).click();
+	await expect(page.getByLabel('Escolher imagem')).toHaveAttribute('aria-invalid', 'true');
+	await check(page, 'configurações com a logo recusada');
+	await page.getByLabel('Escolher imagem').setInputFiles(logo(png(1200, 100, [30, 90, 200])));
+	await page.getByRole('button', { name: 'Enviar imagem' }).click();
+	await expect(page.getByText('Logo atualizada')).toBeVisible();
+	await check(page, 'configurações com logo');
+
+	const budget = await addBudget(page, customer, 'Reforma');
+	await fillBudget(page, budget, [looseItem('Lente', { unit_price: '99999999999.99' })]);
+	const sent = await sendProposal(page, budget);
+	await page.goto(sent.address);
+	await expect(page.getByRole('article').getByRole('img')).toBeVisible();
+	await check(page, 'folha com logo');
+	const client = await newPerson(browser);
+	await client.goto(sent.link);
+	await expect(client.getByRole('article').getByRole('img')).toBeVisible();
+	await check(client, 'folha com logo para o cliente');
+
+	await page.goto(address);
+	await page.getByText('Ver os números').click();
+	await page.locator('figure svg[aria-label]').scrollIntoViewIfNeeded();
+	await check(page, 'painel');
+	await client.goto(`/p/${'x'.repeat(43)}/pdf`);
+	await check(client, 'PDF que não pode ser entregue');
 });
 
 test('membros', async ({ page, browser }) => {

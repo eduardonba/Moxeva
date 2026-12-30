@@ -43,6 +43,9 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           working-directory: apps/api
+          # Exceções documentadas em docs/security/vulnerability-management.md, seção 4. São as mesmas
+          # de apps/api/deny.toml: mude os dois juntos.
+          ignore: RUSTSEC-2026-0194,RUSTSEC-2026-0195
 
   pnpm-audit:
     name: Web — pnpm audit

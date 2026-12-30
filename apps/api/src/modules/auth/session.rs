@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::shared::{error::AppError, request::RequestContext, token::Token};
 
 /// O prefixo `__Host-` faz o navegador exigir `Secure`, `Path=/` e nenhum `Domain`.
-const COOKIE: &str = "__Host-sid";
+pub(crate) const COOKIE: &str = "__Host-sid";
 const MAX_AGE_SECS: u32 = 30 * 24 * 60 * 60;
 
 /// Cria a sessão: vence com 7 dias sem uso ou 30 dias no total.

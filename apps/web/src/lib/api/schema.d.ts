@@ -755,6 +755,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/t/{slug}/dashboard': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Indicadores, gráfico e atividades da empresa. Os dias são os de São Paulo. */
+		get: operations['read_dashboard'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/t/{slug}/invitations': {
 		parameters: {
 			query?: never;
@@ -1056,6 +1073,28 @@ export interface components {
 			/** @description Em ordem alfabética, no máximo 100. */
 			tenants: components['schemas']['TenantSummary'][];
 		};
+		Activity: {
+			/** Format: date-time */
+			at: string;
+			/** Format: uuid */
+			budget_id: string;
+			/** @description Numa resposta, quem a registrou foi a empresa, e não o cliente. */
+			by_company: boolean;
+			customer: string;
+			kind: components['schemas']['ActivityKind'];
+			/**
+			 * Format: int32
+			 * @description Número do orçamento.
+			 */
+			number: number;
+			/**
+			 * Format: uuid
+			 * @description Vazio quando o que aconteceu foi com o orçamento.
+			 */
+			proposal_id: string | null;
+		};
+		/** @enum {string} */
+		ActivityKind: 'created' | 'sent' | 'viewed' | 'approved' | 'rejected';
 		Address: {
 			city: string | null;
 			complement: string | null;
@@ -1067,6 +1106,12 @@ export interface components {
 			/** @description Sigla do estado, como `SP`. */
 			state: string | null;
 			street: string | null;
+		};
+		Amount: {
+			/** Format: int64 */
+			count: number;
+			/** @example 1234.50 */
+			total: string;
 		};
 		/** @description Resposta do cliente. Fica assinada com o nome que ele digitar. */
 		AnswerRequest: {
@@ -1411,6 +1456,35 @@ export interface components {
 			 * @description A `revision` que veio com o cliente. Se ele já mudou, a edição é recusada.
 			 */
 			revision: number;
+		};
+		/** @description Os números do Início. Cada orçamento conta uma vez, pela última versão enviada. */
+		Dashboard: {
+			/** @description As 10 mais novas, da mais nova para a mais antiga. */
+			activities: components['schemas']['Activity'][];
+			/** @description Propostas aprovadas no período: a soma dos pontos do gráfico. */
+			approved: components['schemas']['Amount'];
+			/** @description Criados no período. Um que foi aprovado vale o que foi aprovado. */
+			budgets: components['schemas']['Amount'];
+			/**
+			 * Format: int64
+			 * @description Orçamentos aprovados, recusados ou vencidos no período.
+			 */
+			closed: number;
+			/**
+			 * Format: int32
+			 * @description Aprovados ÷ encerrados, de 0 a 100. Vazio sem nenhum encerrado.
+			 */
+			conversion: number | null;
+			/**
+			 * Format: int64
+			 * @description Não arquivados, hoje.
+			 */
+			customers: number;
+			/** @description Propostas enviadas e no prazo, hoje. */
+			open: components['schemas']['Amount'];
+			points: components['schemas']['Point'][];
+			/** @description A empresa já teve algum orçamento, mesmo que o tenha excluído. */
+			started: boolean;
 		};
 		/**
 		 * @description Resposta a uma proposta.
@@ -1791,6 +1865,11 @@ export interface components {
 		 */
 		PdfFile: string;
 		/**
+		 * @description Até hoje: 30 dias, 90 dias, ou o mês atual e os 11 anteriores.
+		 * @enum {string}
+		 */
+		Period: '30d' | '90d' | '12m';
+		/**
 		 * @description O que uma função permite fazer.
 		 * @enum {string}
 		 */
@@ -1803,6 +1882,18 @@ export interface components {
 			| 'catalog.write'
 			| 'budgets.write'
 			| 'proposals.write';
+		/** @description Um dia, uma semana ou um mês do gráfico. */
+		Point: {
+			/** @example 1234.50 */
+			approved: string;
+			/**
+			 * Format: date
+			 * @description O primeiro dia dele que está no período.
+			 */
+			day: string;
+			/** @example 1234.50 */
+			sent: string;
+		};
 		PreviewInput: {
 			discount: components['schemas']['DiscountInput'] | null;
 			/** @description Até 200. */
@@ -5033,6 +5124,59 @@ export interface operations {
 			};
 			/** @description Empresa ou cliente inexistente */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_dashboard: {
+		parameters: {
+			query?: {
+				/** @description Sem isto, 30 dias */
+				period?: components['schemas']['Period'];
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Painel */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Dashboard'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Período desconhecido */
+			422: {
 				headers: {
 					[name: string]: unknown;
 				};

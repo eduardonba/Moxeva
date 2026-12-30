@@ -123,7 +123,8 @@ impl Desk {
                      CASE WHEN $8 THEN $9::jsonb END, CASE WHEN $8 THEN $10::numeric END,
                      CASE WHEN $11 THEN gen_random_uuid() END, CASE WHEN $11 THEN $12::bytea END,
                      CASE WHEN $8 THEN now() END, CASE WHEN $8 THEN $13 END, $13,
-                     CASE WHEN $5 NOT IN ('draft', 'sent') THEN now() END,
+                     CASE WHEN $5 = 'expired' THEN app_day_end($7::date)
+                          WHEN $5 NOT IN ('draft', 'sent') THEN now() END,
                      CASE WHEN $14 THEN now() END, CASE WHEN $14 THEN now() END)";
         let mut tx = self.app.db.as_owner(&self.tenant).await;
         sqlx::query(sql)

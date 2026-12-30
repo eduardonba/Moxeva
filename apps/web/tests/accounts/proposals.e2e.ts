@@ -5,6 +5,7 @@ import {
 	addCustomer,
 	createTenant,
 	dayFromNow,
+	downloadPdf,
 	expect,
 	fillBudget,
 	invite,
@@ -340,9 +341,41 @@ test('vencida, só mostra a empresa, o número e a data', async ({ page, browser
 	for (const secret of ['Reforma da loja', 'Ótica Central', '74.03', '74,03', 'Sinal de 50%']) {
 		expect(source, secret).not.toContain(secret);
 	}
+	await expect(client.getByRole('link', { name: 'Baixar PDF' })).toHaveCount(0);
+	for (const file of ['pdf', 'logo']) {
+		const response = (await client.goto(`${sent.link}/${file}`))!;
+		expect(response.status(), file).toBe(404);
+		expect(response.headers()['content-type'], file).toContain('text/html');
+		await expect(client.getByText(/^Este link não vale mais/), file).toBeVisible();
+	}
 	await page.goto(sent.address);
 	await expect(state(page, 'Vencida')).toBeVisible();
 	await expect(button(page, 'Criar nova versão')).toBeVisible();
+});
+
+test('PDF pela empresa e pelo cliente', async ({ page, browser }) => {
+	const { budget } = await shop(page);
+	await page.goto(budget);
+	expect(await downloadPdf(page)).toEqual({ name: 'orcamento-1.pdf', start: '%PDF' });
+	const sent = await sendProposal(page, budget);
+	await page.goto(sent.address);
+	expect(await downloadPdf(page)).toEqual({ name: 'proposta-1.pdf', start: '%PDF' });
+	await expect(title(page)).toHaveText('Proposta 1');
+
+	// Sem conta e sem JavaScript.
+	for (const javaScript of [true, false]) {
+		const client = await open(browser, sent.link, javaScript);
+		expect(await downloadPdf(client)).toEqual({ name: 'proposta-1.pdf', start: '%PDF' });
+	}
+	// O link vale também para o arquivo, e o arquivo não abre com o link errado.
+	const client = await newPerson(browser);
+	const response = (await client.goto(`/p/${'x'.repeat(43)}/pdf`))!;
+	expect(response.status()).toBe(404);
+	await expect(client.getByText(/^Este link não vale mais/)).toBeVisible();
+	await expect(client.getByRole('link', { name: 'Tentar de novo' })).toBeHidden();
+	// Baixar não é responder nem fecha a proposta.
+	await page.reload();
+	await expect(state(page, 'Visualizada')).toBeVisible();
 });
 
 test('a prévia do WhatsApp não conta como visita', async ({ page }) => {

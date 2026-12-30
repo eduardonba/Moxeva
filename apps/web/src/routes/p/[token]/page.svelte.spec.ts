@@ -219,6 +219,44 @@ describe('sem o que responder', () => {
 	});
 });
 
+describe('PDF e logo', () => {
+	const logo = () => page.getByRole('img', { name: 'Ateliê Lume' });
+
+	it.each([
+		{},
+		{ state: 'approved' as const, answer: publicAnswer() },
+		{ state: 'rejected' as const, answer: publicAnswer({ decision: 'rejected' }) },
+		{ viewing_as_member: true }
+	])('oferece o PDF: %o', async (changes) => {
+		await show(changes);
+		await expect.element(link('Baixar PDF')).toHaveAttribute('href', '/p/segredo/pdf');
+		// Sem isto, uma recusa baixaria um arquivo quebrado no lugar de abrir a página de erro.
+		await expect.element(link('Baixar PDF')).not.toHaveAttribute('download');
+		expect(logo().query()).toBeNull();
+	});
+
+	it('fica longe de Aprovar e Recusar, antes do documento', async () => {
+		await show();
+		const follows = (a: Element, b: Element) =>
+			Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+		const sheet = page.getByRole('article').element();
+		expect(follows(link('Baixar PDF').element(), sheet)).toBe(true);
+		expect(follows(sheet, link('Aprovar').element())).toBe(true);
+	});
+
+	it('mostra a logo quando há uma', async () => {
+		await show({ logo: true });
+		await expect.element(logo()).toHaveAttribute('src', '/p/segredo/logo');
+	});
+
+	it('o link vencido não oferece o PDF nem pede a logo', async () => {
+		await show({ state: 'expired', document: null, logo: false });
+		await expect.element(page.getByText('Esta proposta venceu em 31/01/2027.')).toBeVisible();
+		expect(link('Baixar PDF').query()).toBeNull();
+		expect(page.getByRole('img').query()).toBeNull();
+	});
+});
+
 describe('prévia do link', () => {
 	it('só diz o nome da empresa', async () => {
 		await show();
