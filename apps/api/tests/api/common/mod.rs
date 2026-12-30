@@ -255,8 +255,23 @@ impl TestDb {
 
     /// Transação que prende a empresa: toda mudança de membro ou convite dela espera esta acabar.
     pub async fn lock_tenant(&self, tenant: &TestTenant) -> Transaction<'static, Postgres> {
+        let sql = "SELECT 1 FROM tenants WHERE id = $1 FOR NO KEY UPDATE";
+        self.lock_row(tenant, sql).await
+    }
+
+    /// Transação que prende a assinatura: quem confere um limite ou troca o plano espera.
+    pub async fn lock_subscription(&self, tenant: &TestTenant) -> Transaction<'static, Postgres> {
+        let sql = "SELECT 1 FROM subscriptions WHERE tenant_id = $1 FOR NO KEY UPDATE";
+        self.lock_row(tenant, sql).await
+    }
+
+    async fn lock_row(
+        &self,
+        tenant: &TestTenant,
+        sql: &'static str,
+    ) -> Transaction<'static, Postgres> {
         let mut gate = self.as_owner(tenant).await;
-        let locked = sqlx::query("SELECT 1 FROM tenants WHERE id = $1 FOR NO KEY UPDATE")
+        let locked = sqlx::query(sql)
             .bind(tenant.id)
             .execute(&mut *gate)
             .await
@@ -293,15 +308,14 @@ impl TestDb {
             .expect("ninguém parou na trava");
     }
 
-    /// Dois pedidos ao mesmo tempo na empresa: só seguem depois que os dois pararem na trava dela,
-    /// para que corram de verdade.
+    /// Dois pedidos ao mesmo tempo na empresa: só seguem depois que os dois pararem na trava, para
+    /// que corram de verdade. A trava é a que o primeiro deles encontra.
     pub async fn race<A, B>(
         &self,
-        tenant: &TestTenant,
+        mut gate: Transaction<'static, Postgres>,
         first: impl Future<Output = A>,
         second: impl Future<Output = B>,
     ) -> (A, B) {
-        let mut gate = self.lock_tenant(tenant).await;
         let release = async {
             self.wait_blocked(&mut gate, 2).await;
             gate.commit().await.unwrap();

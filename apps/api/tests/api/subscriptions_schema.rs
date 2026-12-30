@@ -15,6 +15,9 @@ const MIGRATION: &str = "20261231000001_subscriptions.up.sql";
 /// Grátis.
 const SIZES: [[i64; 4]; 2] = [[3, 60, 12, 12], [1, 0, 1, 1]];
 
+/// Empresa, plano, troca marcada e provedor.
+type Line = (Uuid, String, Option<String>, String);
+
 /// O banco como era antes, com duas empresas.
 struct OldCompanies {
     db: OldDatabase,
@@ -67,8 +70,8 @@ impl OldCompanies {
         sizes
     }
 
-    /// Plano, troca marcada e provedor de cada empresa, lidos de dentro dela.
-    async fn plans(&self) -> Vec<Vec<(Uuid, String, Option<String>, String)>> {
+    /// A assinatura de cada empresa, lida de dentro dela.
+    async fn plans(&self) -> Vec<Vec<Line>> {
         let mut plans = Vec::new();
         for tenant in self.tenants {
             let mut tx = self.db.app.begin().await.unwrap();
@@ -85,7 +88,7 @@ impl OldCompanies {
         plans
     }
 
-    fn all_free(&self) -> Vec<Vec<(Uuid, String, Option<String>, String)>> {
+    fn all_free(&self) -> Vec<Vec<Line>> {
         let free = |tenant| vec![(tenant, "free".to_owned(), None, "simulated".to_owned())];
         self.tenants.map(free).into()
     }

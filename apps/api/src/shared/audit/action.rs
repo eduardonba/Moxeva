@@ -67,6 +67,9 @@ tenant_actions! {
     ProfileUpdated = "tenant.profile_updated" in Company,
     LogoUpdated = "tenant.logo_updated" in Company,
     LogoRemoved = "tenant.logo_removed" in Company,
+    PlanChanged = "subscription.changed" in Company,
+    PlanChangeScheduled = "subscription.change_scheduled" in Company,
+    PlanChangeCanceled = "subscription.change_canceled" in Company,
     AccessDenied = "access.denied" in Team,
     InvitationCreated = "invitation.created" in Team,
     InvitationResent = "invitation.resent" in Team,
@@ -164,7 +167,7 @@ mod tests {
     use super::*;
 
     /// Por extenso: estas chaves já estão gravadas em bancos, e mudar uma esconderia o passado.
-    const STORED: [&str; 47] = [
+    const STORED: [&str; 50] = [
         "auth.signup",
         "auth.login",
         "auth.login_failed",
@@ -177,6 +180,9 @@ mod tests {
         "tenant.profile_updated",
         "tenant.logo_updated",
         "tenant.logo_removed",
+        "subscription.changed",
+        "subscription.change_scheduled",
+        "subscription.change_canceled",
         "access.denied",
         "invitation.created",
         "invitation.resent",
@@ -245,7 +251,7 @@ mod tests {
             Subject::Proposals,
         ];
         let lists = subjects.map(Subject::actions);
-        assert_eq!(lists.each_ref().map(Vec::len), [5, 8, 8, 5, 6, 8]);
+        assert_eq!(lists.each_ref().map(Vec::len), [8, 8, 8, 5, 6, 8]);
         assert_eq!(
             lists.iter().flatten().collect::<HashSet<_>>().len(),
             TenantAction::ALL.len()

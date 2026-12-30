@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT key, name, price_monthly, max_members, max_customers, max_proposals_month\n         FROM plans ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "price_monthly",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "price_monthly"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "max_members",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "max_members"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "max_customers",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "max_customers"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "max_proposals_month",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "max_proposals_month"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "5004f636a32340b1f0c8ba01a6944a9074b8a1a888f8f0d36215aceda1cead95"
+}

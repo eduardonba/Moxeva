@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT count(*) FROM tenant_memberships WHERE tenant_id = $1) AS \"joined!\",\n                  (SELECT count(*) FROM tenant_invitations\n                   WHERE tenant_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL\n                     AND expires_at > now()) AS \"invited!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "joined!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "invited!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "5675c916547d6b4dba7bc394a9f778e9ab4bcc439269dce7c27c4bb582322f7b"
+}

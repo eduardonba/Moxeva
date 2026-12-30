@@ -316,7 +316,7 @@ async fn cinquenta_em_aberto() {
     let (a, b) = app
         .db
         .race(
-            &tenant,
+            app.db.lock_tenant(&tenant).await,
             invite(&app, &owner, &tenant, &emails[0], "viewer"),
             invite(&app, &owner, &tenant, &emails[1], "viewer"),
         )
