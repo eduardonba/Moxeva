@@ -7,6 +7,7 @@
 	import { pageTitle } from '#lib/config/brand.js';
 	import { IN_USE_MESSAGE } from '#lib/config/messages.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
+	import PlanNotice from '#lib/features/billing/PlanNotice.svelte';
 	import BudgetTable from '#lib/features/budgets/BudgetTable.svelte';
 	import ContactLinks from '#lib/features/customers/ContactLinks.svelte';
 	import ContactList from '#lib/features/customers/ContactList.svelte';
@@ -73,6 +74,7 @@
 	]}
 />
 <PageHeader bind:heading title={customer.name} actions={canWrite ? actions : undefined} />
+<PlanNotice text={data.planNotice} {slug} />
 <FormAlert message={answer?.place === 'cliente' ? answer.notice : undefined} />
 {#if result && 'confirming' in result}
 	<DeleteQuestion

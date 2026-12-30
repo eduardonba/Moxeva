@@ -43,7 +43,8 @@ async function props(
 						)
 					: undefined,
 			link,
-			next
+			next,
+			planNotice: undefined
 		},
 		params: { slug: 'atelie-lume', id: PROPOSAL_ID },
 		form: result as never

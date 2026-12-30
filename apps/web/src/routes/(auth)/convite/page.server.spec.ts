@@ -14,6 +14,8 @@ const invitation = {
 	email: 'bia@exemplo.com',
 	has_account: false
 };
+const NO_SEAT =
+	'A empresa está sem vagas. Fale com quem convidou você: este convite continua valendo até vencer.';
 const signedIn = (email: string) =>
 	({ kind: 'active', me: { email, tenants: [] } }) as unknown as SessionState;
 const problem = (status: number, type: string) =>
@@ -102,7 +104,8 @@ describe('aceitar', () => {
 
 	it.each([
 		[404, 'invalid-link', { invalidLink: true }],
-		[409, 'invitation-other-email', { acceptError: 'Este convite é para outro e-mail.' }]
+		[409, 'invitation-other-email', { acceptError: 'Este convite é para outro e-mail.' }],
+		[409, 'no-seat', { acceptError: NO_SEAT }]
 	])('%i %s', async (status, type, data) => {
 		const { event, cookies } = eventWith(problem(status, type));
 		const result = await actions.aceitar(event);
@@ -146,6 +149,18 @@ describe('criar conta', () => {
 			form: { errors: { password: ['Esta senha é muito comum.'] } }
 		});
 		expect(JSON.stringify(result.data)).not.toContain(body.password);
+	});
+
+	it('sem vaga, o nome continua e a senha não volta', async () => {
+		const { event, cookies } = eventWith(problem(409, 'no-seat'), { body });
+		const result = await actions['criar-conta'](event);
+		if (!isActionFailure(result)) return expect.unreachable();
+		expect(result.status).toBe(409);
+		expect(result.data).toMatchObject({
+			form: { data: { name: 'Bia Souza' }, message: { kind: 'error', text: NO_SEAT } }
+		});
+		expect(JSON.stringify(result.data)).not.toContain(body.password);
+		expect(cookies.set).not.toHaveBeenCalled();
 	});
 
 	it('se a conta surgiu nesse meio-tempo, volta ao convite, que pede para entrar', async () => {

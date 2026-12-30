@@ -7,6 +7,7 @@ import { inviteSchema, type Invite } from '#lib/schemas/invitation.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
 import { idFrom, notice, refusal } from '#lib/server/api/notice.js';
+import { planNotice } from '#lib/server/api/plan.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import { pageFrom } from '#lib/utils/pagination.js';
@@ -17,17 +18,20 @@ export const load: PageServerLoad = async (event) => {
 	if (!tenant.permissions.includes('members.read')) error(403, FORBIDDEN_MESSAGE);
 	const api = apiFor(event);
 	const path = { slug: event.params.slug };
-	const [members, invitations, form] = await Promise.all([
+	const canInvite = tenant.permissions.includes('members.manage');
+	const [members, invitations, form, limit] = await Promise.all([
 		api.GET('/v1/t/{slug}/members', {
 			params: { path, query: { page: pageFrom(event.url.searchParams) } }
 		}),
 		api.GET('/v1/t/{slug}/invitations', { params: { path } }),
-		superValidate<Invite, FormMessage>(zod4(inviteSchema))
+		superValidate<Invite, FormMessage>(zod4(inviteSchema)),
+		canInvite ? planNotice(event, 'members') : undefined
 	]);
 	if (!members.data) failLoad(event, members);
 	if (!invitations.data) failLoad(event, invitations);
 	return {
 		form,
+		planNotice: limit,
 		members: members.data,
 		invitations: invitations.data,
 		/** O mesmo instante no servidor e no navegador, para o texto não mudar ao carregar. */

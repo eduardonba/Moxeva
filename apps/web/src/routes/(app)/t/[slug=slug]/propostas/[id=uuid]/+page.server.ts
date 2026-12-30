@@ -7,6 +7,7 @@ import { proposalSchema, toProposalBody, type ProposalData } from '#lib/schemas/
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse, refuseStale } from '#lib/server/api/form.js';
 import { hasConfirmed, idFrom, isConfirmed, notice, refusal } from '#lib/server/api/notice.js';
+import { planNotice } from '#lib/server/api/plan.js';
 import { failLoad, readProblem } from '#lib/server/api/problem.js';
 import { openDraft } from '#lib/server/api/proposals.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
@@ -29,7 +30,7 @@ export const load: PageServerLoad = async (event) => {
 	const proposal = result.data;
 	/** O link é segredo, e o resto muda a proposta: nada disto chega a quem só lê. */
 	const canWrite = tenant.permissions.includes('proposals.write');
-	const [form, link, next] = await Promise.all([
+	const [form, link, next, limit] = await Promise.all([
 		canWrite && proposal.state === 'draft'
 			? superValidate<ProposalData, FormMessage>(toProposalForm(proposal), zod4(proposalSchema), {
 					errors: false
@@ -38,9 +39,13 @@ export const load: PageServerLoad = async (event) => {
 		canWrite && WITH_LINK.includes(proposal.state) ? readLink(event) : undefined,
 		canWrite && REOPENABLE.includes(proposal.state)
 			? nextVersion(event, proposal.budget_id)
+			: undefined,
+		// As outras versões não gastam o limite do mês.
+		canWrite && proposal.state === 'draft' && proposal.version === 1
+			? planNotice(event, 'proposals')
 			: undefined
 	]);
-	return { proposal, form, link, next };
+	return { proposal, form, link, next, planNotice: limit };
 };
 
 async function readLink(

@@ -6,6 +6,7 @@ import { contactSchema, toContactBody, type ContactData } from '#lib/schemas/cus
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
 import { idFrom, isConfirmed, notice, refusal } from '#lib/server/api/notice.js';
+import { planNotice } from '#lib/server/api/plan.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage, Notice } from '#lib/utils/api-form.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -23,11 +24,14 @@ export const load: PageServerLoad = async (event) => {
 	]);
 	if (!result.data) failLoad(event, result);
 	if (!budgets.data) failLoad(event, budgets);
-	const editable = tenant.permissions.includes('customers.write') ? result.data.contacts : [];
+	const canWrite = tenant.permissions.includes('customers.write');
+	const editable = canWrite ? result.data.contacts : [];
 	return {
 		customer: result.data,
 		/** Os mais novos, sem os arquivados. */
 		budgets: budgets.data,
+		/** Só desarquivar ocupa um lugar no plano. */
+		planNotice: canWrite && result.data.archived ? await planNotice(event, 'customers') : undefined,
 		contactForms: await Promise.all(
 			editable.map((contact) =>
 				superValidate<ContactData, FormMessage>(toContactForm(contact), zod4(contactSchema), {

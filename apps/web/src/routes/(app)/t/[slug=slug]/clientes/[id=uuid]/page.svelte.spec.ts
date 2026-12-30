@@ -61,6 +61,7 @@ const show = (
 		data: {
 			...tenantData(canWrite ? ['customers.write', 'budgets.write'] : []),
 			budgets: { items: budgets, page: 1, page_size: 25, total },
+			planNotice: undefined,
 			customer: { ...customer, ...changes },
 			contactForms: [],
 			newContact: defaults<ContactData, FormMessage>(zod4(contactSchema), { id: 'novo-contato' })
