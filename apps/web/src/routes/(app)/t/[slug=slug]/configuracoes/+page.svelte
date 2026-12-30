@@ -31,7 +31,18 @@
 	<title>{pageTitle(`${data.tenant.name}: configurações`)}</title>
 </svelte:head>
 
-<PageHeader title="Configurações" />
+{#snippet audit()}
+	<Button
+		href={resolve('/(app)/t/[slug=slug]/configuracoes/auditoria', { slug: data.tenant.slug })}
+	>
+		Auditoria
+	</Button>
+{/snippet}
+
+<PageHeader
+	title="Configurações"
+	actions={data.tenant.permissions.includes('audit.read') ? audit : undefined}
+/>
 
 <form
 	method="POST"

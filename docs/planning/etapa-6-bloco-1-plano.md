@@ -557,7 +557,7 @@ FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 - Um registro excluído depois vira "um cliente que já foi excluído" ou "um item que já foi excluído", sem link. Orçamento e proposta mantêm o número que a auditoria guardou; sem ele, "um orçamento que já foi excluído".
 - Se nenhum campo mudado tiver nome, a frase diz "mudou dados de…". Nunca aparece `undefined`, `null` nem o nome interno de um campo.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -570,9 +570,9 @@ FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 | Página | Filtros com rótulo; "(saiu)"; "Mais antigas" só com `next`; as duas listas vazias; o texto sobre as respostas pelo link |
 | Configurações | O link aparece com `audit.read` e some sem |
 
-- [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** com `pnpm --filter web test:unit`, `check` e `lint`.
-- [ ] **Step 5: Provar o critério:** acrescentar uma ação de mentira ao `TenantAction`, regerar o contrato e ver `pnpm run check` falhar. Desfazer.
-- [ ] **Step 6: Commit** `feat(web): auditoria da empresa`
+- [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** com `pnpm --filter web test:unit`, `check` e `lint`.
+- [x] **Step 5: Provar o critério:** acrescentar uma ação de mentira ao `TenantAction`, regerar o contrato e ver `pnpm run check` falhar. Desfazer.
+- [x] **Step 6: Commit** `feat(web): auditoria da empresa`
 
 ### Task 5: Ponta a ponta, medidas e o banco de desenvolvimento
 
