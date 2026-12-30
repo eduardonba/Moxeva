@@ -271,8 +271,10 @@ export const SENTENCES: Record<TenantAction, (entry: AuditEntry, slug: string) =
 /** O registro como a pessoa lê, em pedaços: o nome do que ainda existe é o link para ele. */
 export function describeAudit(entry: AuditEntry, slug: string): Phrase {
 	if (!entry.action) return [{ text: 'Outra ação.' }];
-	const line = [`${entry.by ?? 'Alguém que saiu'} `, ...SENTENCES[entry.action](entry, slug), '.'];
-	return line.reduce<Phrase>((phrase, part) => {
+	// "Alguém que saiu saiu da empresa" não se lê.
+	const nobody = entry.action === 'member.left' ? 'Alguém' : 'Alguém que saiu';
+	const line = [`${entry.by ?? nobody} `, ...SENTENCES[entry.action](entry, slug)];
+	const phrase = line.reduce<Phrase>((phrase, part) => {
 		const next = typeof part === 'string' ? { text: part } : part;
 		const last = phrase.at(-1);
 		// Texto seguido vira um pedaço só.
@@ -280,4 +282,11 @@ export function describeAudit(entry: AuditEntry, slug: string): Phrase {
 		else if (next.text) phrase.push({ ...next });
 		return phrase;
 	}, []);
+	// Um nome como "Sol Ltda." já traz o ponto.
+	const last = phrase.at(-1);
+	if (last && !last.text.endsWith('.')) {
+		if (last.href) phrase.push({ text: '.' });
+		else last.text += '.';
+	}
+	return phrase;
 }

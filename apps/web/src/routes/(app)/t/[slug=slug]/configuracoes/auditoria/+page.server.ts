@@ -19,7 +19,7 @@ export const load: PageServerLoad = async (event): Promise<AuditData> => {
 	if (!tenant.permissions.includes('audit.read')) error(403, FORBIDDEN_MESSAGE);
 	const query = readAuditQuery(event.url);
 	if (query.from && query.to && query.to < query.from) {
-		return { query, dateError: 'A data final não pode vir antes da inicial.' };
+		return { query, dateError: 'O fim precisa ser depois do começo, ou no mesmo dia.' };
 	}
 	const audit = await apiFor(event).GET('/v1/t/{slug}/audit', {
 		params: {

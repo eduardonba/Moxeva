@@ -23,15 +23,9 @@
 	} = $props();
 
 	const chosen = $derived(Object.values(query).some(Boolean));
-	const count = $derived(audit.items.length);
 </script>
 
-<!-- Sempre na página, para o leitor de tela contar o resultado de cada filtro. -->
-<p role="status" class="text-sm text-fg-muted tabular-nums">
-	{count === 1 ? '1 registro' : `${count} registros`} nesta página
-</p>
-
-{#if count}
+{#if audit.items.length}
 	<ol class="flex max-w-3xl flex-col gap-3 text-sm">
 		{#each audit.items as entry (entry.id)}
 			<li class="flex flex-col gap-0.5">
@@ -62,7 +56,7 @@
 		icon={ClockCounterClockwise}
 		level={2}
 		title="Nada aconteceu ainda"
-		description="O que a equipe fizer na empresa aparece aqui."
+		description="Esta tela mostra o último ano."
 	/>
 {/if}
 

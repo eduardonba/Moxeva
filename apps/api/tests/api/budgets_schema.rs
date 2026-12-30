@@ -218,7 +218,21 @@ async fn orcamento_nao_muda_de_dono() {
 #[tokio::test]
 async fn excluir_a_empresa_leva_os_orcamentos() {
     let db = TestDb::new().await;
-    let (tenant, _) = filled(&db, db.user().await).await;
+    let ana = db.user().await;
+    let (tenant, [_, _, budget]) = filled(&db, ana).await;
+    let mut tx = db.context(Some(tenant.id), None).await;
+    sqlx::query(
+        "INSERT INTO budget_events (id, tenant_id, budget_id, type, actor_user_id)
+         VALUES ($1, $2, $3, 'created', $4)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(tenant.id)
+    .bind(budget)
+    .bind(ana)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
     let mut tx = db.as_owner(&tenant).await;
     let deleted = sqlx::query("DELETE FROM tenants WHERE id = $1")
         .bind(tenant.id)
@@ -239,6 +253,16 @@ async fn excluir_a_empresa_leva_os_orcamentos() {
             .unwrap();
         assert_eq!(left, 0, "{table}");
     }
+    // Só a API lê os eventos: para a dona, a tabela pareceria sempre vazia.
+    sqlx::query("SET LOCAL ROLE app_user")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let events: i64 = sqlx::query_scalar("SELECT count(*) FROM budget_events")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(events, 0);
 }
 
 #[tokio::test]

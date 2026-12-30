@@ -115,15 +115,17 @@ describe('/t/[slug]/configuracoes/auditoria', () => {
 		await show(
 			undefined,
 			{ person: ENTRY_ID, from: '2027-01-31', to: '2027-01-01' },
-			'A data final não pode vir antes da inicial.'
+			'O fim precisa ser depois do começo, ou no mesmo dia.'
 		);
 		await expect
 			.element(page.getByLabelText('Até'))
-			.toHaveAccessibleDescription('A data final não pode vir antes da inicial.');
+			.toHaveAccessibleDescription('O fim precisa ser depois do começo, ou no mesmo dia.');
 		await expect.element(page.getByLabelText('Até')).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(page.getByLabelText('De')).toHaveValue('2027-01-31');
 		await expect.element(page.getByRole('combobox', { name: 'Pessoa' })).toHaveValue(ENTRY_ID);
-		expect(page.getByRole('status').query()).toBeNull();
+		await expect
+			.element(page.getByRole('status'))
+			.toHaveTextContent('O fim precisa ser depois do começo, ou no mesmo dia.');
 	});
 
 	it('nome com marcação aparece como texto', async () => {

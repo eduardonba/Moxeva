@@ -124,6 +124,25 @@ impl OldDatabase {
             .extend(budgets.into_iter().map(|budget| (tenant, budget)));
     }
 
+    /// Como a API faz: nos dois lugares, na mesma transação.
+    async fn archive_all(&self) {
+        for (tenant, budget) in &self.budgets {
+            let mut tx = self.app.begin().await.unwrap();
+            let script = format!(
+                "SELECT set_config('app.tenant_id', '{tenant}', true);
+                 INSERT INTO audit_logs
+                     (id, tenant_id, actor_user_id, action, entity_type, entity_id)
+                   SELECT gen_random_uuid(), '{tenant}', id, 'budget.archived', 'budget', '{budget}'
+                   FROM users LIMIT 1;
+                 INSERT INTO budget_events (id, tenant_id, budget_id, type, actor_user_id)
+                   SELECT gen_random_uuid(), '{tenant}', '{budget}', 'archived', id
+                   FROM users LIMIT 1;"
+            );
+            tx.execute(AssertSqlSafe(script)).await.unwrap();
+            tx.commit().await.unwrap();
+        }
+    }
+
     /// O histórico de cada orçamento, lido como a API lê: no contexto da empresa.
     async fn history(&self, sql: &'static str) -> Vec<Vec<Line>> {
         let mut all = Vec::new();
@@ -251,6 +270,18 @@ async fn desfazer_devolve_a_leitura_antiga() {
     let migrator = migrator().await;
     migrator.run(&database.owner).await.unwrap();
     assert_ne!(database.audit_indexes().await, indexes);
+    // O que a API gravou depois da mudança também não se perde.
+    database.archive_all().await;
+    let before = {
+        let after = database.history(FROM_AUDIT).await;
+        assert!(
+            after
+                .iter()
+                .zip(&before)
+                .all(|(a, b)| a.len() == b.len() + 1)
+        );
+        after
+    };
 
     migrator.undo(&database.owner, BEFORE).await.unwrap();
     assert_eq!(database.history(FROM_AUDIT).await, before);

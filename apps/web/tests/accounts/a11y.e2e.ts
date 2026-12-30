@@ -179,6 +179,23 @@ test('painel e logo', async ({ page, browser }) => {
 	await check(client, 'PDF que não pode ser entregue');
 });
 
+test('auditoria', async ({ page }) => {
+	test.slow(); // São 12 análises do axe: 3 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(page, 'Ateliê Lume');
+	await addCustomer(page, address, { Nome: 'W'.repeat(120) });
+	const audit = `${address}/configuracoes/auditoria`;
+	await page.goto(audit);
+	await expect(page.getByRole('link', { name: 'W'.repeat(120) })).toBeVisible();
+	await check(page, 'auditoria');
+	await page.goto(`${audit}?assunto=proposals`);
+	await expect(page.getByText('Nada corresponde aos filtros escolhidos.')).toBeVisible();
+	await check(page, 'auditoria sem resultado');
+	await page.goto(`${audit}?de=2027-01-31&ate=2027-01-01`);
+	await expect(page.getByLabel('Até')).toHaveAttribute('aria-invalid', 'true');
+	await check(page, 'auditoria com erro na data');
+});
+
 test('membros', async ({ page, browser }) => {
 	test.slow(); // São 20 análises do axe: 5 telas, 2 temas e 2 larguras.
 	await signUp(page);

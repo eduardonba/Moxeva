@@ -11,6 +11,10 @@
 	import { SUBJECTS, type AuditPerson } from './audit.js';
 	import type { AuditQuery } from './audit-query.js';
 
+	// Um ano pela metade, como 0202, é recusado pelo próprio navegador.
+	const FIRST_DAY = '2000-01-01';
+	const LAST_DAY = '2999-12-31';
+
 	let {
 		address,
 		people,
@@ -83,19 +87,26 @@
 	<div class="grow basis-32 sm:w-40 sm:grow-0 sm:basis-auto">
 		<Field label="De">
 			{#snippet children(control)}
-				<Input {...control} type="date" name="de" bind:value={from} />
+				<Input
+					{...control}
+					type="date"
+					name="de"
+					min={FIRST_DAY}
+					max={LAST_DAY}
+					bind:value={from}
+				/>
 			{/snippet}
 		</Field>
 	</div>
 	<div class="grow basis-32 sm:w-40 sm:grow-0 sm:basis-auto">
 		<Field label="Até" {error}>
 			{#snippet children(control)}
-				<Input {...control} type="date" name="ate" bind:value={to} />
+				<Input {...control} type="date" name="ate" min={FIRST_DAY} max={LAST_DAY} bind:value={to} />
 			{/snippet}
 		</Field>
 	</div>
 	<!-- Na linha dos campos, e não na dos rótulos: uma mensagem de erro não pode empurrar os botões. -->
-	<div class="flex gap-3 sm:pt-5.5">
+	<div class="flex gap-3 sm:pt-6.5">
 		<Button type="submit">Filtrar</Button>
 		{#if filtered}
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- address vem resolvido do chamador -->

@@ -262,6 +262,13 @@ describe('describeAudit', () => {
 			'customer.updated',
 			{ by: null, target: customer }
 		],
+		['Alguém saiu da empresa.', 'member.left', { by: null, target: { kind: 'person' } }],
+		// O nome já termina em ponto.
+		[
+			'Ana cadastrou o cliente Sol Ltda.',
+			'customer.created',
+			{ target: { ...customer, name: 'Sol Ltda.' } }
+		],
 		['Ana removeu alguém que saiu.', 'member.removed', { target: { kind: 'person' } }]
 	])('%s', (expected, action, more) => {
 		expect(say(action, more)).toBe(expected);

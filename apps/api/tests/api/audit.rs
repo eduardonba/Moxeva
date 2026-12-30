@@ -698,16 +698,15 @@ async fn periodo_e_o_dia_de_sao_paulo() {
     assert_eq!(listed(&open)[1..], newest[..3]);
 
     for (query, field, code) in [
-        (format!("?from={that}&to={before}"), "to", "before_from"),
+        (format!("?from={that}&to={before}"), "to", "before_start"),
         ("?from=2026-02-30".to_owned(), "from", "invalid_date"),
         ("?to=ontem".to_owned(), "to", "invalid_date"),
+        ("?subject=senhas".to_owned(), "subject", "invalid"),
     ] {
         let reply = desk.ask_audit(&query).await;
         assert_eq!(reply.problem(), (422, "validation"), "{query}");
         assert_eq!(reply.field_errors()[field], code, "{query}");
     }
-    let reply = desk.ask_audit("?subject=senhas").await;
-    assert_eq!(reply.problem(), (422, "validation"));
 }
 
 #[tokio::test]

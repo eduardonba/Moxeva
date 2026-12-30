@@ -71,7 +71,7 @@ describe('auditoria', () => {
 		});
 		expect(await load(event)).toMatchObject({
 			query: { person: ENTRY_ID, from: '2027-01-31', to: '2027-01-01' },
-			dateError: 'A data final não pode vir antes da inicial.'
+			dateError: 'O fim precisa ser depois do começo, ou no mesmo dia.'
 		});
 		expect(send).not.toHaveBeenCalled();
 	});

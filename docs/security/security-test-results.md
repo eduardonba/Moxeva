@@ -2,6 +2,40 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-30 — Etapa 6, bloco 1 (auditoria consultável), ambiente Linux na nuvem
+
+Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 26.4.0 e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. **A migration ainda não foi aplicada no banco de desenvolvimento:** é o único passo do plano que falta, e é feito com uma cópia de segurança antes.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Migration | Copia o histórico de duas empresas sem mudar evento, ordem, hora, pessoa nem conteúdo; uma cópia errada desfaz tudo; desfazer devolve a leitura antiga | `budget_events.rs`, bancos descartáveis | Passou |
+| Histórico — integridade | Não muda nem sai sozinho, nem direto no banco; sai com o orçamento; continua igual com a auditoria apagada; ou grava nos dois lugares, ou em nenhum | `budget_events.rs` | Passou |
+| Auditoria — acesso | Vendas e Leitura, 403; quem não participa, 404; registro de outra empresa no filtro, a mesma resposta de um inventado | `audit.rs`, `access.rs`, `tests/accounts` | Passou |
+| Auditoria — exposição | IP, navegador, identificador do pedido e de pessoa fora da resposta | `audit.rs` | Passou |
+| Auditoria — consulta | Último ano, dias de São Paulo, páginas sem pular nem repetir com registros do mesmo instante, filtros combinados | `audit.rs` | Passou |
+| Frases | As 40 ações, cada uma com todos os detalhes e com nenhum. Uma ação e um campo de mentira, postos no contrato, fizeram `pnpm run check` falhar | `audit.spec.ts`, `svelte-check` | Passou |
+| Ponta a ponta | Do convite à frase na tela, filtros, pessoa que saiu, link para o cliente; quem não pode ver; só com o teclado; sem JavaScript; acessibilidade nos dois temas, a 375 px e no computador | Playwright, `tests/accounts` | Passou |
+| Testes dos testes | 13 quebras de propósito, uma por vez, numa cópia do repositório | Script temporário | 12 percebidas. A outra é esperada (abaixo) |
+| Suítes | 563 testes da API, 1.371 do Vitest, 101 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos. Rodadas de novo depois das correções da revisão | `cargo test`, `vitest`, Playwright | Passou |
+
+**O que foi quebrado de propósito:** o `NO FORCE` da migration; a conferência dela; o identificador copiado; a cascata (de dois jeitos); a gravação em `budget_events`; a permissão da rota; a empresa na busca do registro usado como filtro; o limite de 1 ano; o fuso; e o desempate por identificador. **Tirar só a empresa da consulta não derruba nenhum teste, porque o RLS ainda segura.** Sem os dois, o teste falha; e, sem o RLS, a consulta sozinha ainda protege a rota.
+
+**Consultas da tela**, com 500 mil registros de uma empresa em quase um ano, como `app_user`. Cinco rodadas de cada, com o plano escolhido pelo banco e de novo com `plan_cache_mode = force_generic_plan`. A meta é 50 ms:
+
+| Consulta | Mediana, o maior dos dois modos | Pior rodada |
+|---|---:|---:|
+| Sem filtro, primeira página e uma de 300 dias atrás | 0,15 ms | 0,43 ms |
+| Cada um dos seis assuntos, primeira página e antiga | 0,17 ms | 0,28 ms |
+| Pessoa com muitos registros, primeira página e antiga | 0,30 ms | 0,39 ms |
+| Pessoa com poucos registros, primeira página e antiga | 0,15 ms | 0,21 ms |
+| Pessoa, assunto e um dia | 0,05 ms | 0,07 ms |
+| Lista de pessoas do filtro | 0,58 ms | 1,51 ms |
+| Ler os 26 registros com nomes e números | 2,42 ms | 4,41 ms |
+
+**A migration**, nesse banco: 6,0 s, com cerca de 325 mil eventos copiados e conferidos. **Gravar um registro na auditoria** passou de 0,022 ms para 0,026 ms, por causa dos índices.
+
+**O que não foi testado:** a migration no banco de desenvolvimento; os scripts do Windows; e um leitor de tela de verdade.
+
 ## 2026-12-30 — Etapa 5, bloco 4 (PDF, logo e painel), conferência no Windows
 
 O código que veio da nuvem (`5da6504`), testado de novo no computador de desenvolvimento.

@@ -2,7 +2,10 @@ use axum::{
     extract::{FromRequestParts, Query},
     http::request::Parts,
 };
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::{
+    Deserialize, Serialize,
+    de::{DeserializeOwned, IntoDeserializer, value},
+};
 use serde_json::Value;
 use time::{Date, OffsetDateTime};
 use utoipa::ToSchema;
@@ -37,7 +40,7 @@ pub struct AuditQuery {
 #[derive(Deserialize)]
 struct Filters {
     actor: Option<String>,
-    subject: Option<Subject>,
+    subject: Option<String>,
     from: Option<String>,
     to: Option<String>,
     before: Option<String>,
@@ -71,6 +74,21 @@ fn day(field: &'static str, typed: Option<String>) -> Result<Option<Date>, AppEr
         .transpose()
 }
 
+fn subject(typed: Option<String>) -> Result<Option<Subject>, AppError> {
+    let parse = |typed: String| {
+        Subject::deserialize(IntoDeserializer::<value::Error>::into_deserializer(typed)).map_err(
+            |_| {
+                AppError::Validation(vec![FieldError::new(
+                    "subject",
+                    "invalid",
+                    "Escolha um assunto da lista.",
+                )])
+            },
+        )
+    };
+    typed.map(parse).transpose()
+}
+
 impl<S: Send + Sync> FromRequestParts<S> for AuditQuery {
     type Rejection = AppError;
 
@@ -80,7 +98,7 @@ impl<S: Send + Sync> FromRequestParts<S> for AuditQuery {
             .map_err(|_| AppError::Validation(Vec::new()))?;
         let query = Self {
             actor: record("actor", filters.actor)?,
-            subject: filters.subject,
+            subject: subject(filters.subject)?,
             from: day("from", filters.from)?,
             to: day("to", filters.to)?,
             before: record("before", filters.before)?,
@@ -90,8 +108,8 @@ impl<S: Send + Sync> FromRequestParts<S> for AuditQuery {
         {
             return Err(AppError::Validation(vec![FieldError::new(
                 "to",
-                "before_from",
-                "A data final não pode vir antes da inicial.",
+                "before_start",
+                "O fim precisa ser depois do começo, ou no mesmo dia.",
             )]));
         }
         Ok(query)
