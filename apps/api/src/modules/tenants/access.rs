@@ -84,6 +84,13 @@ impl Access for ProposalsWrite {
     const PERMISSION: Option<Permission> = Some(Permission::ProposalsWrite);
 }
 
+/// Ver o que foi feito na empresa.
+pub struct AuditRead;
+
+impl Access for AuditRead {
+    const PERMISSION: Option<Permission> = Some(Permission::AuditRead);
+}
+
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
 pub struct Authorized<A> {
     pub session: CurrentSession,

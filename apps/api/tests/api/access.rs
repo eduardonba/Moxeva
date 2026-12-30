@@ -27,7 +27,7 @@ fn tenant_routes() -> Vec<(Method, String, String)> {
         .filter_map(|(method, path, access)| Some((method, path, access?)))
         .filter(|(_, _, access)| !matches!(access.as_str(), "public" | "session"))
         .collect();
-    assert!(routes.len() >= 49, "{}", routes.len());
+    assert!(routes.len() >= 56, "{}", routes.len());
     routes
 }
 
@@ -67,7 +67,7 @@ fn toda_rota_v1_declara_o_acesso() {
         .into_iter()
         .filter(|(_, path, _)| path.starts_with("/v1/"))
         .collect();
-    assert!(v1.len() >= 70, "{}", v1.len());
+    assert!(v1.len() >= 79, "{}", v1.len());
     for (method, path, access) in v1 {
         let access = access.unwrap_or_default();
         let inside_tenant = access == "member" || MATRIX[0].1.contains(&access.as_str());

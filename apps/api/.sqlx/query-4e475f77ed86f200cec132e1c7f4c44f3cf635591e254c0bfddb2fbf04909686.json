@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT greatest(now() - interval '1 year',\n                           $1::date::timestamp AT TIME ZONE 'America/Sao_Paulo') AS \"since!\",\n                  coalesce(($2::date + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo',\n                           now() + interval '1 day') AS \"until!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "since!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "until!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "4e475f77ed86f200cec132e1c7f4c44f3cf635591e254c0bfddb2fbf04909686"
+}

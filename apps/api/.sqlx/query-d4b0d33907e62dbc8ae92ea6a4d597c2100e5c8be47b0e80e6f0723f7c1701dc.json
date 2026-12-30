@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE seen AS (\n             (SELECT actor_user_id AS person, id FROM audit_logs\n              WHERE tenant_id = $1 AND actor_user_id IS NOT NULL ORDER BY actor_user_id LIMIT 1)\n             UNION ALL\n             SELECT found.person, found.id FROM seen CROSS JOIN LATERAL (\n               SELECT a.actor_user_id AS person, a.id FROM audit_logs a\n               WHERE a.tenant_id = $1 AND a.actor_user_id > seen.person\n               ORDER BY a.actor_user_id LIMIT 1\n             ) found\n           )\n           SELECT u.id AS user_id, seen.id AS \"id!\", u.name,\n                  NOT EXISTS (SELECT 1 FROM tenant_memberships m\n                              WHERE m.tenant_id = $1 AND m.user_id = u.id) AS \"former!\"\n           FROM seen JOIN users u ON u.id = seen.person\n           ORDER BY u.name, seen.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "former!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "d4b0d33907e62dbc8ae92ea6a4d597c2100e5c8be47b0e80e6f0723f7c1701dc"
+}

@@ -411,11 +411,12 @@ AuditEntry  { id, at, by: texto | null, action: TenantAction | null,
               target: AuditTarget | null, details: AuditDetails }
 AuditTarget { kind: customer | catalog_item | budget | proposal | person,
               id: uuid | null, name, number, version }
-AuditDetails{ fields: [AuditField], number, version, copied_from, role, permission, decision,
+AuditDetails{ fields: [AuditField], number, version, copied_from, replaced, role, permission, decision,
               amount, invitations_revoked,
               role_change, name_change, total_change, price_change: { from, to } | null }
 ```
 
+- `replaced` é a versão que um envio substituiu. Faltava aqui, e a frase aprovada "no lugar da versão anterior" precisa dela.
 - `next` é o `before` da página seguinte. A API lê 26 registros e mostra 25: não conta o total.
 - `target.id` só vem se o registro ainda existe, e nunca numa pessoa. Excluído: `id` e `name` nulos.
 - `details` é montado campo a campo. O `changes` do banco **nunca é repassado**: uma chave que o código não conhece fica de fora, e um formato inesperado vira nulo, sem derrubar a página.
@@ -475,7 +476,7 @@ SELECT seen.id, u.name, NOT EXISTS (
 FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 ```
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -494,8 +495,8 @@ FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 | `acao_e_formato_desconhecidos` | Gravados direto no banco: 200, com `action` nula ou `details` vazio |
 | `access.rs` | Já percorre a rota nova sozinho |
 
-- [ ] **Step 2: Ver falhar** `audit::`. **Step 3: Implementar.** **Step 4: Ver passar** `audit::` e `access::`; regerar o contrato e os tipos do site.
-- [ ] **Step 5: Commit** `feat(api): consulta da auditoria`
+- [x] **Step 2: Ver falhar** `audit::`. **Step 3: Implementar.** **Step 4: Ver passar** `audit::` e `access::`; regerar o contrato e os tipos do site.
+- [x] **Step 5: Commit** `feat(api): consulta da auditoria`
 
 ### Task 4: A tela
 
