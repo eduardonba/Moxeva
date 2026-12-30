@@ -521,8 +521,7 @@ pub async fn count_events(tx: &mut TenantTx, id: Uuid) -> Result<i64, AppError> 
     Ok(count)
 }
 
-/// O que cada evento guarda. Na duplicação, `total` é um valor só, e não uma
-/// mudança.
+/// O que cada evento guarda. Na duplicação, `total` é um valor só, e não uma mudança.
 #[derive(Default, Deserialize)]
 struct Changes {
     #[serde(default)]

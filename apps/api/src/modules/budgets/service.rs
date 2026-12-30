@@ -33,7 +33,7 @@ use crate::{
         },
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::{AppError, FieldError},
         pagination::{Page, PageQuery},
         rate_limit::PDF_USER,
@@ -111,7 +111,7 @@ pub async fn export(
         &mut tx,
         state,
         context,
-        "budget.exported",
+        TenantAction::BudgetExported,
         id,
         Some(changes),
     )
@@ -282,7 +282,15 @@ pub async fn delete(
     })?;
     let changes = json!({ "number": current.number, "total": current.totals.total });
     let context = &access.session.context;
-    record(&mut tx, state, context, "budget.deleted", id, Some(changes)).await?;
+    record(
+        &mut tx,
+        state,
+        context,
+        TenantAction::BudgetDeleted,
+        id,
+        Some(changes),
+    )
+    .await?;
     tx.commit().await
 }
 
@@ -489,12 +497,12 @@ async fn record(
     tx: &mut TenantTx,
     state: &AppState,
     context: &RequestContext,
-    action: &'static str,
+    action: TenantAction,
     id: Uuid,
     changes: Option<Value>,
 ) -> Result<(), AppError> {
     let event = AuditEvent {
-        action,
+        action: action.into(),
         actor: Some(tx.user_id()),
         entity: Some((repo::ENTITY, id)),
         changes,

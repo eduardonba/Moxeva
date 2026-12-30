@@ -19,7 +19,7 @@ use super::{
 use crate::{
     app::AppState,
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::{AppError, FieldError},
         rate_limit::TENANT_LOGO,
     },
@@ -95,7 +95,7 @@ pub(super) async fn save(
     )
     .execute(tx.conn())
     .await?;
-    record(state, access, &mut tx, "tenant.logo_updated").await?;
+    record(state, access, &mut tx, TenantAction::LogoUpdated).await?;
     tx.commit().await
 }
 
@@ -110,7 +110,7 @@ pub(super) async fn remove(
         .execute(tx.conn())
         .await?;
     if removed.rows_affected() == 1 {
-        record(state, access, &mut tx, "tenant.logo_removed").await?;
+        record(state, access, &mut tx, TenantAction::LogoRemoved).await?;
     }
     tx.commit().await
 }
@@ -119,10 +119,10 @@ async fn record(
     state: &AppState,
     access: &Authorized<TenantUpdate>,
     tx: &mut TenantTx,
-    action: &'static str,
+    action: TenantAction,
 ) -> Result<(), AppError> {
     let event = AuditEvent {
-        action,
+        action: action.into(),
         actor: Some(tx.user_id()),
         entity: Some(("tenant", tx.tenant_id())),
         changes: None,

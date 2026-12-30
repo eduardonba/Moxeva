@@ -13,7 +13,7 @@ use crate::{
     app::AppState,
     shared::{
         address::{self, Address},
-        audit::{self, AuditEvent, changed_fields},
+        audit::{self, AuditEvent, TenantAction, changed_fields},
         error::AppError,
         tax_id,
         validation::{self, long_text, multiline, optional, optional_email, short_text},
@@ -132,7 +132,7 @@ pub(super) async fn save(
     }
     update(&mut tx, profile).await?;
     let event = AuditEvent {
-        action: "tenant.profile_updated",
+        action: TenantAction::ProfileUpdated.into(),
         actor: Some(tx.user_id()),
         entity: Some(("tenant", tenant_id)),
         changes: Some(json!({ "fields": changed })),

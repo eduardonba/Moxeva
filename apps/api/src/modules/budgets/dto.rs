@@ -15,7 +15,7 @@ use crate::{
         proposals::{BudgetProposal, ProposalState},
     },
     shared::{
-        audit::changed_fields,
+        audit::{TenantAction, changed_fields},
         date,
         error::AppError,
         money::{Money, Quantity},
@@ -613,12 +613,12 @@ impl HistoryAction {
     }
 
     /// Nome do evento na auditoria.
-    pub(super) const fn event(self) -> &'static str {
+    pub(super) const fn event(self) -> TenantAction {
         match self {
-            Self::Created => "budget.created",
-            Self::Updated => "budget.updated",
-            Self::Archived => "budget.archived",
-            Self::Restored => "budget.restored",
+            Self::Created => TenantAction::BudgetCreated,
+            Self::Updated => TenantAction::BudgetUpdated,
+            Self::Archived => TenantAction::BudgetArchived,
+            Self::Restored => TenantAction::BudgetRestored,
         }
     }
 }

@@ -15,7 +15,7 @@ use crate::{
         tenants::{self, OpenInvitation, TenantTx, TokenTx},
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AccountAction, AuditEvent, TenantAction},
         error::AppError,
         request::RequestContext,
         secret::Secret,
@@ -86,7 +86,7 @@ pub async fn signup(
     let session = session::create(tx.conn(), user_id, context).await?;
     // O cadastro é da pessoa: fica fora da trilha da empresa.
     let event = AuditEvent {
-        action: "auth.signup",
+        action: AccountAction::Signup.into(),
         actor: Some(user_id),
         entity: Some(("user", user_id)),
         changes: None,
@@ -118,7 +118,7 @@ async fn join(
     }
     tenants::insert_membership(tx, invitation.role).await?;
     let event = AuditEvent {
-        action: "invitation.accepted",
+        action: TenantAction::InvitationAccepted.into(),
         actor: Some(tx.user_id()),
         entity: Some(("invitation", invitation.id)),
         changes: Some(json!({ "role": invitation.role })),

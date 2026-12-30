@@ -368,7 +368,7 @@ Hoje a ação é um texto livre (`&'static str`). Uma ação nova entraria no ba
 
 As duas listas saem de **uma macro interna**, com uma linha por ação (nome, chave e, nas de empresa, assunto). Assim `ALL`, `key` e `parse` não podem discordar. **Nenhuma chave gravada no banco muda.**
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -378,8 +378,8 @@ As duas listas saem de **uma macro interna**, com uma linha por ação (nome, ch
 | `so_um_lugar_grava_a_auditoria` | Percorre `src/` e acha `INSERT INTO audit_logs` só em `shared/audit.rs` |
 | Os que já conferem ações | Passam sem mudar: os textos gravados são os mesmos |
 
-- [ ] **Step 2: Ver falhar** `action::`. **Step 3: Implementar.** **Step 4: Ver passar** `cargo test --workspace` inteiro, porque muda quem grava em todos os módulos.
-- [ ] **Step 5: Commit** `refactor(api): lista fechada de ações da auditoria`
+- [x] **Step 2: Ver falhar** `action::`. **Step 3: Implementar.** **Step 4: Ver passar** `cargo test --workspace` inteiro, porque muda quem grava em todos os módulos.
+- [x] **Step 5: Commit** `refactor(api): lista fechada de ações da auditoria`
 
 ### Task 3: A consulta na API
 

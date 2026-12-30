@@ -15,7 +15,7 @@ use crate::{
         access::{Authorized, CustomersWrite, Member},
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::{AppError, FieldError},
         pagination::{ListQuery, Page},
         request::RequestContext,
@@ -72,7 +72,7 @@ pub async fn create(
         &mut tx,
         state,
         &access.session.context,
-        "customer.created",
+        TenantAction::CustomerCreated,
         id,
         Some(changes),
     )
@@ -106,7 +106,7 @@ pub async fn update(
             &mut tx,
             state,
             &access.session.context,
-            "customer.updated",
+            TenantAction::CustomerUpdated,
             id,
             Some(changes),
         )
@@ -127,9 +127,9 @@ pub async fn set_archived(
     if current.archived != archived {
         repo::set_archived(&mut tx, id, archived).await?;
         let action = if archived {
-            "customer.archived"
+            TenantAction::CustomerArchived
         } else {
-            "customer.restored"
+            TenantAction::CustomerRestored
         };
         record(&mut tx, state, &access.session.context, action, id, None).await?;
     }
@@ -156,7 +156,7 @@ pub async fn delete(
         &mut tx,
         state,
         &access.session.context,
-        "customer.deleted",
+        TenantAction::CustomerDeleted,
         id,
         None,
     )
@@ -221,12 +221,12 @@ pub(super) async fn record(
     tx: &mut TenantTx,
     state: &AppState,
     context: &RequestContext,
-    action: &'static str,
+    action: TenantAction,
     customer_id: Uuid,
     changes: Option<Value>,
 ) -> Result<(), AppError> {
     let event = AuditEvent {
-        action,
+        action: action.into(),
         actor: Some(tx.user_id()),
         entity: Some(("customer", customer_id)),
         changes,

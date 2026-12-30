@@ -20,7 +20,7 @@ use crate::{
     app::AppState,
     modules::auth::access::CurrentSession,
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::AppError,
         rate_limit::ACCESS_DENIED,
     },
@@ -172,7 +172,7 @@ async fn record_denial(
         return;
     }
     let event = AuditEvent {
-        action: "access.denied",
+        action: TenantAction::AccessDenied.into(),
         actor: Some(session.user.id),
         entity: None,
         changes: Some(json!({ "permission": permission.key() })),

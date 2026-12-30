@@ -24,7 +24,7 @@ use crate::{
         tenants::{self, UserTx},
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AccountAction, AuditEvent},
         mail::Mailer,
         request::RequestContext,
         secret::Secret,
@@ -124,7 +124,7 @@ pub async fn seed(state: &AppState, email: &str) -> DemoResult<Secret> {
         .into());
     };
     let event = AuditEvent {
-        action: "auth.signup",
+        action: AccountAction::Signup.into(),
         actor: Some(user_id),
         entity: Some(("user", user_id)),
         changes: None,
