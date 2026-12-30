@@ -258,7 +258,7 @@ Limites: 200 itens por orçamento, quantidade maior que zero, preço a partir de
 
 - Toda mudança em clientes, catálogo, orçamentos, propostas e dados da empresa grava auditoria na mesma transação, assim como cada PDF gerado por um membro.
 - Nos dados pessoais, a auditoria registra **quais campos** mudaram, nunca os valores. Nos orçamentos, registra o total antes e depois.
-- O histórico do orçamento é lido da auditoria. O da proposta tem tabela própria, porque o registro do aceite precisa durar tanto quanto a proposta, e a auditoria terá prazo de retenção.
+- O histórico do orçamento é lido da auditoria. *(Mudou no bloco 1 da Etapa 6: agora tem tabela própria, `budget_events`, pelo mesmo motivo do da proposta. Veja a [especificação da Etapa 6](etapa-6-administracao-e-assinaturas.md).)* O da proposta tem tabela própria, porque o registro do aceite precisa durar tanto quanto a proposta, e a auditoria terá prazo de retenção.
 
 ### 9.5 Dados pessoais novos
 

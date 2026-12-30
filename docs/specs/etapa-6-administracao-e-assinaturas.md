@@ -346,10 +346,10 @@ Cada bloco tem API, telas, testes, documentação de segurança e revisão, e po
 Primeiro porque os blocos seguintes gravam ações novas, e porque o histórico do orçamento precisa sair da auditoria antes de ela ter prazo.
 
 **Pronto quando**
-- [ ] Toda ação que a API grava tem uma frase em português, e um teste falha se surgir uma sem frase
-- [ ] Vendas e Leitura recebem 403; outra empresa, 404
-- [ ] IP e navegador não aparecem em nenhuma resposta
-- [ ] O histórico dos orçamentos existentes é idêntico antes e depois da mudança, e não depende mais da auditoria
+- [x] Toda ação que a API grava tem uma frase em português, e um teste falha se surgir uma sem frase (`shared/audit/action.rs`, `tests/api/audit.rs`, `lib/features/audit/audit.ts`, `audit.spec.ts`)
+- [x] Vendas e Leitura recebem 403; outra empresa, 404 (`tests/api/audit.rs`, `access.rs`, `tests/accounts/audit.e2e.ts`)
+- [x] IP e navegador não aparecem em nenhuma resposta (`tests/api/audit.rs`)
+- [ ] O histórico dos orçamentos existentes é idêntico antes e depois da mudança, e não depende mais da auditoria. Provado nos bancos de teste (`tests/api/budget_events.rs`); **falta conferir no banco de desenvolvimento**, com uma cópia de segurança antes
 
 ### Bloco 2 — Planos, assinatura simulada e limites
 **Pronto quando**

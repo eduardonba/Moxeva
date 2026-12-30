@@ -118,5 +118,9 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 
 ### Administração, planos e auditoria (Etapa 6)
 - [ ] `platform_admins` só via CLI; sub-router e pool separados
-- [ ] Auditoria append-only, separada dos logs operacionais
+- [x] Auditoria append-only, separada dos logs operacionais — `identity_schema.rs`
+- [x] Auditoria: só Dono e Administrador consultam, só a própria empresa — `audit.rs`, `access.rs`, `audit.e2e.ts`
+- [x] Auditoria: IP, navegador e identificador de pessoa fora de qualquer resposta — `audit.rs`
+- [x] Histórico do orçamento: RLS, só inserção e fora da auditoria — `budget_events.rs`, `tenant_isolation.rs`
+- [ ] Auditoria: prazo de guarda (bloco 4)
 - [ ] Limites de plano verificados no backend

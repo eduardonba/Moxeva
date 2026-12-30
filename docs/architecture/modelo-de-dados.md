@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Tabelas que existem hoje, depois do bloco 4 da Etapa 5 (PDF, logo e painel). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
+Tabelas que existem hoje, depois do bloco 1 da Etapa 6 (auditoria consultável). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
 
 ```mermaid
 erDiagram
@@ -23,6 +23,7 @@ erDiagram
     customers ||--o{ budgets : "recebe"
     users |o--o{ budgets : "criou"
     budgets ||--o{ budget_items : "é feito de"
+    budgets ||--o{ budget_events : "tem na história"
     catalog_items |o--o{ budget_items : "foi copiado para"
     budgets ||--o{ proposals : "é enviado em"
     users |o--o{ proposals : "criou e enviou"
@@ -156,6 +157,15 @@ erDiagram
         numeric discount_value
         numeric line_total
     }
+    budget_events {
+        uuid id PK "o mesmo da auditoria, nos eventos copiados"
+        uuid tenant_id FK "com budget_id"
+        uuid budget_id FK
+        text type "created, updated, archived, restored"
+        uuid actor_user_id "sem chave"
+        jsonb changes "campos que mudaram e o total"
+        timestamptz created_at
+    }
     proposals {
         uuid id PK "único com tenant_id"
         uuid tenant_id FK "com budget_id"
@@ -227,12 +237,12 @@ O diagrama omite `created_at` e `updated_at` onde só registram a data da linha.
 
 A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de três variáveis, nunca em duas ao mesmo tempo ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
 
-| Contexto da transação | `tenants` | `tenant_logos` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `proposals` | `proposal_events` | `audit_logs` |
-|---|---|---|---|---|---|---|---|---|
-| Empresa (`app.tenant_id`) | só a própria | só a dela | só os dela | só os dela | só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela |
-| Pessoa (`app.user_id`) | lê as de que participa | nada | lê os próprios vínculos | nada | nada | nada | nada | grava eventos sem empresa |
-| Link (`app.token_hash`) | nada | lê só a da empresa daquela proposta, se ela não venceu | nada | lê só o convite daquele link | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa |
-| Nenhum | nada | nada | nada | nada | nada | nada | nada | grava eventos sem empresa |
+| Contexto da transação | `tenants` | `tenant_logos` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `budget_events` | `proposals` | `proposal_events` | `audit_logs` |
+|---|---|---|---|---|---|---|---|---|---|
+| Empresa (`app.tenant_id`) | só a própria | só a dela | só os dela | só os dela | só os dela | lê e grava só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela |
+| Pessoa (`app.user_id`) | lê as de que participa | nada | lê os próprios vínculos | nada | nada | nada | nada | nada | grava eventos sem empresa |
+| Link (`app.token_hash`) | nada | lê só a da empresa daquela proposta, se ela não venceu | nada | lê só o convite daquele link | nada | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa |
+| Nenhum | nada | nada | nada | nada | nada | nada | nada | nada | grava eventos sem empresa |
 
 Tabelas sem RLS, e por quê:
 
@@ -244,7 +254,7 @@ Tabelas sem RLS, e por quê:
 - **UUID v7 gerado na API.** Os identificadores ficam em ordem de criação, o que mantém os índices compactos, e não revelam quantas linhas existem.
 - **O banco também recusa o que o código não faz.** `app_user` só pode alterar o nome da empresa, a função de um vínculo, as datas em que um convite foi aceito ou cancelado e os campos editáveis de clientes, contatos, itens do catálogo e orçamentos. Mudar o número ou o autor de um orçamento, apagar a contagem da empresa, mudar um cadastro de empresa ou um contato de cliente, trocar a pessoa de um vínculo, ou o e-mail, a função ou o link de um convite já enviado, é recusado.
 - **Um convite não é apagado.** Aceito ou cancelado, ele continua na tabela com a data, e um índice único parcial garante um só em aberto por e-mail em cada empresa. Quanto tempo guardar os antigos é decisão da Etapa 6.
-- **`audit_logs` não tem chaves estrangeiras**, para o registro sobreviver à exclusão da pessoa ou da empresa, e um trigger recusa alterar ou apagar linhas.
+- **`audit_logs` não tem chaves estrangeiras**, para o registro sobreviver à exclusão da pessoa ou da empresa, e um trigger recusa alterar ou apagar linhas. O Dono e o Administrador a consultam em Configurações, o último ano no máximo. Três índices respondem à tela, sempre com a empresa na frente: os mais recentes, por ação, e por pessoa e ação. O nome do cliente ou do item que aparece ali é o de hoje, lido do cadastro.
 - **Uma função por pessoa em cada empresa.** `membership_roles`, prevista na Etapa 1, saiu por não ter uso; os motivos estão na seção 6.1 da [especificação da Etapa 4](../specs/etapa-4-seguranca-e-autenticacao.md).
 - **Um contato aponta para o cliente pelo par empresa e cliente**, e não só pelo identificador. Assim o banco recusa um contato ligado ao cliente de outra empresa, mesmo que a API erre.
 - **A busca lê uma coluna pronta** (`search_text`), sem acentos nem maiúsculas, que a API grava junto com o cadastro. A comparação procura o texto em qualquer posição, sem índice: com o limite de 10.000 clientes por empresa, cabe na meta de 50 ms. As listas em ordem alfabética usam o índice dela.
@@ -254,7 +264,7 @@ Tabelas sem RLS, e por quê:
 - **Um item de orçamento é uma cópia** do que estava no catálogo. A ligação com o item de origem serve só para impedir que ele seja excluído: mudar o catálogo não muda orçamento nenhum.
 - **Os totais são gravados, e não recalculados na leitura.** A API calcula com decimais exatos, e o banco confere que o total é o subtotal menos o desconto.
 - **Cliente e item em uso não podem ser excluídos.** Quem recusa é a chave estrangeira, `NO ACTION`, que ainda permite excluir a empresa inteira.
-- **O histórico de um orçamento é lido da auditoria**, por um índice próprio. Ela guarda quais campos mudaram e o total antes e depois, sem o conteúdo.
+- **O histórico de um orçamento tem tabela própria** (`budget_events`), e não depende mais da auditoria, que terá prazo de guarda. As quatro ações que ele mostra são gravadas nas duas, na mesma transação. Guarda quais campos mudaram e o total antes e depois, sem o conteúdo, o IP nem o navegador. Um evento não muda, e só sai junto com o orçamento dele: o gatilho recusa apagar um direto, e aceita a exclusão em cascata.
 - **Uma proposta enviada guarda o documento inteiro**, e não aponta para o orçamento ([ADR-0019](../decisions/0019-proposta-congelada-e-link-recopiavel.md)). Um gatilho recusa mudar o conteúdo, sair de uma situação final ou excluir o que foi enviado, até para a dona das tabelas. Uma coluna nova já nasce congelada, porque o gatilho lista o que pode mudar, e não o que não pode.
 - **A situação mostrada é calculada em `proposal_state`.** "Visualizada" e "Vencida" não são gravadas na hora em que acontecem: saem da data da primeira visita e da validade. `expired` só é gravado quando uma versão nova é enviada. O dia é sempre o de São Paulo (`app_today`).
 - **Cada orçamento tem no máximo um rascunho e uma proposta em vigor**, garantido por dois índices únicos parciais.

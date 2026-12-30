@@ -69,6 +69,8 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | D | Orçamento gigante, ou números que estouram a conta | 200 itens, 20.000 orçamentos por empresa, limite em cada número e no total | **Impl.** (`budget_preview.rs`, `budgets.rs`) |
 | I | Ler, na mesma aba, o que outra pessoa deixou por salvar | A cópia leva a conta de quem digitou, e sair da conta a apaga | **Impl.** (`tab-draft.spec.ts`, `budgets.e2e.ts`) |
 | E | Tabela nova esquecida sem RLS | Teste que falha se uma tabela não tiver RLS e FORCE nem estiver na lista de exceções | **Impl.** (`identity_schema.rs`) |
+| I | Usar, no filtro da auditoria, um registro ou uma pessoa de outra empresa | O registro é procurado só na própria empresa, e a resposta é a mesma de um inventado | **Impl.** (`audit.rs`) |
+| T | Mudar ou apagar o histórico de um orçamento | A tabela só aceita inserção, até para a dona dela; um evento só sai com o orçamento | **Impl.** (`budget_events.rs`) |
 
 ### 3.3 Permissões
 | STRIDE | Ameaça | Mitigação | Status |
@@ -78,6 +80,8 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | E | Quem perdeu o poder termina uma ação que já tinha começado | A função é lida de novo depois da trava na linha da empresa; os convites em aberto da pessoa são cancelados | **Impl.** (`member_changes.rs`, `invitations.rs`) |
 | E | Rota sem verificação de permissão (BFLA) | Acesso declarado em cada rota e exigido pelo tipo dela; um teste chama todas sem sessão, por quem não participa e com cada função | **Impl.** (`access.rs`) |
 | E | Função rebaixada ou vínculo perdido continua valendo na sessão aberta | Nada disso fica na sessão: função e permissões vêm do banco a cada requisição | **Impl.** (`tenants.rs`) |
+| I | Vendas ou Leitura vigiarem o que os colegas fazem | A auditoria pede `audit.read`, só de Dono e Administrador | **Impl.** (`audit.rs`, `access.rs`) |
+| I | O Dono descobrir de onde um membro trabalha, ou quando entra na conta | IP e navegador não são lidos pela consulta; logins e trocas de senha são da pessoa, e não da empresa | **Impl.** (`audit.rs`) |
 | D | Encher a auditoria de uma empresa com recusas | No máximo um registro por minuto por pessoa, empresa e permissão; quem não participa não escreve nela | **Impl.** (`tenants.rs`) |
 | D | Criar empresas sem fim, ou furar o limite com pedidos simultâneos | Até 5 por Dono, contadas com a linha da pessoa presa. Risco aceito: quem passa a empresa a outra pessoa e sai abre uma vaga; os limites de convite por pessoa e por e-mail contêm o abuso | **Impl.** (`tenant_create.rs`) |
 | D | Deixar a empresa sem Dono, também com dois saindo ao mesmo tempo | Donos contados com a linha da empresa presa | **Impl.** (`member_changes.rs`) |

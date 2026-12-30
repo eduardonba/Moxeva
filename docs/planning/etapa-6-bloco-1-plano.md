@@ -581,14 +581,14 @@ FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 - Create: `apps/web/tests/accounts/audit.e2e.ts`
 - Modify: `apps/web/tests/accounts/a11y.e2e.ts`, `docs/security/security-test-results.md`
 
-- [ ] **Step 1, antes de aplicar no banco de desenvolvimento:**
+- [ ] **Step 1, antes de aplicar no banco de desenvolvimento** (pendente, a fazer)**:**
   1. Parar a API e o site.
   2. Fazer uma cópia do banco com `pg_dump` e conferir que o arquivo não está vazio.
   3. Rodar a impressão digital de **antes**, como `postgres`, e guardar as três colunas. Zero eventos com orçamentos no sistema é sinal de usuário errado: parar.
   4. `scripts/api.ps1 migrate`.
   5. Rodar a de **depois**. As três colunas iguais: abrir a API. Diferentes: `.down.sql` e parar.
   6. Abrir um orçamento antigo e olhar o histórico.
-- [ ] **Step 2: Cenários que falham primeiro**
+- [x] **Step 2: Cenários que falham primeiro**
 
 | Cenário | Verificação |
 |---|---|
@@ -598,18 +598,18 @@ FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 | "Histórico do orçamento" (já existe em `budgets.e2e.ts`) | Passa sem mudar |
 | Acessibilidade | A tela com e sem resultado e com erro na data, nos dois temas, a 375 px e no computador, só com o teclado |
 
-- [ ] **Step 3: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
-- [ ] **Step 4: Medir**, num banco descartável com 500 mil registros de uma empresa: cada consulta da Tarefa 3, com e sem filtros, na primeira página e numa antiga; o tempo de gravar um evento antes e depois dos índices; e a migration. Repetir com `plan_cache_mode = force_generic_plan`. **Se alguma consulta passar de 50 ms, parar e reavaliar.**
-- [ ] **Step 5: Quebrar de propósito, uma por vez,** e ver um teste falhar: o `NO FORCE`; a conferência da migration; o `id` copiado; a cascata; a gravação em `budget_events`; a permissão da rota; o par empresa e identificador em `actor`; o limite de 1 ano; o fuso; o desempate por `id`.
-- [ ] **Step 6: Commit** `test: auditoria de ponta a ponta`
+- [x] **Step 3: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
+- [x] **Step 4: Medir**, num banco descartável com 500 mil registros de uma empresa: cada consulta da Tarefa 3, com e sem filtros, na primeira página e numa antiga; o tempo de gravar um evento antes e depois dos índices; e a migration. Repetir com `plan_cache_mode = force_generic_plan`. **Se alguma consulta passar de 50 ms, parar e reavaliar.**
+- [x] **Step 5: Quebrar de propósito, uma por vez,** e ver um teste falhar: o `NO FORCE`; a conferência da migration; o `id` copiado; a cascata; a gravação em `budget_events`; a permissão da rota; o par empresa e identificador em `actor`; o limite de 1 ano; o fuso; o desempate por `id`.
+- [x] **Step 6: Commit** `test: auditoria de ponta a ponta`
 
 ### Task 6: Documentação, revisão e fechamento
 
-- [ ] **Step 1:** Marcar os critérios do bloco 1 na especificação, cada um com o arquivo que o prova.
-- [ ] **Step 2:** Atualizar `modelo-de-dados.md` (tabela nova; "o histórico de um orçamento é lido da auditoria" deixa de valer; índices), `security-architecture.md`, `threat-model.md` (quem lê a auditoria), `security-checklist.md`, `security-test-results.md`, `docs/api/openapi.json` e o README. Na especificação da Etapa 5, seção 9.4, uma nota aponta para a mudança. Nenhuma ADR neste bloco: a 0020 é do acesso da administração e da exclusão.
-- [ ] **Step 3:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
-- [ ] **Step 4:** Relatório em português simples: o que foi feito, o que não foi verificado e cada decisão com o custo de mudar.
-- [ ] **Step 5: Commit** `docs: auditoria consultável`
+- [x] **Step 1:** Marcar os critérios do bloco 1 na especificação, cada um com o arquivo que o prova.
+- [x] **Step 2:** Atualizar `modelo-de-dados.md` (tabela nova; "o histórico de um orçamento é lido da auditoria" deixa de valer; índices), `security-architecture.md`, `threat-model.md` (quem lê a auditoria), `security-checklist.md`, `security-test-results.md`, `docs/api/openapi.json` e o README. Na especificação da Etapa 5, seção 9.4, uma nota aponta para a mudança. Nenhuma ADR neste bloco: a 0020 é do acesso da administração e da exclusão.
+- [x] **Step 3:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
+- [x] **Step 4:** Relatório em português simples: o que foi feito, o que não foi verificado e cada decisão com o custo de mudar.
+- [x] **Step 5: Commit** `docs: auditoria consultável`
 
 ## Critérios de pronto e onde cada um é provado
 

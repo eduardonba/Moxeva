@@ -137,6 +137,18 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | Logo conferida pelo conteúdo, aberta com limite de memória e refeita em PNG; o arquivo recebido nunca é guardado nem servido | `modules/tenants/logo.rs` | testes unitários, `tenant_logo.rs` |
 | A logo e os números do painel são só da própria empresa, por consulta filtrada e RLS | `modules/tenants/repo.rs`, `modules/dashboard/repo.rs`, migration | `tenant_isolation.rs`, `proposals_schema.rs`, `dashboard.rs` |
 
+### Auditoria consultável (Etapa 6, bloco 1)
+| Controle | Onde | Verificação |
+|---|---|---|
+| Só quem tem `audit.read` (Dono e Administrador) consulta; a tela confere antes de pedir, e a API recusa de qualquer forma | `modules/audit/routes.rs`, `configuracoes/auditoria/+page.server.ts` | `access.rs`, `audit.rs`, `audit.e2e.ts` |
+| IP, navegador e identificador do pedido não são lidos por nenhuma consulta do módulo | `modules/audit/repo.rs` | `audit.rs` |
+| Duas barreiras entre empresas: consulta filtrada e RLS. Um registro de outra empresa no filtro recebe a mesma resposta de um inventado | `modules/audit/repo.rs`, migration | `audit.rs`, `tenant_isolation.rs` |
+| A pessoa é escolhida por um registro que ela fez: o identificador dela não sai em resposta nem endereço | `modules/audit/dto.rs` | `audit.rs` |
+| O que está gravado passa por uma lista de campos conhecidos antes de sair; o resto é ignorado | `modules/audit/dto.rs` | `audit.rs` |
+| Ações numa lista fechada: uma ação sem frase não compila no site | `shared/audit/action.rs`, `lib/features/audit/audit.ts` | `pnpm run check`, `audit.spec.ts` |
+| O histórico do orçamento não muda, nem direto no banco, e só sai com o orçamento | migration `audit` | `budget_events.rs` |
+| Nome com marcação aparece como texto | `lib/features/audit/AuditList.svelte` | `auditoria/page.svelte.spec.ts` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|
@@ -169,7 +181,7 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 
 | Etapa | Controle |
 |---|---|
-| 6 — Auditoria | Tela de consulta e política de retenção |
+| 6 — Auditoria | Política de retenção (bloco 4) |
 | 7 — Produção | Logs de acesso do proxy sem o caminho de `/p/`, que contém o link da proposta; TLS e HSTS no Caddy, Docker secrets, imagens por digest, backups com teste de restauração, OWASP ZAP contra o ambiente de homologação |
 
 ## 4. Princípios
