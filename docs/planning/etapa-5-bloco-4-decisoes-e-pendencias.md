@@ -12,7 +12,7 @@ Decisões tomadas durante a implementação do [plano do bloco 4](etapa-5-bloco-
 ## O que não foi verificado
 
 - **O PDF num celular de verdade, impresso, e com a logo real.** É a parte que falta.
-- **As bibliotecas novas no `cargo-deny`, `cargo audit` e Trivy.** Rodam no GitHub, num PR ou na `main`.
+- **O `cargo-deny` e o `cargo audit` com a exceção do `quick-xml`.** Rodaram na `main` em 2026-12-30 e falharam por essa biblioteca, que vem com o Typst. A [exceção](../security/vulnerability-management.md#4-exceções-ativas) entrou depois e só se confirma no próximo push. O Trivy passou.
 - **O envio real de e-mail** e os scripts do Windows com as mudanças deste bloco.
 - **Os cenários de navegador no Windows.** Passaram na nuvem, antes das correções da revisão, que só mudaram o desenho do PDF, a mensagem da conta de demonstração e testes.
 
