@@ -7998,7 +7998,8 @@
           "customers.write",
           "catalog.write",
           "budgets.write",
-          "proposals.write"
+          "proposals.write",
+          "audit.read"
         ]
       },
       "Point": {

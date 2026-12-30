@@ -1881,7 +1881,8 @@ export interface components {
 			| 'customers.write'
 			| 'catalog.write'
 			| 'budgets.write'
-			| 'proposals.write';
+			| 'proposals.write'
+			| 'audit.read';
 		/** @description Um dia, uma semana ou um mês do gráfico. */
 		Point: {
 			/** @example 1234.50 */

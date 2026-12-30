@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"count!\" FROM audit_logs\n           WHERE tenant_id = $1 AND entity_type = $2 AND entity_id = $3 AND action = ANY ($4)",
+  "query": "SELECT count(*) AS \"count!\" FROM budget_events\n           WHERE tenant_id = $1 AND budget_id = $2",
   "describe": {
     "columns": [
       {
@@ -13,14 +13,12 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Text",
-        "Uuid",
-        "TextArray"
+        "Uuid"
       ]
     },
     "nullable": [
       null
     ]
   },
-  "hash": "9496f50dc2a5625a18810dd91afab5319bdf1044ef9207cf9755699c9b95d728"
+  "hash": "561cae88803fd16a3883f0f81b4de19938ab8d55a9266c897793093e5ab7e871"
 }

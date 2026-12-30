@@ -1,6 +1,6 @@
 # Etapa 6, bloco 1 — Auditoria consultável: plano de implementação
 
-> **Situação:** **aprovado em 2026-12-30**, com as [duas recomendações do fim](#escolhas). **A programação ainda não começou:** só começa quando o bloco 4 da Etapa 5 estiver terminado e conferido, a partir do commit que for indicado então. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)). Nada do código foi escrito.
+> **Situação:** **aprovado em 2026-12-30**, com as [duas recomendações do fim](#escolhas). A programação começou em 2026-12-30, a partir da `main` em `28b0564`, já com o bloco 4 da Etapa 5. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)). 
 >
 **Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas).
 
@@ -12,7 +12,7 @@
 
 **Especificação:** [etapa-6-administracao-e-assinaturas.md](../specs/etapa-6-administracao-e-assinaturas.md), seções 3, 4 (item 8), 5.3, 6 (`audit.read`), 7.1 (`budget_events`), 8, 9, 11, 12 (**bloco 1**) e 13, e a decisão 9.
 
-**Depende de:** bloco 4 da Etapa 5 terminado e na ramificação de onde este sair. Os nomes de arquivos, tabelas e funções foram conferidos em `etapa-5-bloco-4`, no commit `5228ff2`. Faltavam nele as Tarefas 9 e 10: conferir de novo `cli.rs` e os testes de `seed_demo.rs`, que elas mudam.
+**Depende de:** bloco 4 da Etapa 5 terminado e na ramificação de onde este sair. Os nomes de arquivos, tabelas e funções foram conferidos em `5228ff2` e de novo em `28b0564`. A única diferença: a conta de demonstração saiu de `cli.rs` para `demo.rs`. A numeração da migration continua livre.
 
 ## Restrições globais
 
@@ -321,7 +321,7 @@ Migration e código vão no **mesmo commit**: com um sem o outro, o que se grava
 
 No `service.rs`, uma função nova, `record_history`, grava o evento e depois chama `record`, na mesma transação. `insert`, `update` e `set_archived` usam essa; `delete` e `export` continuam com `record`.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -342,10 +342,10 @@ No `service.rs`, uma função nova, `record_history`, grava o evento e depois ch
 
 O teste da migration não usa `app_test`: ele já está migrado e tem uma policy a mais (`audit_test_reader`), que mostra a auditoria à dona e esconderia parte do problema. `Desk::budget_events()`, em `budgets.rs`, lê a **auditoria**: passa a se chamar `audited_budgets()`, para ninguém confundir.
 
-- [ ] **Step 2: Ver falhar** `budget_events::`, com a API de desenvolvimento parada.
-- [ ] **Step 3: Implementar.** `scripts/api.ps1 migrate` no banco de desenvolvimento **só depois** do Step 1 da Tarefa 5, se ele já tiver dados; na nuvem, num banco descartável. Depois, `scripts/api.ps1 prepare`.
-- [ ] **Step 4: Ver passar** `budget_events::`, `budget_history::`, `budget_changes::`, `tenant_isolation::`, `identity_schema::`, `budgets_schema::` e `access::`.
-- [ ] **Step 5: Commit** `feat(api): histórico do orçamento em tabela própria`
+- [x] **Step 2: Ver falhar** `budget_events::`, com a API de desenvolvimento parada.
+- [x] **Step 3: Implementar.** `scripts/api.ps1 migrate` no banco de desenvolvimento **só depois** do Step 1 da Tarefa 5, se ele já tiver dados; na nuvem, num banco descartável. Depois, `scripts/api.ps1 prepare`.
+- [x] **Step 4: Ver passar** `budget_events::`, `budget_history::`, `budget_changes::`, `tenant_isolation::`, `identity_schema::`, `budgets_schema::` e `access::`.
+- [x] **Step 5: Commit** `feat(api): histórico do orçamento em tabela própria`
 
 ### Task 2: A lista fechada de ações
 
@@ -354,7 +354,7 @@ Hoje a ação é um texto livre (`&'static str`). Uma ação nova entraria no ba
 **Files:**
 
 - Create: `apps/api/src/shared/audit/action.rs`
-- Modify: `apps/api/src/shared/audit.rs`; quem grava: `cli.rs`, `modules/auth/service.rs`, `budgets/service.rs`, `catalog/service.rs`, `customers/{service,contacts}.rs`, `invitations/{acceptance,service}.rs`, `members/service.rs`, `proposals/service.rs`, `tenants/{access,logo,profile,routes,service}.rs`, `users/routes.rs`
+- Modify: `apps/api/src/shared/audit.rs`; quem grava: `demo.rs`, `modules/auth/service.rs`, `budgets/service.rs`, `catalog/service.rs`, `customers/{service,contacts}.rs`, `invitations/{acceptance,service}.rs`, `members/service.rs`, `proposals/service.rs`, `tenants/{access,logo,profile,routes,service}.rs`, `users/routes.rs`
 - Test: unitários em `action.rs`
 
 **Interfaces:**

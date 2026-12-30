@@ -602,6 +602,16 @@ impl HistoryAction {
     pub(super) const ALL: [Self; 4] =
         [Self::Created, Self::Updated, Self::Archived, Self::Restored];
 
+    /// Nome no histórico do orçamento.
+    pub(super) const fn kind(self) -> &'static str {
+        match self {
+            Self::Created => "created",
+            Self::Updated => "updated",
+            Self::Archived => "archived",
+            Self::Restored => "restored",
+        }
+    }
+
     /// Nome do evento na auditoria.
     pub(super) const fn event(self) -> &'static str {
         match self {

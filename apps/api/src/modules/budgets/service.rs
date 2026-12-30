@@ -1,5 +1,6 @@
 //! Criação, edição e exclusão de orçamentos. Cada mudança e o registro dela na auditoria
-//! acontecem juntos. A auditoria guarda os campos que mudaram e o total antes e depois.
+//! acontecem juntos. A auditoria guarda os campos que mudaram e o total antes e depois. O que o
+//! histórico mostra vai também para uma tabela dele, que dura mais do que a auditoria.
 //!
 //! As travas seguem sempre a mesma ordem: orçamento, cliente, itens do catálogo e, por último, o
 //! contador. Assim dois pedidos nunca esperam um pelo outro.
@@ -180,11 +181,11 @@ pub async fn update(
         if from != to {
             changes["total"] = json!({ "from": from, "to": to });
         }
-        record(
+        record_history(
             &mut tx,
             state,
             &access.session.context,
-            HistoryAction::Updated.event(),
+            HistoryAction::Updated,
             id,
             Some(changes),
         )
@@ -259,7 +260,7 @@ pub async fn set_archived(
             HistoryAction::Restored
         };
         let context = &access.session.context;
-        record(&mut tx, state, context, action.event(), id, None).await?;
+        record_history(&mut tx, state, context, action, id, None).await?;
     }
     tx.commit().await
 }
@@ -422,8 +423,8 @@ async fn insert(
         changes["copied_from"] = json!(original);
         changes["total"] = json!(totals.total);
     }
-    let action = HistoryAction::Created.event();
-    record(&mut tx, state, context, action, id, Some(changes)).await?;
+    let action = HistoryAction::Created;
+    record_history(&mut tx, state, context, action, id, Some(changes)).await?;
     finish(tx, id).await
 }
 
@@ -469,6 +470,19 @@ async fn finish(mut tx: TenantTx, id: Uuid) -> Result<BudgetDetails, AppError> {
     let details = details(&mut tx, row).await?;
     tx.commit().await?;
     Ok(details)
+}
+
+/// O que aparece no histórico do orçamento fica nele e na auditoria.
+async fn record_history(
+    tx: &mut TenantTx,
+    state: &AppState,
+    context: &RequestContext,
+    action: HistoryAction,
+    id: Uuid,
+    changes: Option<Value>,
+) -> Result<(), AppError> {
+    repo::add_event(tx, id, action, changes.as_ref()).await?;
+    record(tx, state, context, action.event(), id, changes).await
 }
 
 async fn record(

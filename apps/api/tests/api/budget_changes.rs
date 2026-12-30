@@ -386,14 +386,14 @@ async fn item_excluido_enquanto_se_salva() {
 async fn salvar_sem_mudar_nada() {
     let desk = Desk::new().await;
     let budget = desk.priced().await;
-    let before = desk.budget_events().await;
+    let before = desk.audited_budgets().await;
     let mut data = content(&budget);
     data["title"] = json!(" Reforma ");
     data["items"][0]["discount"] = off("percent", "10");
     data["items"][0]["quantity"] = json!("1.500");
     data["items"][2]["discount"] = off("amount", "0");
     assert_eq!(desk.save(&budget, data).await, budget);
-    assert_eq!(desk.budget_events().await, before);
+    assert_eq!(desk.audited_budgets().await, before);
 }
 
 #[tokio::test]
@@ -404,7 +404,7 @@ async fn auditoria_diz_campos_e_total() {
     let data = with(content(&saved), "title", "Sigiloso");
     let saved = desk.save(&saved, with(data, "notes", "Sigiloso")).await;
     assert_eq!(saved["revision"], 3);
-    let events = desk.budget_events().await;
+    let events = desk.audited_budgets().await;
     let total = json!({ "from": "0.00", "to": "74.03" });
     assert_eq!(
         events[1..],
@@ -518,7 +518,7 @@ async fn trocar_o_cliente() {
     let data = with(content(&budget), "customer_id", bia["id"].clone());
     let saved = desk.save(&budget, data).await;
     assert_eq!(saved["customer"]["name"], "Bia");
-    let (_, changes) = desk.budget_events().await.pop().unwrap();
+    let (_, changes) = desk.audited_budgets().await.pop().unwrap();
     assert_eq!(changes, json!({ "fields": ["customer"] }));
 
     archive(&caio).await;
@@ -583,7 +583,7 @@ async fn duplicar() {
     }
     assert_ne!(copy["id"], original["id"]);
     assert_eq!(desk.read(&original).await, original);
-    let (action, changes) = desk.budget_events().await.pop().unwrap();
+    let (action, changes) = desk.audited_budgets().await.pop().unwrap();
     assert_eq!(action, "budget.created");
     let expected = json!({ "number": 2, "copied_from": 1, "total": "74.03" });
     assert_eq!(changes, expected);
@@ -680,7 +680,7 @@ async fn arquivar_e_desarquivar() {
         }
     }
     let actions: Vec<String> = desk
-        .budget_events()
+        .audited_budgets()
         .await
         .into_iter()
         .map(|(action, _)| action)
@@ -716,7 +716,7 @@ async fn excluir_leva_os_itens() {
         .await
         .unwrap();
     assert_eq!(left, 0);
-    let last = desk.budget_events().await.pop().unwrap();
+    let last = desk.audited_budgets().await.pop().unwrap();
     let expected = json!({ "number": 1, "total": "74.03" });
     assert_eq!(last, ("budget.deleted".to_owned(), expected));
 }

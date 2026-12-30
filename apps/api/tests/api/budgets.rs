@@ -114,7 +114,7 @@ impl Desk {
     }
 
     /// O que foi auditado sobre orçamentos: ação e mudanças.
-    pub async fn budget_events(&self) -> Vec<(String, Value)> {
+    pub async fn audited_budgets(&self) -> Vec<(String, Value)> {
         let events = self.app.db.events(self.tenant.id).await;
         events
             .into_iter()
@@ -229,7 +229,7 @@ async fn cria_e_le_de_volta() {
         assert!(!reply.text.contains(&hidden.to_string()));
     }
     assert_eq!(
-        desk.budget_events().await,
+        desk.audited_budgets().await,
         [("budget.created".to_owned(), json!({ "number": 1 }))]
     );
 }

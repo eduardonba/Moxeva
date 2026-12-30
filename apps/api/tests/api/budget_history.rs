@@ -1,4 +1,4 @@
-//! Histórico de um orçamento, lido da auditoria.
+//! Histórico de um orçamento.
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
