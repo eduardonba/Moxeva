@@ -21,8 +21,8 @@ use crate::{
     },
 };
 
-/// Empresas de que a mesma pessoa pode ser Dono, para conter abuso. Os planos (Etapa 6) trocam
-/// este número pelo limite de cada um.
+/// Empresas de que a mesma pessoa pode ser Dono, para conter abuso. Não depende do plano, que é de
+/// cada empresa.
 const MAX_OWNED: i64 = 5;
 
 /// Empresas de que a pessoa participa e o endereço da última que ela abriu.

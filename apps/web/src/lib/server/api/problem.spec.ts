@@ -50,7 +50,16 @@ describe('readProblem', () => {
 		[409, 'last-owner', 'Você é o único Dono. Torne outra pessoa Dono antes de sair.'],
 		[409, 'invitation-limit', 'Já há 50 convites em aberto. Cancele algum antes de enviar outro.'],
 		[409, 'invitation-other-email', 'Este convite é para outro e-mail.'],
-		[409, 'customer-limit', 'A empresa já tem 10.000 clientes, o máximo por enquanto.'],
+		[
+			409,
+			'customer-limit',
+			'A empresa já tem 10.000 clientes, contando os arquivados, o máximo por enquanto.'
+		],
+		[
+			409,
+			'no-seat',
+			'A empresa está sem vagas. Fale com quem convidou você: este convite continua valendo até vencer.'
+		],
 		[409, 'catalog-limit', 'O catálogo já tem 5.000 itens, o máximo por enquanto.'],
 		[409, 'contact-limit', 'Este cliente já tem 10 contatos, o máximo por enquanto.'],
 		[409, 'budget-limit', 'A empresa já tem 20.000 orçamentos, o máximo por enquanto.'],
@@ -89,6 +98,35 @@ describe('readProblem', () => {
 			if (!isRedirect(cause)) throw cause;
 			expect([cause.status, cause.location]).toEqual([303, '/entrar?voltar=%2Fconta%2Fseguranca']);
 		}
+	});
+
+	it.each<[NonNullable<Problem['limit']>, string]>([
+		[
+			{ resource: 'members', plan: 'Grátis', max: 2, used: 2, largest: false },
+			'O plano Grátis vai até 2 pessoas, contando os convites em aberto, e a empresa já tem 2. Um Dono pode mudar de plano.'
+		],
+		[
+			{ resource: 'members', plan: 'Equipe', max: 20, used: 21, largest: true },
+			'O plano Equipe vai até 20 pessoas, contando os convites em aberto, e a empresa já tem 21. É o maior plano.'
+		],
+		[
+			{ resource: 'customers', plan: 'Profissional', max: 1000, used: 1000, largest: false },
+			'O plano Profissional vai até 1.000 clientes ativos, e a empresa já tem 1.000. Arquive algum, ou peça a um Dono para mudar de plano.'
+		],
+		[
+			{ resource: 'customers', plan: 'Solo', max: 1, used: 3, largest: true },
+			'O plano Solo vai até 1 cliente ativo, e a empresa já tem 3. Arquive algum.'
+		],
+		[
+			{ resource: 'proposals', plan: 'Grátis', max: 10, used: 12, largest: false },
+			'O plano Grátis vai até 10 propostas por mês, e a empresa já enviou 12. A contagem recomeça no dia 1º, ou um Dono pode mudar de plano.'
+		]
+	])('limite do plano diz o limite, o uso e a saída', (limit, message) => {
+		expect(read(409, { type: 'plan-limit', limit })).toEqual({ status: 409, fields: {}, message });
+	});
+
+	it('limite do plano sem os números vira mensagem geral', () => {
+		expect(read(409, { type: 'plan-limit' }).message).toBe(UNAVAILABLE_MESSAGE);
 	});
 
 	// O tipo vem da API, mas só vale com o status dele.

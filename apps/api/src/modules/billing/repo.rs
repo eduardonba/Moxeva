@@ -76,6 +76,38 @@ pub async fn lock(tx: &mut TenantTx) -> Result<(), AppError> {
     Ok(())
 }
 
+/// O que o plano que vale hoje permite.
+pub struct Limits {
+    pub plan: String,
+    /// Não há outro acima dele.
+    pub largest: bool,
+    pub members: i32,
+    pub customers: i32,
+    pub proposals: Option<i32>,
+}
+
+pub async fn limits(tx: &mut TenantTx) -> Result<Limits, AppError> {
+    let tenant_id = tx.tenant_id();
+    let row = sqlx::query!(
+        r#"SELECT p.name, p.max_members, p.max_customers, p.max_proposals_month,
+                  NOT EXISTS (SELECT 1 FROM plans WHERE position > p.position) AS "largest!"
+           FROM subscriptions s
+           JOIN plans p ON p.key = current_plan(s.plan_key, s.next_plan_key, s.next_plan_on)
+           WHERE s.tenant_id = $1"#,
+        tenant_id,
+    )
+    .fetch_optional(tx.conn())
+    .await?
+    .ok_or(MISSING)?;
+    Ok(Limits {
+        plan: row.name,
+        largest: row.largest,
+        members: row.max_members,
+        customers: row.max_customers,
+        proposals: row.max_proposals_month,
+    })
+}
+
 pub async fn save(
     tx: &mut TenantTx,
     plan: &str,

@@ -206,6 +206,10 @@ export async function callApi<T = unknown>(
 	return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/** Troca o plano pela API. Para baixo, só vale no dia 1º do mês seguinte. */
+export const usePlan = (page: Page, address: string, plan: 'free' | 'professional' | 'team') =>
+	callApi(page, 'PUT', `${address}/subscription`, { plan });
+
 /** Daqui a tantos dias, como a API recebe uma data. */
 export const dayFromNow = (days: number): string =>
 	new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);

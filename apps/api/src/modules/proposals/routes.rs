@@ -241,7 +241,7 @@ async fn delete_proposal(
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Empresa ou proposta inexistente", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) ou o orçamento está arquivado (`budget-archived`)", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) o orçamento está arquivado (`budget-archived`) ou a empresa chegou ao limite do plano (`plan-limit`, com `limit`)", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Falta algo para enviar: `items` ou `valid_until`", body = Problem, content_type = "application/problem+json")
     )
 )]

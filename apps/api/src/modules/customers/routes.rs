@@ -89,7 +89,7 @@ async fn list_customers(
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Empresa inexistente ou de que a pessoa não participa", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "Outro cliente já usa o documento (`duplicate`, com `existing`), ou a empresa já tem 10.000 clientes", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "Outro cliente já usa o documento (`duplicate`, com `existing`), a empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 10.000 clientes, contando os arquivados (`customer-limit`)", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Dados inválidos", body = Problem, content_type = "application/problem+json")
     )
 )]
@@ -200,7 +200,8 @@ async fn archive_customer(
         (status = 204, description = "Desarquivado"),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função não permite", body = Problem, content_type = "application/problem+json"),
-        (status = 404, description = "Empresa ou cliente inexistente", body = Problem, content_type = "application/problem+json")
+        (status = 404, description = "Empresa ou cliente inexistente", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "A empresa chegou ao limite do plano (`plan-limit`, com `limit`)", body = Problem, content_type = "application/problem+json")
     )
 )]
 async fn restore_customer(

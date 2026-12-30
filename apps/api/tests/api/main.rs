@@ -29,6 +29,7 @@ mod members;
 mod migrations;
 mod password;
 mod pdf;
+mod plan_limits;
 mod proposal_changes;
 mod proposal_link;
 mod proposals;

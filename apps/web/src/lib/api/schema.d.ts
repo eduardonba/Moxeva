@@ -2121,6 +2121,18 @@ export interface components {
 			 */
 			price_monthly: string;
 		};
+		/** @description O limite que impediu a mudança. O uso pode ser maior que ele, se o plano diminuiu. */
+		PlanLimit: {
+			/** @description Já é o maior plano: trocar não ajuda. */
+			largest: boolean;
+			/** Format: int32 */
+			max: number;
+			/** @description Nome do plano. */
+			plan: string;
+			resource: components['schemas']['Resource'];
+			/** Format: int64 */
+			used: number;
+		};
 		PlanRequest: {
 			/**
 			 * @description A `key` de um plano. A do atual desiste da troca marcada.
@@ -2165,6 +2177,8 @@ export interface components {
 			errors?: components['schemas']['FieldError'][];
 			/** @description O outro cadastro, quando o valor é repetido ou só cabe um. */
 			existing?: components['schemas']['Existing'];
+			/** @description O limite do plano, quando é ele que impede. */
+			limit?: components['schemas']['PlanLimit'];
 			/**
 			 * Format: int32
 			 * @description Código HTTP.
@@ -2402,6 +2416,11 @@ export interface components {
 			/** @description Observação, em várias linhas. Só a empresa vê. */
 			note: string | null;
 		};
+		/**
+		 * @description O que o plano limita.
+		 * @enum {string}
+		 */
+		Resource: 'members' | 'customers' | 'proposals';
 		/**
 		 * @description Função de uma pessoa numa empresa.
 		 * @enum {string}
@@ -3051,7 +3070,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O convite é para outro e-mail */
+			/** @description O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -3146,7 +3165,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O e-mail convidado já tem conta */
+			/** @description O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -5076,7 +5095,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description Outro cliente já usa o documento (`duplicate`, com `existing`), ou a empresa já tem 10.000 clientes */
+			/** @description Outro cliente já usa o documento (`duplicate`, com `existing`), a empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 10.000 clientes, contando os arquivados (`customer-limit`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -5563,6 +5582,15 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
+			/** @description A empresa chegou ao limite do plano (`plan-limit`, com `limit`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
 		};
 	};
 	read_dashboard: {
@@ -5720,7 +5748,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description Já há 50 convites em aberto */
+			/** @description A empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 50 convites em aberto (`invitation-limit`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -5840,6 +5868,15 @@ export interface operations {
 			};
 			/** @description Empresa ou convite inexistente, já aceito ou cancelado */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A empresa chegou ao limite do plano (`plan-limit`, com `limit`) */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -6992,7 +7029,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) ou o orçamento está arquivado (`budget-archived`) */
+			/** @description O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) o orçamento está arquivado (`budget-archived`) ou a empresa chegou ao limite do plano (`plan-limit`, com `limit`) */
 			409: {
 				headers: {
 					[name: string]: unknown;

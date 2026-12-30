@@ -198,6 +198,21 @@ impl TestDb {
         (id, token)
     }
 
+    /// Muda convites já enviados (em SQL), o que a API não deixa fazer.
+    pub async fn change_invitations(&self, tenant: &TestTenant, change: &str) {
+        let mut tx = self.as_owner(tenant).await;
+        let sql = format!("UPDATE tenant_invitations SET {change}");
+        tx.execute(AssertSqlSafe(sql)).await.unwrap();
+        tx.commit().await.unwrap();
+    }
+
+    /// Todos os convites em aberto vencem, sem deixar de estar em aberto.
+    pub async fn expire_invitations(&self, tenant: &TestTenant) {
+        let old = "created_at = now() - interval '8 days', expires_at = now() - interval '1 day'
+                   WHERE accepted_at IS NULL AND revoked_at IS NULL";
+        self.change_invitations(tenant, old).await;
+    }
+
     /// Vínculo da pessoa com a empresa e a função dela. Vazio se ela não participa.
     pub async fn membership(&self, tenant: &TestTenant, user: Uuid) -> Option<(Uuid, String)> {
         let mut tx = self.context(Some(tenant.id), None).await;

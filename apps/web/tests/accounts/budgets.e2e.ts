@@ -17,7 +17,8 @@ import {
 	signIn,
 	signOut,
 	signUp,
-	test
+	test,
+	usePlan
 } from './helpers.js';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -357,6 +358,7 @@ test('200 itens: abrir, digitar e salvar', async ({ page }) => {
 test('o que cada função pode fazer', async ({ page, browser }) => {
 	test.slow(); // Três pessoas criam conta.
 	const { address, customer } = await shop(page);
+	await usePlan(page, address, 'team');
 
 	const seller = await newPerson(browser);
 	await seller.goto(await invite(page, address, newEmail(), 'Vendas'));

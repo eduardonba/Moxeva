@@ -3,7 +3,7 @@ use std::process::Command;
 
 use api::demo;
 use axum::http::StatusCode;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::common::{app::TestApp, unique_email};
 
@@ -93,6 +93,14 @@ async fn demonstracao_tem_dados_identificados() {
     for name in &found {
         assert!(name.ends_with(MARK), "{name}");
     }
+
+    // Cabe no plano em que toda empresa nasce.
+    let subscription = read("/subscription").await;
+    assert_eq!(subscription["plan"]["key"], "free");
+    assert_eq!(
+        subscription["usage"],
+        json!({ "members": 1, "customers": 4, "proposals": 4 })
+    );
 
     let dashboard = read("/dashboard").await;
     assert_eq!(dashboard["conversion"], 50, "{dashboard:?}");

@@ -16,7 +16,8 @@ import {
 	readMail,
 	sendProposal,
 	signUp,
-	test
+	test,
+	usePlan
 } from './helpers.js';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -408,6 +409,7 @@ test('alguém da empresa abre o link', async ({ page }) => {
 test('o que cada função pode fazer', async ({ page, browser }) => {
 	test.slow(); // Três pessoas criam conta.
 	const { address, budget } = await shop(page);
+	await usePlan(page, address, 'team');
 	const seller = await newPerson(browser);
 	await seller.goto(await invite(page, address, newEmail(), 'Vendas'));
 	await joinWithNewAccount(seller);

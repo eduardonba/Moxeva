@@ -262,6 +262,7 @@ async fn founded_by_api() -> Desk {
 }
 
 async fn company_and_team(desk: &Desk) {
+    // No Grátis não caberiam todos.
     for plan in ["team", "free"] {
         let body = Some(json!({ "plan": plan }));
         desk.done(Method::PUT, "/subscription", body).await;

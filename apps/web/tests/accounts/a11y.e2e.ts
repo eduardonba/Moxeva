@@ -16,7 +16,8 @@ import {
 	readLink,
 	sendProposal,
 	signUp,
-	test
+	test,
+	usePlan
 } from './helpers.js';
 
 /** Verifica a tela nos dois temas e em duas larguras. */
@@ -111,6 +112,7 @@ test('convite, em cada situação', async ({ page, browser }) => {
 	await signUp(page);
 	const name = 'Marcenaria e Reformas do Bairro Alto '.repeat(3).slice(0, 80);
 	const address = await createTenant(page, name);
+	await usePlan(page, address, 'team');
 	const email = newEmail();
 	const link = await invite(page, address, email, 'Vendas');
 
@@ -200,6 +202,7 @@ test('membros', async ({ page, browser }) => {
 	test.slow(); // São 20 análises do axe: 5 telas, 2 temas e 2 larguras.
 	await signUp(page);
 	const address = await createTenant(page, 'Ateliê Lume');
+	await usePlan(page, address, 'team');
 	const guest = await newPerson(browser);
 	await guest.goto(await invite(page, address, newEmail(), 'Leitura'));
 	await joinWithNewAccount(guest, 'Bia '.repeat(20).trim());

@@ -79,7 +79,7 @@ async fn list_invitations(
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função do convite, ou a do que seria substituído, está acima da sua", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Empresa inexistente ou de que a pessoa não participa", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "Já há 50 convites em aberto", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "A empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 50 convites em aberto (`invitation-limit`)", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "E-mail inválido ou de quem já participa", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Convites demais na última hora", body = Problem, content_type = "application/problem+json")
     )
@@ -134,6 +134,7 @@ async fn cancel_invitation(
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "A função do convite está acima da sua", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Empresa ou convite inexistente, já aceito ou cancelado", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "A empresa chegou ao limite do plano (`plan-limit`, com `limit`)", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "A pessoa já participa", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Convites demais na última hora", body = Problem, content_type = "application/problem+json")
     )
@@ -181,7 +182,7 @@ async fn inspect_invitation(
         (status = 200, description = "Convite aceito", body = JoinedTenant, headers(("Set-Cookie" = String, description = "Cookie de sessão"))),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Link inválido, usado, vencido ou cancelado", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "O convite é para outro e-mail", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`)", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
     )
 )]
@@ -205,7 +206,7 @@ async fn accept_invitation(
     responses(
         (status = 201, description = "Conta criada e convite aceito", body = JoinedTenant, headers(("Set-Cookie" = String, description = "Cookie de sessão"))),
         (status = 404, description = "Link inválido, usado, vencido ou cancelado", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "O e-mail convidado já tem conta", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`)", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Nome ou senha recusados", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
     )

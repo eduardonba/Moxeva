@@ -77,7 +77,16 @@ async fn logs_nao_contem_segredos() {
         .await;
     assert_eq!(renamed.status, StatusCode::OK, "{:?}", renamed.body);
 
-    // Dois convites: um cria a conta e o outro é aceito por quem já tem uma.
+    // Dois convites: um cria a conta e o outro é aceito por quem já tem uma. Não cabem no Grátis.
+    let changed = app
+        .call(
+            Method::PUT,
+            &format!("{path}/subscription"),
+            Some(json!({ "plan": "team" })),
+        )
+        .session(&fourth)
+        .await;
+    assert_eq!(changed.status, StatusCode::OK, "{:?}", changed.body);
     let (guest, member) = (unique_email("convidada"), unique_email("socia"));
     app.create_user(&member, PASSWORD).await;
     let mut invited = Vec::new();

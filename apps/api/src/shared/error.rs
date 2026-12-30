@@ -44,6 +44,12 @@ pub enum AppError {
     LastOwner,
     #[error("limite de convites em aberto atingido")]
     InvitationLimit,
+    /// O que se quer acrescentar não cabe no plano da empresa.
+    #[error("limite do plano atingido")]
+    PlanLimit(PlanLimit),
+    /// Quem aceita um convite ainda não é da empresa: não vê o plano nem os números dela.
+    #[error("a empresa não tem vaga")]
+    NoSeat,
     #[error("convite para outro e-mail")]
     InvitationOtherEmail,
     #[error("o e-mail convidado já tem conta")]
@@ -130,6 +136,30 @@ pub struct Existing {
     pub archived: bool,
 }
 
+/// O que o plano limita.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Resource {
+    /// Quem participa e os convites em aberto.
+    Members,
+    /// Sem os arquivados.
+    Customers,
+    /// Orçamentos enviados pela primeira vez no mês.
+    Proposals,
+}
+
+/// O limite que impediu a mudança. O uso pode ser maior que ele, se o plano diminuiu.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, ToSchema)]
+pub struct PlanLimit {
+    pub resource: Resource,
+    /// Nome do plano.
+    pub plan: String,
+    pub max: i32,
+    pub used: i64,
+    /// Já é o maior plano: trocar não ajuda.
+    pub largest: bool,
+}
+
 /// Problema num campo do formulário.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, ToSchema)]
 pub struct FieldError {
@@ -171,6 +201,10 @@ pub struct Problem {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(required = false, nullable = false)]
     pub existing: Option<Existing>,
+    /// O limite do plano, quando é ele que impede.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(required = false, nullable = false)]
+    pub limit: Option<PlanLimit>,
 }
 
 impl AppError {
@@ -242,6 +276,12 @@ impl AppError {
                 "invitation-limit",
                 "A empresa já tem 50 convites em aberto",
             ),
+            Self::PlanLimit(_) => (
+                StatusCode::CONFLICT,
+                "plan-limit",
+                "A empresa chegou ao limite do plano",
+            ),
+            Self::NoSeat => (StatusCode::CONFLICT, "no-seat", "A empresa está sem vagas"),
             Self::InvitationOtherEmail => (
                 StatusCode::CONFLICT,
                 "invitation-other-email",
@@ -265,7 +305,7 @@ impl AppError {
             Self::CustomerLimit => (
                 StatusCode::CONFLICT,
                 "customer-limit",
-                "A empresa já tem 10.000 clientes",
+                "A empresa já tem 10.000 clientes, contando os arquivados",
             ),
             Self::CatalogLimit => (
                 StatusCode::CONFLICT,
@@ -394,19 +434,24 @@ impl IntoResponse for AppError {
             Self::Busy => Some(1),
             _ => None,
         };
-        let (errors, existing) = match self {
-            Self::Validation(errors) => (errors, None),
-            Self::Duplicate { field, existing } => (vec![field], existing),
-            Self::DraftExists(existing) => (Vec::new(), Some(existing)),
-            _ => (Vec::new(), None),
-        };
-        let body = Problem {
+        let mut body = Problem {
             kind,
             title,
             status: status.as_u16(),
-            errors,
-            existing,
+            errors: Vec::new(),
+            existing: None,
+            limit: None,
         };
+        match self {
+            Self::Validation(errors) => body.errors = errors,
+            Self::Duplicate { field, existing } => {
+                body.errors = vec![field];
+                body.existing = existing;
+            }
+            Self::DraftExists(existing) => body.existing = Some(existing),
+            Self::PlanLimit(limit) => body.limit = Some(limit),
+            _ => {}
+        }
         let mut response = (status, axum::Json(body)).into_response();
         let headers = response.headers_mut();
         headers.insert(

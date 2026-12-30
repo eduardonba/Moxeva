@@ -1,11 +1,10 @@
 //! Ver e trocar o plano.
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
-use sqlx::AssertSqlSafe;
 
 use crate::{
     budgets::Desk,
-    common::{TestTenant, app::Reply, app::TestApp, unaudited_pool, unique_email},
+    common::{app::Reply, app::TestApp, unaudited_pool, unique_email},
 };
 
 impl Desk {
@@ -329,19 +328,6 @@ async fn plano_desconhecido() {
     assert_eq!(desk.plan_events().await, []);
 }
 
-/// Muda convites que já existem, o que a API não deixa fazer.
-async fn age_invitation(app: &TestApp, tenant: &TestTenant, id: uuid::Uuid, change: &str) {
-    let mut tx = app.db.as_owner(tenant).await;
-    sqlx::query(AssertSqlSafe(format!(
-        "UPDATE tenant_invitations SET {change} WHERE id = $1"
-    )))
-    .bind(id)
-    .execute(&mut *tx)
-    .await
-    .unwrap();
-    tx.commit().await.unwrap();
-}
-
 #[tokio::test]
 async fn uso_conta_certo() {
     let desk = Desk::new().await;
@@ -352,18 +338,21 @@ async fn uso_conta_certo() {
     app.db.fill_proposals(&other, 5, "now()").await;
 
     // Um convite que vale e três que não contam.
-    for change in [
-        None,
-        Some("created_at = now() - interval '8 days', expires_at = now() - interval '1 day'"),
-        Some("revoked_at = now()"),
-        Some("accepted_at = now()"),
-    ] {
+    let invite = async || {
         let email = unique_email("convite");
-        let (id, _) = app.db.invite(tenant, desk.ana.user, &email, "viewer").await;
-        if let Some(change) = change {
-            age_invitation(app, tenant, id, change).await;
-        }
+        app.db.invite(tenant, desk.ana.user, &email, "viewer").await;
+    };
+    invite().await;
+    app.db.expire_invitations(tenant).await;
+    for change in ["revoked_at = now()", "accepted_at = now()"] {
+        invite().await;
+        let open = "accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()";
+        app.db
+            .change_invitations(tenant, &format!("{change} WHERE {open}"))
+            .await;
     }
+    invite().await;
+
     let archived = desk
         .add("/customers", crate::customers::customer("Velho"))
         .await;
