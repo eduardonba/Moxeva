@@ -2,8 +2,9 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, bloco 2, orçamentos, e bloco 3, propostas por link, concluídos; falta o bloco 4, PDF e painel, com o [plano](docs/planning/etapa-5-bloco-4-plano.md) à espera de aprovação.
+> **Status:** em construção. Etapa 5 (módulos comerciais) em andamento: bloco 1, clientes e catálogo, bloco 2, orçamentos, bloco 3, propostas por link, e bloco 4, PDF, logo e painel, concluídos ([relatório](docs/planning/etapa-5-bloco-4-decisoes-e-pendencias.md)).
 >
+> - Etapa 5, bloco 4: orçamentos e propostas em PDF, gerados pela própria API com Typst, sem serviço externo, rede nem disco; o que se digita nunca vira código do documento; logo conferida pelo conteúdo e refeita pela API, com o mesmo isolamento do resto; geração em fila, com limites por pessoa e por IP; painel com indicadores definidos um a um, calculados na hora e testados, e um gráfico que só carrega quando aparece.
 > - Etapa 5, bloco 3: propostas em versões, enviadas por um link que o cliente abre sem cadastro para aprovar ou recusar; o que foi enviado fica congelado, garantido por gatilho no banco; o link guardado só como hash e refeito com uma chave da API; um contexto de Row Level Security em que o link só alcança a própria proposta; respostas simultâneas com um só resultado; histórico de quem viu e respondeu.
 > - Etapa 5, bloco 2: orçamentos com itens do catálogo ou avulsos, descontos e cálculo exato, feito só na API; numeração por empresa sem repetição, mesmo com pedidos simultâneos; o que não foi salvo sobrevive a recarregar a página e a entrar de novo; edição simultânea percebida; itens reordenados pelo teclado, com aviso ao leitor de tela; duplicação e histórico.
 > - Etapa 5, bloco 1: clientes com contatos, produtos e serviços; busca que ignora acentos, filtros e páginas; CPF e CNPJ conferidos, inclusive o CNPJ com letras; edição simultânea percebida sem perder o que foi digitado; preços em decimal exato, do banco à tela; tudo funciona sem JavaScript.
@@ -12,7 +13,7 @@ Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas
 > - Etapa 4, bloco 1: cadastro com confirmação de e-mail, login, recuperação e troca de senha, dispositivos conectados; Argon2id, sessões opacas no PostgreSQL, limites de tentativas e auditoria só com inserção; telas que funcionam sem JavaScript; testes de ponta a ponta com navegador, API e banco reais.
 > - Etapa 3: tokens de cor, tipografia, espaço e movimento com contraste testado (WCAG AA) nos temas claro e escuro; tema escolhido por cookie, sem piscar; componentes no padrão shadcn-svelte sobre bits-ui; estrutura da área logada responsiva; gráfico carregado sob demanda; catálogo `/dev/ui`; testes de acessibilidade (axe), CSP e largura de tela.
 > - Etapa 2: API Rust/Axum com health checks, erros padronizados e headers de segurança; PostgreSQL com roles separadas e primeira migration; SvelteKit 3 consumindo a API por um BFF com cliente tipado gerado do OpenAPI; CI, workflows de segurança e Dependabot; Dockerfiles e Compose; documentos de segurança.
-> - Ainda não verificado: o envio real de e-mail. O Docker foi testado na nuvem, mas não na máquina de desenvolvimento. No GitHub, só o CodeQL falha: em repositório privado, ele exige a licença paga.
+> - Ainda não verificado: o envio real de e-mail. O Docker foi testado na nuvem, mas não na máquina de desenvolvimento. O CodeQL está em pausa até o repositório ficar público, porque a licença dele não permite analisar código privado sem o plano pago.
 
 ## Stack
 
@@ -41,7 +42,7 @@ Resumo (detalhes no guia):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\db-init.ps1   # uma vez: roles e banco
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 migrate
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo  # opcional: conta com uma empresa vazia; mostra a senha uma vez
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo  # opcional: conta com dados de demonstração; mostra a senha uma vez
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 serve  # API em :8080
 pnpm install
 pnpm web:dev                                                                # web em :5173

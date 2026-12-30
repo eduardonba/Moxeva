@@ -4,8 +4,8 @@ use std::process::ExitCode;
 /// - `serve` (padrão): inicia o servidor HTTP.
 /// - `migrate [--create-db]`: aplica as migrations com a role dona das tabelas. Com a opção, cria o
 ///   banco antes, se ele não existir (testes de ponta a ponta).
-/// - `seed-demo`: cria uma conta com uma empresa vazia para experimentar o produto. Só em
-///   desenvolvimento.
+/// - `seed-demo`: cria uma conta e uma empresa com dados de demonstração para experimentar o produto.
+///   Só em desenvolvimento.
 /// - `healthcheck`: verifica a própria API (usado pelo healthcheck do container, que não tem curl).
 /// - `openapi`: imprime a especificação OpenAPI em JSON.
 #[tokio::main]

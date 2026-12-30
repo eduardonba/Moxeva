@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { FORBIDDEN_MESSAGE } from '#lib/config/messages.js';
+import { isTooBig, LOGO_TOO_BIG, MISSING_LOGO } from '#lib/features/tenants/logo.js';
 import {
 	profileSchema,
 	toProfileBody,
@@ -11,6 +12,7 @@ import {
 import { tenantSchema } from '#lib/schemas/tenant.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
+import { isConfirmed, notice, refusal } from '#lib/server/api/notice.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -74,5 +76,31 @@ export const actions: Actions = {
 		form.data = toProfileForm(result.data);
 		form.message = { kind: 'success', text: 'Dados da empresa atualizados' };
 		return { form };
+	},
+	logo: async (event) => {
+		const tooBig = () => refusal('logo', 413, LOGO_TOO_BIG);
+		// Acima do limite do servidor do site (BODY_SIZE_LIMIT), o formulário nem chega a ser lido.
+		const data = await event.request.formData().catch(() => undefined);
+		if (!data) return tooBig();
+		const file = data.get('logo');
+		if (!(file instanceof File) || !file.size) return refusal('logo', 422, MISSING_LOGO);
+		if (isTooBig(file)) return tooBig();
+		// Vai só a imagem. O nome e o tipo que vieram com ela não dizem nada: a API confere o conteúdo.
+		const image = await file.arrayBuffer();
+		const result = await apiFor(event).PUT('/v1/t/{slug}/logo', {
+			params: { path: { slug: event.params.slug } },
+			headers: { 'content-type': 'application/octet-stream' },
+			body: '',
+			bodySerializer: () => image
+		});
+		if (result.error?.type === 'payload-too-large') return tooBig();
+		return notice(event, result, 'logo', 'Logo atualizada');
+	},
+	'remover-logo': async (event) => {
+		if (!(await isConfirmed(event.request))) return { place: 'logo' as const, confirming: true };
+		const result = await apiFor(event).DELETE('/v1/t/{slug}/logo', {
+			params: { path: { slug: event.params.slug } }
+		});
+		return notice(event, result, 'logo', 'Logo removida');
 	}
 };

@@ -3,6 +3,7 @@ pub mod auth;
 pub mod budgets;
 pub mod catalog;
 pub mod customers;
+pub mod dashboard;
 pub mod health;
 pub mod invitations;
 pub mod members;

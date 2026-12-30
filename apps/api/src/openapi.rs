@@ -11,7 +11,11 @@ use crate::{app::AppState, modules};
         license(name = "Proprietária: todos os direitos reservados")
     ),
     // Só aparecem em consultas, e por isso não entram sozinhos.
-    components(schemas(modules::budgets::BudgetFilter, modules::proposals::ProposalFilter)),
+    components(schemas(
+        modules::budgets::BudgetFilter,
+        modules::dashboard::Period,
+        modules::proposals::ProposalFilter
+    )),
     tags(
         (name = "health", description = "Verificações de saúde"),
         (name = "auth", description = "Cadastro, entrada, saída e recuperação de senha"),
@@ -22,7 +26,8 @@ use crate::{app::AppState, modules};
         (name = "customers", description = "Clientes e os contatos deles"),
         (name = "catalog", description = "Produtos e serviços, com preço"),
         (name = "budgets", description = "Orçamentos, com itens, descontos e histórico"),
-        (name = "proposals", description = "Propostas enviadas ao cliente por link")
+        (name = "proposals", description = "Propostas enviadas ao cliente por link"),
+        (name = "dashboard", description = "Indicadores, gráfico e atividades da empresa")
     )
 )]
 pub struct ApiDoc;
@@ -40,6 +45,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .merge(modules::catalog::router())
         .merge(modules::budgets::router())
         .merge(modules::proposals::router())
+        .merge(modules::dashboard::router())
 }
 
 /// Especificação OpenAPI completa, sem precisar de banco nem de estado.

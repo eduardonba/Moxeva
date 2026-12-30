@@ -114,7 +114,7 @@ Abra `http://localhost:5173`: a página mostra "API: disponível" quando a API e
 
 Para criar uma conta, abra `/cadastro`, informe um e-mail qualquer e siga o link gravado em `.mail`. Os convites também chegam lá.
 
-Se preferir uma conta pronta, este comando cria `demo@moxeva.example` com a "Empresa de demonstração" e mostra a senha uma única vez. Só funciona em desenvolvimento:
+Se preferir uma conta pronta, este comando cria `demo@moxeva.example` com a "Empresa de demonstração", com clientes, catálogo, orçamentos e propostas em todas as situações, e mostra a senha uma única vez. Só funciona em desenvolvimento:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\api.ps1 seed-demo

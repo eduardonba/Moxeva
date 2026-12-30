@@ -2,9 +2,121 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-30 — Etapa 5, bloco 4 (PDF, logo e painel), conferência no Windows
+
+O código que veio da nuvem (`5da6504`), testado de novo no computador de desenvolvimento.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| API | 531 testes, com PostgreSQL de verdade | `cargo test --workspace` | Passou |
+| API | Formatação e Clippy, sem avisos | `cargo fmt`, `cargo clippy` | Passou |
+| Site | 1.296 testes; tipos, Prettier e ESLint sem avisos | Vitest, `svelte-check` | Passou |
+| Contrato | OpenAPI e tipos do site gerados de novo, sem nenhuma diferença | `git status` | Passou |
+| Segredos | Os 12 commits da ramificação | Gitleaks | Nenhum encontrado |
+
+Os cenários de navegador (Playwright) não foram repetidos aqui: passaram na nuvem, e o disco deste computador está quase cheio.
+
+**Depois da revisão independente**, com quatro correções no desenho do PDF: **535 testes da API**, formatação e Clippy passaram de novo. O site não mudou. Os quatro defeitos eram menores, e cada teste novo falhava antes ([lista](../planning/etapa-5-bloco-4-decisoes-e-pendencias.md#o-que-a-revisão-independente-achou)).
+
+**O maior documento que a API aceita**, com 200 itens feitos quase só de quebras de linha, em desenvolvimento e antes das correções:
+
+| Descrições | Tempo | Pico de memória do programa |
+|---|---:|---:|
+| Palavras comuns | 1,3 s | 77 MB |
+| Uma letra por linha | 4,5 s | 185 MB |
+| Só linhas em branco | 4,7 s | 153 MB |
+
+Na versão final, que é cerca de duas vezes mais rápida (0,61 s contra 1,3 s no documento comum), a mesma proporção daria perto de 2,2 s. **É uma estimativa:** esse caso não foi medido nela. As correções deixaram o documento comum 0,1 s mais lento em desenvolvimento.
+
+## 2026-12-30 — Etapa 5, bloco 4 (PDF, logo e painel), ambiente Linux na nuvem
+
+Tarefas 6 a 9. Máquina temporária com 4 processadores e 15 GB, PostgreSQL 18.7 em contêiner e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. O bloco só fecha com a Tarefa 10.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Painel — isolamento | Duas empresas com dados: nenhum número se mistura; quem não participa recebe 404 | `dashboard.rs` | Passou |
+| Painel — definições | Os oito orçamentos do ensaio, vencida seguida de aprovada, taxa vazia, fuso de São Paulo e os pontos de cada período | `dashboard.rs` | Passou, com um teste novo (achado 3) |
+| PDF e logo — links que não valem | A proposta vencida não entrega PDF nem logo, na API e no navegador | `proposal_link.rs`, `tests/accounts` | Passou |
+| PDF — conexões | Quem espera a vez de gerar não segura conexão do banco, nas três rotas | `pdf.rs`, `proposal_link.rs` | Passou, com um teste novo (achado 2) |
+| Demonstração | `api seed-demo` cria as seis situações, com "(demonstração)" em todo nome e título, e nenhum e-mail sai. Rodar de novo não muda nada | `seed_demo.rs` e o comando de verdade, na versão final | Passou |
+| Ponta a ponta | PDF baixado pela empresa e pelo cliente sem sessão; PDF com mudanças por salvar; logo enviada, vista, trocada e removida; painel de uma empresa nova até a aprovação; tudo o que cabe também sem JavaScript; acessibilidade nos dois temas, a 375 px e no computador | Playwright, `tests/accounts` | Passou após correção (achado 1) |
+| Testes dos testes | 17 quebras de propósito, uma por vez, numa cópia do repositório | Script temporário | 15 percebidas de primeira. As outras duas ganharam teste e agora também são (achados 2 e 3) |
+| Suítes | 531 testes da API, 1.296 do Vitest, 96 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+
+**O que foi quebrado de propósito:** a regra do banco que mostra a logo a quem tem o link (de três jeitos); a lista de formatos da imagem; o limite de dimensões; a vaga da fila presa à geração; a conexão devolvida antes de gerar (nas três rotas); o 404 da vencida; a escolha da última versão (de dois jeitos); o fuso (em três contas); e a auditoria do PDF (nas duas rotas da empresa).
+
+**Gerar o PDF**, pedido inteiro, com descrições de 500 letras, na versão final:
+
+| Itens | Mediana (20 rodadas) | Pior | Tamanho |
+|---|---:|---:|---:|
+| 1 | 14 ms | 20 ms | 34 KB |
+| 20 | 39 ms | 43 ms | 67 KB |
+| 200 | 268 ms | 312 ms | 377 KB |
+
+**Dez pedidos ao mesmo tempo:** todos responderam 200. São gerados dois por vez, e o último esperou 0,27 s com 20 itens e 1,8 s com 200. Nesse meio-tempo, a lista de orçamentos respondeu em 10 a 31 ms.
+
+**Memória da API:** 26 MB parada. Em 200 PDFs seguidos de 200 itens, dois por vez, foi a 168 MB nos primeiros 50 e parou em 170 MB (pico de 173 MB). Não cresce, mas também não volta logo ao que era.
+
+**Painel** com 10 mil clientes, 20 mil orçamentos e 40.197 propostas numa empresa só. O tempo do banco soma todas as etapas do pedido, também a sessão e o vínculo com a empresa. A meta é 100 ms:
+
+| Período | Banco, mediana (20 rodadas) | Banco, menor e pior | Pedido inteiro, mediana |
+|---|---:|---:|---:|
+| 30 dias | 77 ms | 71 e 111 ms | 85 ms |
+| 90 dias | 79 ms | 76 e 89 ms | 86 ms |
+| 12 meses | **101 ms** | 97 e 105 ms | 108 ms |
+
+**Em 12 meses, a meta não foi cumprida, por 1 ms.** O ensaio do plano já tinha chegado a 105 ms. Quase todo o tempo é ler e ordenar as 40 mil propostas. Outra forma de achar a última versão foi testada e saiu mais lenta. O volume é muito maior que o de uma empresa pequena, e a diferença não se percebe na tela: ficou assim.
+
+**JavaScript inicial (gzip)**
+
+| Rota | Arquivos JS | JS inicial (gzip) | Etapa 5, bloco 3 |
+|---|---:|---:|---:|
+| `/` | 24 | 66,1 KB | 66,1 KB |
+| `/entrar` | 40 | 95,5 KB | 95,5 KB |
+| `/cadastro` | 40 | 95,0 KB | 95,0 KB |
+| `/recuperar-senha` | 40 | 95,0 KB | 95,0 KB |
+| `/convite` | 45 | 98,2 KB | 98,1 KB |
+| `/conta` | 49 | 134,5 KB | 134,5 KB |
+| `/conta/seguranca` | 55 | 145,3 KB | 145,3 KB |
+| `/empresas` | 49 | 123,4 KB | 123,5 KB |
+| `/empresas/nova` | 49 | 134,4 KB | 134,4 KB |
+| `/t/[slug]` | 51 | 151,7 KB | 139,5 KB |
+| `/t/[slug]/clientes` | 60 | 161,7 KB | 161,7 KB |
+| `/t/[slug]/clientes/novo` | 67 | 171,3 KB | 171,3 KB |
+| `/t/[slug]/clientes/[id]` | 72 | 180,9 KB | 180,8 KB |
+| `/t/[slug]/clientes/[id]/editar` | 67 | 171,3 KB | 171,3 KB |
+| `/t/[slug]/catalogo` | 59 | 161,3 KB | 161,3 KB |
+| `/t/[slug]/catalogo/novo` | 67 | 171,3 KB | 171,3 KB |
+| `/t/[slug]/catalogo/[id]` | 72 | 176,6 KB | 176,6 KB |
+| `/t/[slug]/orcamentos` | 57 | 154,1 KB | 154,1 KB |
+| `/t/[slug]/orcamentos/novo` | 67 | 182,3 KB | 182,2 KB |
+| `/t/[slug]/orcamentos/[id]` | 77 | 192,3 KB | 192,1 KB |
+| `/t/[slug]/propostas` | 56 | 153,3 KB | 153,3 KB |
+| `/t/[slug]/propostas/[id]` | 75 | 183,5 KB | 182,9 KB |
+| `/t/[slug]/membros` | 65 | 174,0 KB | 173,9 KB |
+| `/t/[slug]/configuracoes` | 70 | 174,5 KB | 169,6 KB |
+| `/p/[token]` | 35 | 78,8 KB | 78,5 KB |
+
+A página do cliente, `/p/[token]`, continua abaixo de 100 KB. O gráfico fica fora desses números: só é carregado quando aparece na tela.
+
+**Imagem Docker da API:** 113 MB em disco, como o Docker informa; 31 MB comprimida, que é o que se transfere. No bloco 3 eram 60 MB: quase toda a diferença é o gerador de PDF. O `api.Dockerfile` não precisou mudar, e foi construído com o certificado da rede da nuvem, que não vai para a imagem final. Dentro dela, sem usuário root, com o disco só para leitura e sem permissões extras, a API entrou na conta de demonstração e gerou dois PDFs.
+
+### Achados
+
+O primeiro era um defeito, corrigido com um teste que falhava antes. Os outros dois eram testes que faltavam: cada teste novo falha com a quebra e passa sem ela.
+
+1. **Sem JavaScript, "Remover" apagava a logo sem perguntar**, embora a pergunta existisse para quem tem JavaScript. Agora a página pergunta nos dois casos.
+2. **Faltava um teste para o PDF da proposta na empresa:** se ele passasse a segurar uma conexão do banco enquanto é gerado, ninguém perceberia. O código já estava certo.
+3. **Faltava um teste para o começo do período nos orçamentos criados:** com o fuso errado, os da noite da véspera entrariam na conta. O código já estava certo.
+
+### Ainda não executado
+
+- `cargo-deny`, `cargo audit` e Semgrep depois dos ajustes de 2026-12-30. Na `main`, em `1703e67`, já com as bibliotecas novas, passaram `pnpm audit`, Gitleaks e Trivy. Os três falharam: os dois primeiros pelo `quick-xml`, que vem com o Typst ([exceção](vulnerability-management.md#4-exceções-ativas)), e o Semgrep por um alarme falso no programa que mede o PDF. O resultado novo sai no próximo push.
+- Os scripts do Windows e o envio real de e-mail.
+
 ## 2026-12-29 — Etapa 5, bloco 4 (PDF, logo e painel), ambiente local Windows
 
-**Em andamento.** Por enquanto, só a medição do Typst (Tarefa 1), feita no computador de desenvolvimento, que tem disco mecânico e 12 GB de memória.
+Só a medição do Typst (Tarefa 1); as outras estão na seção de cima. Feita no computador de desenvolvimento, que tem disco mecânico e 12 GB de memória.
 
 **Decisão: o Typst fica.** Os dois limites da especificação foram respeitados:
 
@@ -33,11 +145,11 @@ Uma medição anterior, de 3 rodadas, foi descartada: com o Typst, deu 656, 60 e
 
 **O que mais mudou:**
 
-- **Memória:** em 100 PDFs seguidos de 200 itens, o programa de medição não passou de 51 MB, sem crescer. Na API, a medida fica para a Tarefa 9.
+- **Memória:** em 100 PDFs seguidos de 200 itens, o programa de medição não passou de 51 MB, sem crescer. A medida na API está na seção de cima.
 - **Executável da API:** de 13,7 para 49,9 MB na versão final, e de 20,8 para 82,2 MB em desenvolvimento.
 - **Primeira compilação:** a API sem o Typst leva 5 min 34 s em desenvolvimento. As bibliotecas novas somaram 44 min, com o resto já compilado. A versão final inteira levou 37 min. Só se repete quando a pasta de compilação é apagada ou uma versão muda.
 
-**Bibliotecas:** entraram 202, e nenhuma versão que já existia mudou. As licenças declaradas de 200 estão na lista de `deny.toml`; as outras duas (`crunchy` e `fontconfig-parser`) não são usadas no Windows e não foram baixadas. **Pendente:** o `cargo deny`, que não está instalado aqui e roda no GitHub depois do push. A especificação espera avisos de duas bibliotecas de fontes sem manutenção.
+**Bibliotecas:** entraram 202, e nenhuma versão que já existia mudou. As licenças declaradas de 200 estão na lista de `deny.toml`; as outras duas (`crunchy` e `fontconfig-parser`) não são usadas no Windows e não foram baixadas. O `cargo deny` rodou no GitHub em 2026-12-30: licenças, fontes e versões passaram, e o `quick-xml` virou exceção documentada.
 
 ## 2026-12-26 — Etapa 5, bloco 3 (propostas por link), ambiente Linux na nuvem
 
@@ -142,7 +254,7 @@ No PR em rascunho, no commit `c7abfec`, passaram os três trabalhos do CI (API, 
 | 2 em `main.rs` e 1 num teste de e-mail | Alarmes falsos, marcados no código com o motivo |
 | 2 em testes do orçamento: expressão regular montada | Trocada por texto exato |
 
-**CodeQL: falta uma decisão.** A análise termina, mas o GitHub recusa o resultado com "Code scanning is not enabled for this repository". A permissão que faltava (`actions: read`) entrou, e não era a causa principal. O repositório é privado, e a [licença do CodeQL](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md) só permite análise automática de código aberto ou com a licença paga do GitHub. As opções são contratar, tornar o repositório público ou desligar o fluxo `codeql.yml`. Até lá, **não se sabe se ele achou algo**; o Semgrep cobre parte do mesmo trabalho.
+**CodeQL: em pausa até o repositório ficar público** (decisão de 2026-12-30; ver `vulnerability-management.md`, seção 6). A análise termina, mas o GitHub recusa o resultado com "Code scanning is not enabled for this repository". A permissão que faltava (`actions: read`) entrou, e não era a causa principal. O repositório é privado, e a [licença do CodeQL](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md) só permite análise automática de código aberto ou com a licença paga do GitHub. As opções são contratar, tornar o repositório público ou desligar o fluxo `codeql.yml`. Enquanto ele não roda, **não se sabe se ele achou algo**; o Semgrep cobre parte do mesmo trabalho.
 
 ### Imagens de Docker
 

@@ -36,7 +36,9 @@ export function failLoad(
 
 /** Página de entrada que devolve a pessoa para onde ela estava. */
 export function loginPath(url: URL): string {
-	return `/entrar?${new URLSearchParams({ voltar: url.pathname + cleanSearch(url) })}`;
+	// Um arquivo não é lugar para voltar: ele baixaria, e a pessoa ficaria parada em "Entrar".
+	const path = url.pathname.replace(/^(\/t\/[^/]+\/[^/]+\/[^/]+)\/pdf$/, '$1');
+	return `/entrar?${new URLSearchParams({ voltar: path + cleanSearch(url) })}`;
 }
 
 /** Sem o parâmetro da action (`?/salvar`), que não faz sentido repetir depois de entrar. */

@@ -15,6 +15,7 @@ mod common;
 mod customer_changes;
 mod customer_contacts;
 mod customers;
+mod dashboard;
 mod db_pool;
 mod http;
 mod identity_schema;

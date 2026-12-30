@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH last AS (\n             -- A última versão enviada de cada orçamento, e só ela.\n             SELECT DISTINCT ON (budget_id) status, total, sent_at, closed_at, valid_until\n             FROM proposals WHERE tenant_id = $1 AND status <> 'draft'\n             ORDER BY budget_id, version DESC\n           ), days AS (\n             SELECT total, status = 'approved' AS approved,\n               CASE WHEN sent_at >= $3\n                    THEN (sent_at AT TIME ZONE 'America/Sao_Paulo')::date END AS sent_on,\n               -- Uma vencida conta no dia em que venceu, mesmo que ninguém a tenha aberto depois.\n               CASE WHEN status = 'expired'\n                         OR (status = 'sent' AND valid_until < (SELECT app_today()))\n                    THEN valid_until\n                    WHEN status IN ('approved', 'rejected') AND closed_at >= $3\n                    THEN (closed_at AT TIME ZONE 'America/Sao_Paulo')::date END AS closed_on\n             FROM last\n           ), facts AS (\n             SELECT sent_on AS day, sum(total) AS sent, 0::numeric AS approved,\n                    0::bigint AS approvals, 0::bigint AS closings\n             FROM days WHERE sent_on >= $2 GROUP BY 1\n             UNION ALL\n             SELECT closed_on, 0, coalesce(sum(total) FILTER (WHERE approved), 0),\n                    count(*) FILTER (WHERE approved), count(*)\n             FROM days WHERE closed_on >= $2 GROUP BY 1\n           ), sums AS (\n             SELECT date_trunc($4::text, day::timestamp)::date AS step, sum(sent) AS sent,\n                    sum(approved) AS approved, sum(approvals) AS approvals,\n                    sum(closings) AS closings\n             FROM facts GROUP BY 1\n           )\n           SELECT greatest(p::date, $2) AS \"day!\", coalesce(sent, 0) AS \"sent!\",\n                  coalesce(approved, 0) AS \"approved!\",\n                  coalesce(approvals, 0)::bigint AS \"approvals!\",\n                  coalesce(closings, 0)::bigint AS \"closings!\"\n           FROM generate_series(date_trunc($4::text, $2::date::timestamp), app_today()::timestamp,\n                                ('1 ' || $4::text)::interval) p\n           LEFT JOIN sums ON sums.step = p::date\n           ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "day!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "sent!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "approved!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "approvals!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "closings!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "60bebfd3d298dbb5d8cae6896451f1a8204da2ff41e2fef8e8e08d2542bcb2ed"
+}

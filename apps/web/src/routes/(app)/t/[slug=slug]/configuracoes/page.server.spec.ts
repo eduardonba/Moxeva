@@ -1,4 +1,5 @@
 import { isActionFailure, isHttpError } from '@sveltejs/kit';
+import { CONFIRMED } from '#lib/utils/action.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { problem, serverEvent, thrown } from '../../../../../test/server-event.js';
 import { actions, load } from './+page.server.js';
@@ -110,6 +111,95 @@ describe('configurações da empresa', () => {
 				valid: false,
 				message: { kind: 'error', text: 'Sua função nesta empresa não permite fazer isso.' }
 			}
+		});
+	});
+
+	describe('logo', () => {
+		/** O formulário com um arquivo, que `serverEvent` não monta. */
+		function upload(file: File | string | undefined, respond: () => Response) {
+			const { event, send } = serverEvent(PATH, respond);
+			const body = new FormData();
+			if (file !== undefined) body.set('logo', file);
+			const { url } = event as { url: URL };
+			Object.assign(event as object, { request: new Request(url, { method: 'POST', body }) });
+			return { event, send };
+		}
+		const image = (size = 4) => new File([new Uint8Array(size).fill(7)], 'l.png');
+		const done = () => new Response(null, { status: 204 });
+		const failure = async (value: unknown) => {
+			const result = await value;
+			return isActionFailure(result) ? [result.status, result.data] : result;
+		};
+		const refused = (status: number, text: string) => [
+			status,
+			{ place: 'logo', notice: { kind: 'error', text } }
+		];
+
+		it('manda a imagem sozinha, como veio', async () => {
+			const { event, send } = upload(image(), done);
+			expect(await actions.logo(event)).toEqual({
+				place: 'logo',
+				notice: { kind: 'success', text: 'Logo atualizada' }
+			});
+			const [request] = send.mock.calls[0];
+			expect([request.method, new URL(request.url).pathname]).toEqual([
+				'PUT',
+				'/v1/t/atelie-lume/logo'
+			]);
+			expect(request.headers.get('content-type')).toBe('application/octet-stream');
+			expect([...new Uint8Array(await request.arrayBuffer())]).toEqual([7, 7, 7, 7]);
+		});
+
+		it.each([
+			['nada', undefined, 422, 'Escolha uma imagem.'],
+			['arquivo vazio', image(0), 422, 'Escolha uma imagem.'],
+			['um texto', 'x', 422, 'Escolha uma imagem.'],
+			['mais de 1 MB', image(1_048_577), 413, 'A imagem passa de 1 MB. Use uma menor.']
+		])('%s: recusa sem chamar a API', async (_, file, status, text) => {
+			const { event, send } = upload(file, done);
+			expect(await failure(actions.logo(event))).toEqual(refused(status, text));
+			expect(send).not.toHaveBeenCalled();
+		});
+
+		it('acima do limite do próprio site: a mesma explicação', async () => {
+			const { event } = upload(image(), done);
+			const { request } = event as { request: Request };
+			const broken = Object.assign(new Error('Payload Too Large'), { status: 413 });
+			vi.spyOn(request, 'formData').mockRejectedValue(broken);
+			expect(await failure(actions.logo(event))).toEqual(
+				refused(413, 'A imagem passa de 1 MB. Use uma menor.')
+			);
+		});
+
+		it.each([
+			[problem(413, 'payload-too-large'), 413, 'A imagem passa de 1 MB. Use uma menor.'],
+			[
+				problem(422, 'validation', {
+					errors: [{ field: 'logo', code: 'unsupported', message: 'Use uma imagem PNG ou JPEG.' }]
+				}),
+				422,
+				'Use uma imagem PNG ou JPEG.'
+			],
+			[problem(403, 'forbidden'), 403, 'Sua função nesta empresa não permite fazer isso.'],
+			[problem(429, 'rate-limited'), 429, 'Tentativas demais. Tente de novo em 1 minuto.']
+		])('a recusa da API volta no campo: %#', async (response, status, text) => {
+			const { event } = upload(image(), () => response);
+			expect(await failure(actions.logo(event))).toEqual(refused(status, text));
+		});
+
+		it('sem a confirmação, pergunta antes de remover', async () => {
+			const { event, send } = serverEvent(PATH, done);
+			expect(await actions['remover-logo'](event)).toEqual({ place: 'logo', confirming: true });
+			expect(send).not.toHaveBeenCalled();
+		});
+
+		it('remove', async () => {
+			const { event, sent } = serverEvent(PATH, done, { body: CONFIRMED });
+			expect(await actions['remover-logo'](event)).toEqual({
+				place: 'logo',
+				notice: { kind: 'success', text: 'Logo removida' }
+			});
+			expect(await sent()).toEqual([['DELETE', '/logo', null]]);
 		});
 	});
 });

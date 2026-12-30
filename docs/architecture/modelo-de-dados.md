@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Tabelas que existem hoje, depois do bloco 3 da Etapa 5 (propostas por link). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
+Tabelas que existem hoje, depois do bloco 4 da Etapa 5 (PDF, logo e painel). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
 
 ```mermaid
 erDiagram
@@ -15,6 +15,7 @@ erDiagram
     roles ||--o{ role_permissions : "permite"
     permissions ||--o{ role_permissions : "é dada por"
     tenants |o--o{ users : "foi a última aberta por"
+    tenants ||--o| tenant_logos : "assina com"
     tenants ||--o{ customers : "atende"
     customers ||--o{ customer_contacts : "fala por"
     tenants ||--o{ catalog_items : "vende"
@@ -189,6 +190,11 @@ erDiagram
         text user_agent
         timestamptz created_at
     }
+    tenant_logos {
+        uuid tenant_id PK, FK
+        bytea image "PNG feito pela API"
+        timestamptz updated_at
+    }
     roles {
         text key PK
         text name
@@ -221,12 +227,12 @@ O diagrama omite `created_at` e `updated_at` onde só registram a data da linha.
 
 A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de três variáveis, nunca em duas ao mesmo tempo ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
 
-| Contexto da transação | `tenants` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `proposals` | `proposal_events` | `audit_logs` |
-|---|---|---|---|---|---|---|---|
-| Empresa (`app.tenant_id`) | só a própria | só os dela | só os dela | só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela |
-| Pessoa (`app.user_id`) | lê as de que participa | lê os próprios vínculos | nada | nada | nada | nada | grava eventos sem empresa |
-| Link (`app.token_hash`) | nada | nada | lê só o convite daquele link | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa |
-| Nenhum | nada | nada | nada | nada | nada | nada | grava eventos sem empresa |
+| Contexto da transação | `tenants` | `tenant_logos` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `proposals` | `proposal_events` | `audit_logs` |
+|---|---|---|---|---|---|---|---|---|
+| Empresa (`app.tenant_id`) | só a própria | só a dela | só os dela | só os dela | só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela |
+| Pessoa (`app.user_id`) | lê as de que participa | nada | lê os próprios vínculos | nada | nada | nada | nada | grava eventos sem empresa |
+| Link (`app.token_hash`) | nada | lê só a da empresa daquela proposta, se ela não venceu | nada | lê só o convite daquele link | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa |
+| Nenhum | nada | nada | nada | nada | nada | nada | nada | grava eventos sem empresa |
 
 Tabelas sem RLS, e por quê:
 
@@ -253,4 +259,6 @@ Tabelas sem RLS, e por quê:
 - **A situação mostrada é calculada em `proposal_state`.** "Visualizada" e "Vencida" não são gravadas na hora em que acontecem: saem da data da primeira visita e da validade. `expired` só é gravado quando uma versão nova é enviada. O dia é sempre o de São Paulo (`app_today`).
 - **Cada orçamento tem no máximo um rascunho e uma proposta em vigor**, garantido por dois índices únicos parciais.
 - **Só quem tem o link assina a resposta.** `decision_name` vazio numa proposta aprovada ou recusada quer dizer que a empresa registrou. O gatilho não deixa a empresa preencher esse campo nem inventar uma visita.
+- **A logo é a única parte do documento que não congela.** Fica no banco, numa tabela só dela, e trocá-la muda também as propostas antigas. O PDF não é guardado: sai de novo a cada pedido.
+- **O painel é calculado na hora**, sem tabela de resumo. Dois índices ajudam: o dos orçamentos por data e o das atividades recentes.
 - **A história da proposta não tem chave para pessoas**, só aceita inserção e dura tanto quanto ela.

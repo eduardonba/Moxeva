@@ -82,8 +82,7 @@
   figures(value),
 )
 
-#v(4mm)
-#if sheet.items.len() > 0 {
+#let items-table() = {
   let discounted = sheet.items.any(item => item.discount != none)
   let columns = if discounted { 5 } else { 4 }
   let rule = (bottom: 0.5pt + line-color)
@@ -93,37 +92,76 @@
   let long = amounts.any(value => value != none and value.len() > 18)
   let money(value) = if long { text(size: 8pt, figures(value)) } else { figures(value) }
 
-  // Uma linha não se parte entre páginas, a não ser que não caiba em uma.
-  let tall(item) = item.description != none and item.description.split("\n").len() > 40
+  // As colunas de dinheiro têm a largura do maior valor, e a do item fica com o que sobra.
+  let inset = 5pt
+  let widest(label, values, ..others) = {
+    let longest = values.filter(value => value != none).sorted(key: value => value.len()).last()
+    let cells = (label, money(longest), ..others.pos())
+    calc.max(..cells.map(cell => measure(cell).width)) + 2 * inset
+  }
+  let quantity-width = 28mm
+  let total-values = sheet.totals.enumerate().map(((position, (_, value))) => total-text(position, value))
+  let item-width = (
+    170mm
+      - quantity-width
+      - widest([Preço], sheet.items.map(item => item.unit_price))
+      - (if discounted { widest([Desconto], sheet.items.map(item => item.discount)) } else { 0pt })
+      - widest([Total], sheet.items.map(item => item.total), ..total-values)
+  )
+
+  // Uma palavra só se parte se não couber na coluna. Medir todas demoraria: as curtas sempre cabem.
+  let fitting(width) = {
+    let room = width - 2 * inset
+    let long-word = regex("\\S{" + str(calc.max(2, calc.floor(room / 14pt))) + ",}")
+    body => {
+      show long-word: word => context {
+        if measure(word).width > room { word.text.clusters().join("\u{200b}") } else { word }
+      }
+      body
+    }
+  }
+  let fitted-item = fitting(item-width)
+  let fitted-quantity = fitting(quantity-width)
+
+  let described(item) = fitted-item({
+    text(weight: "medium", lines(item.name))
+    if item.description != none {
+      linebreak()
+      text(size: 9pt, fill: muted, lines(item.description))
+    }
+  })
+
+  // Uma linha não se parte entre páginas, a não ser que não caiba em uma. Só mede as que, com
+  // letras largas, poderiam não caber.
+  let tall(item) = {
+    let typed = item.name + "\n" + item.description
+    let rows = typed.split("\n").len() + typed.len() * 10pt / item-width
+    rows > 40 and measure(width: item-width - 2 * inset, described(item)).height > 580pt
+  }
 
   // A última coluna não tem largura. Nela, uma célula vazia junta o último item aos totais, para o
   // total nunca ficar sozinho numa página. Nas outras linhas, o total do item a ocupa também.
   let row(position, item) = {
     let last = position == sheet.items.len() - 1
-    let cell = table.cell.with(breakable: tall(item), stroke: rule)
+    let whole = not tall(item)
+    let cell = table.cell.with(breakable: not whole, stroke: rule)
     (
-      cell({
-        text(weight: "medium", lines(item.name))
-        if item.description != none {
-          linebreak()
-          text(size: 9pt, fill: muted, lines(item.description))
-        }
-      }),
-      cell(figures(item.quantity)),
+      cell(described(item)),
+      cell(fitted-quantity(figures(item.quantity))),
       cell(money(item.unit_price)),
       ..if discounted { (cell(if item.discount != none { money(item.discount) }),) },
       cell(colspan: if last { 1 } else { 2 }, money(item.total)),
       ..if last {
-        (table.cell(rowspan: 1 + sheet.totals.len(), breakable: tall(item), inset: 0pt)[],)
+        (table.cell(rowspan: 1 + sheet.totals.len(), breakable: not whole, inset: 0pt)[],)
       },
     )
   }
 
   table(
-    columns: (1fr, 28mm, ..(auto,) * (columns - 2), 0pt),
+    columns: (1fr, quantity-width, ..(auto,) * (columns - 2), 0pt),
     align: (left, left, ..(right,) * (columns - 1)),
     stroke: none,
-    inset: (x: 5pt, y: 6pt),
+    inset: (x: inset, y: 6pt),
     table.header(
       repeat: true,
       ..(
@@ -144,7 +182,10 @@
       ))
       .flatten(),
   )
-} else if sheet.totals.len() > 0 {
+}
+
+#v(4mm)
+#if sheet.items.len() > 0 { context items-table() } else if sheet.totals.len() > 0 {
   align(right, table(
     columns: 2,
     align: right,

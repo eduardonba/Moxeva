@@ -42,7 +42,7 @@ fn drawable(text: &str, covers: impl Fn(char) -> bool) -> String {
             }
             _ if emoji(c) => gap = true,
             _ => {
-                out.push('?');
+                out.push_str(ligature(c).unwrap_or("?"));
                 gap = false;
             }
         }
@@ -62,8 +62,22 @@ fn invisible(c: char) -> bool {
 }
 
 fn emoji(c: char) -> bool {
-    matches!(c, '\u{2300}'..='\u{23ff}' | '\u{2600}'..='\u{27bf}' | '\u{2b00}'..='\u{2bff}'
+    matches!(c, 'ℹ' | '\u{2300}'..='\u{23ff}' | '▪' | '▫' | '▶' | '◀' | '◻'..='◾'
+        | '\u{2600}'..='\u{27bf}' | '⤴' | '⤵' | '\u{2b00}'..='\u{2bff}' | '〰' | '〽' | '㊗' | '㊙'
         | '\u{1f000}'..='\u{1fbff}')
+}
+
+/// Letras que um PDF junta num desenho só, e que chegam assim quando alguém copia dele.
+fn ligature(c: char) -> Option<&'static str> {
+    Some(match c {
+        'ﬀ' => "ff",
+        'ﬁ' => "fi",
+        'ﬂ' => "fl",
+        'ﬃ' => "ffi",
+        'ﬄ' => "ffl",
+        'ﬅ' | 'ﬆ' => "st",
+        _ => return None,
+    })
 }
 
 fn breakable(text: &str) -> String {
@@ -100,6 +114,7 @@ mod tests {
         assert_eq!(latin("🎉 Festa 👩🏽‍🍳❤️"), "Festa");
         assert_eq!(latin("Oi ⭐\nTchau ⏰"), "Oi\nTchau");
         assert_eq!(latin("Opção 1️⃣ ✓"), "Opção 1 ✓");
+        assert_eq!(latin("ℹ️ Atenção ▫️ 〰️ ㊗️ ⤴️"), "Atenção");
         // O que a pessoa digitou com dois espaços continua assim.
         assert_eq!(latin("a  b"), "a  b");
     }
@@ -108,6 +123,15 @@ mod tests {
     fn letra_sem_desenho_vira_interrogacao() {
         assert_eq!(latin("山田"), "??");
         assert_eq!(latin("Ana 𠮷"), "Ana ?");
+    }
+
+    /// Comum em texto copiado de um PDF.
+    #[test]
+    fn letras_ligadas_se_separam() {
+        assert_eq!(
+            latin("deﬁnição ﬂor oﬃcina ﬀ ﬄ ﬅ ﬆ"),
+            "definição flor officina ff ffl st st"
+        );
     }
 
     #[test]

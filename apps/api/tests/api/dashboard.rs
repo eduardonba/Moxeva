@@ -194,14 +194,23 @@ async fn vencida_seguida_de_aprovada_conta_uma_vez() {
 async fn vencida_conta_no_dia_em_que_venceu() {
     let desk = Desk::new().await;
     for status in ["sent", "expired"] {
-        let closed = |sent: Sent| if status == "sent" { sent } else { sent.closed(0) };
+        let closed = |sent: Sent| {
+            if status == "sent" {
+                sent
+            } else {
+                sent.closed(0)
+            }
+        };
         desk.story([closed(sent(1, status, "100", 50)).valid(-40)])
             .await;
         desk.story([closed(sent(1, status, "100", 50)).valid(-20)])
             .await;
     }
     let found = desk.dashboard("").await;
-    assert_eq!((&found["closed"], &found["conversion"]), (&json!(2), &json!(0)));
+    assert_eq!(
+        (&found["closed"], &found["conversion"]),
+        (&json!(2), &json!(0))
+    );
     assert_eq!(desk.dashboard("?period=90d").await["closed"], 4);
 }
 
@@ -276,6 +285,29 @@ async fn dia_de_sao_paulo() {
     assert_eq!(desk.drawn(&found).await, expected);
 }
 
+/// O mesmo limite, para os orçamentos criados: o último instante fora, e o primeiro dentro.
+#[tokio::test]
+async fn orcamento_criado_conta_no_dia_de_sao_paulo() {
+    let desk = Desk::new().await;
+    for (days, time) in [(30, NIGHT), (29, "00:00")] {
+        let budget = desk.offer("Reforma").await;
+        let mut tx = desk.app.db.as_owner(&desk.tenant).await;
+        sqlx::query(
+            "UPDATE budgets
+             SET created_at = ((app_today() - $2) + $3::time) AT TIME ZONE 'America/Sao_Paulo'
+             WHERE id = $1::uuid",
+        )
+        .bind(id(&budget))
+        .bind(days)
+        .bind(time)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+    }
+    assert_eq!(desk.dashboard("").await["budgets"], amount(1, "45.00"));
+}
+
 #[tokio::test]
 async fn pontos_de_cada_periodo() {
     let desk = Desk::new().await;
@@ -285,7 +317,10 @@ async fn pontos_de_cada_periodo() {
         let points = found["points"].as_array().unwrap();
         let days: Vec<_> = points.iter().map(|point| text(&point["day"])).collect();
         for point in points {
-            assert_eq!((text(&point["sent"]), text(&point["approved"])), ("0.00", "0.00"));
+            assert_eq!(
+                (text(&point["sent"]), text(&point["approved"])),
+                ("0.00", "0.00")
+            );
         }
         assert!(days.is_sorted() && *days.last().unwrap() <= today.as_str());
         match step {
@@ -338,11 +373,12 @@ async fn aprovado_vale_o_que_foi_aprovado() {
 #[tokio::test]
 async fn arquivados_continuam_contando() {
     let desk = Desk::new().await;
-    let budget = desk
-        .story([sent(1, "approved", "100", 2).closed(1)])
-        .await;
+    let budget = desk.story([sent(1, "approved", "100", 2).closed(1)]).await;
     let before = desk.dashboard("").await;
-    assert_eq!(desk.act(&budget, "archive").await.status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        desk.act(&budget, "archive").await.status,
+        StatusCode::NO_CONTENT
+    );
     assert_eq!(desk.dashboard("").await, before);
     // Um cliente arquivado sai da conta de clientes, e só dela.
     let rita = desk.add("/customers", customer("Rita")).await;
@@ -405,9 +441,15 @@ async fn atividades_recentes() {
     let found = desk.dashboard("").await;
     let found = found["activities"].as_array().unwrap();
     assert_eq!(found.len(), 10);
-    assert_eq!((&found[0]["kind"], &found[0]["number"]), (&json!("created"), &json!(5)));
+    assert_eq!(
+        (&found[0]["kind"], &found[0]["number"]),
+        (&json!("created"), &json!(5))
+    );
     // A mais antiga saiu.
-    assert_eq!((&found[9]["kind"], &found[9]["number"]), (&json!("sent"), &json!(1)));
+    assert_eq!(
+        (&found[9]["kind"], &found[9]["number"]),
+        (&json!("sent"), &json!(1))
+    );
 }
 
 #[tokio::test]
@@ -415,9 +457,7 @@ async fn painel_so_da_propria_empresa() {
     let (desk, other) = (Desk::new().await, Desk::new().await);
     desk.story([sent(1, "approved", "100", 2).closed(1)]).await;
     let before = desk.dashboard("?period=12m").await;
-    let budget = other
-        .story([sent(1, "rejected", "999", 2).closed(1)])
-        .await;
+    let budget = other.story([sent(1, "rejected", "999", 2).closed(1)]).await;
     other.sent(&budget).await;
     other.add("/customers", customer("Rita")).await;
     assert_eq!(desk.dashboard("?period=12m").await, before);
@@ -447,5 +487,8 @@ async fn empresa_nova() {
     let budget = desk.budget("Excluído").await;
     let reply = desk.delete(&format!("/budgets/{}", id(&budget))).await;
     assert_eq!(reply.status, StatusCode::NO_CONTENT);
-    assert_eq!(desk.dashboard("").await, with(expected, "started", json!(true)));
+    assert_eq!(
+        desk.dashboard("").await,
+        with(expected, "started", json!(true))
+    );
 }

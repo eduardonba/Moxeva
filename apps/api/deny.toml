@@ -4,7 +4,11 @@
 [advisories]
 # Vulnerabilidades e crates sem manutenção (RustSec) falham o build.
 yanked = "deny"
-ignore = []
+# Os mesmos dois estão no cargo audit, em .github/workflows/security.yml: mude os dois juntos.
+ignore = [
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml, via Typst: o modelo do PDF não lê XML. Ver vulnerability-management.md, seção 4" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml, via Typst: o modelo do PDF não lê XML. Ver vulnerability-management.md, seção 4" },
+]
 
 [licenses]
 # Só licenças permissivas: compatíveis com o código proprietário deste repositório (ADR-0014).
