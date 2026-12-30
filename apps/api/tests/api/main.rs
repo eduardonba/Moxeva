@@ -37,6 +37,7 @@ mod records_schema;
 mod seed_demo;
 mod sessions;
 mod signup;
+mod subscriptions_schema;
 mod tenant_context;
 mod tenant_create;
 mod tenant_isolation;

@@ -8476,7 +8476,8 @@
           "catalog.write",
           "budgets.write",
           "proposals.write",
-          "audit.read"
+          "audit.read",
+          "billing.manage"
         ]
       },
       "Point": {

@@ -91,6 +91,13 @@ impl Access for AuditRead {
     const PERMISSION: Option<Permission> = Some(Permission::AuditRead);
 }
 
+/// Trocar o plano da empresa. Ver o plano e o uso, qualquer função pode.
+pub struct BillingManage;
+
+impl Access for BillingManage {
+    const PERMISSION: Option<Permission> = Some(Permission::BillingManage);
+}
+
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
 pub struct Authorized<A> {
     pub session: CurrentSession,

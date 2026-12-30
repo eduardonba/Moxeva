@@ -63,7 +63,8 @@ const ATTEMPT: Record<Schemas['Permission'], string> = {
 	'catalog.write': 'mudar o catálogo',
 	'budgets.write': 'mudar os orçamentos',
 	'proposals.write': 'mudar as propostas',
-	'audit.read': 'ver a auditoria'
+	'audit.read': 'ver a auditoria',
+	'billing.manage': 'trocar o plano'
 };
 
 const list = new Intl.ListFormat('pt-BR');

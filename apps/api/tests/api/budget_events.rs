@@ -1,21 +1,15 @@
 //! O histórico do orçamento em tabela própria: a cópia feita pela migration e as regras do banco.
-use std::path::Path;
-
 use axum::http::{Method, StatusCode};
 use serde_json::json;
-use sqlx::{
-    AssertSqlSafe, Executor, PgPool,
-    migrate::{MigrateDatabase, Migrator},
-    postgres::PgPoolOptions,
-    types::time::OffsetDateTime,
-};
+use sqlx::{AssertSqlSafe, Executor, types::time::OffsetDateTime};
 use uuid::Uuid;
 
 use crate::{
     budget_preview::off,
     budgets::{Desk, content, id, three_items},
     common::{
-        MIGRATIONS, app::TestApp, database_url, options, prepared_pool, sqlstate, unaudited_pool,
+        OldDatabase, altered, app::TestApp, migrator, options, prepared_pool, sqlstate,
+        unaudited_pool,
     },
     customers::with,
 };
@@ -38,30 +32,17 @@ const FROM_EVENTS: &str = "SELECT e.id, 'budget.' || e.type, u.name, e.changes::
 /// Identificador, ação, quem fez, o que mudou e quando.
 type Line = (Uuid, String, Option<String>, Option<String>, OffsetDateTime);
 
-/// Um banco só deste teste, parado na versão anterior. O `app_test` não serve: já está migrado, e
-/// nele a dona lê a auditoria.
-struct OldDatabase {
-    url: String,
-    owner: PgPool,
-    app: PgPool,
+/// O banco como era antes, com duas empresas.
+struct OldBudgets {
+    db: OldDatabase,
     /// Empresa e orçamento.
     budgets: Vec<(Uuid, Uuid)>,
 }
 
-impl OldDatabase {
+impl OldBudgets {
     async fn new() -> Self {
-        let name = format!("app_migracao_{}", Uuid::now_v7().simple());
-        let url = database_url(&name);
-        sqlx::Postgres::create_database(&url).await.unwrap();
-        let options = options().database(&name);
-        let owner = PgPoolOptions::new()
-            .max_connections(1)
-            .connect_lazy_with(options.clone());
-        migrator().await.run_to(BEFORE, &owner).await.unwrap();
         let mut database = Self {
-            url,
-            owner,
-            app: prepared_pool(options, 1, "SET ROLE app_user"),
+            db: OldDatabase::at(BEFORE).await,
             budgets: Vec::new(),
         };
         for name in ["Ana", "Caio"] {
@@ -74,7 +55,7 @@ impl OldDatabase {
     /// desempate contar, e de alguém que não existe mais.
     async fn company(&mut self, person: &str) {
         let tenant = Uuid::now_v7();
-        let mut tx = self.app.begin().await.unwrap();
+        let mut tx = self.db.app.begin().await.unwrap();
         sqlx::query("SELECT set_config('app.tenant_id', $1, true)")
             .bind(tenant.to_string())
             .execute(&mut *tx)
@@ -127,7 +108,7 @@ impl OldDatabase {
     /// Como a API faz: nos dois lugares, na mesma transação.
     async fn archive_all(&self) {
         for (tenant, budget) in &self.budgets {
-            let mut tx = self.app.begin().await.unwrap();
+            let mut tx = self.db.app.begin().await.unwrap();
             let script = format!(
                 "SELECT set_config('app.tenant_id', '{tenant}', true);
                  INSERT INTO audit_logs
@@ -147,7 +128,7 @@ impl OldDatabase {
     async fn history(&self, sql: &'static str) -> Vec<Vec<Line>> {
         let mut all = Vec::new();
         for (tenant, budget) in &self.budgets {
-            let mut tx = self.app.begin().await.unwrap();
+            let mut tx = self.db.app.begin().await.unwrap();
             sqlx::query("SELECT set_config('app.tenant_id', $1, true)")
                 .bind(tenant.to_string())
                 .execute(&mut *tx)
@@ -171,7 +152,7 @@ impl OldDatabase {
              WHERE relname IN ('audit_logs', 'budgets', 'budget_events')
                AND relrowsecurity AND relforcerowsecurity ORDER BY 1",
         )
-        .fetch_all(&self.owner)
+        .fetch_all(&self.db.owner)
         .await
         .unwrap()
     }
@@ -180,50 +161,29 @@ impl OldDatabase {
         sqlx::query_scalar(
             "SELECT indexname::text FROM pg_indexes WHERE tablename = 'audit_logs' ORDER BY 1",
         )
-        .fetch_all(&self.owner)
+        .fetch_all(&self.db.owner)
         .await
         .unwrap()
     }
 
     /// Aplica a migration alterada e devolve o erro. Nada pode ter sobrado dela.
     async fn refuses(&self, sql: String) -> String {
-        let mut tx = self.owner.begin().await.unwrap();
+        let mut tx = self.db.owner.begin().await.unwrap();
         let error = tx.execute(AssertSqlSafe(sql)).await.unwrap_err();
         tx.rollback().await.unwrap();
         assert_eq!(self.forced().await, ["audit_logs", "budgets"]);
         error.to_string()
     }
-
-    async fn drop(self) {
-        self.app.close().await;
-        self.owner.close().await;
-        sqlx::Postgres::drop_database(&self.url).await.unwrap();
-    }
-}
-
-async fn migrator() -> Migrator {
-    Migrator::new(Path::new(MIGRATIONS)).await.unwrap()
-}
-
-fn migration() -> String {
-    std::fs::read_to_string(Path::new(MIGRATIONS).join(MIGRATION)).unwrap()
-}
-
-/// Troca um trecho que precisa existir uma vez só: se a migration mudar, o teste avisa.
-fn altered(from: &str, to: &str) -> String {
-    let sql = migration();
-    assert_eq!(sql.matches(from).count(), 1, "{from}");
-    sql.replace(from, to)
 }
 
 #[tokio::test]
 async fn a_migration_copia_o_historico_igual() {
-    let database = OldDatabase::new().await;
+    let database = OldBudgets::new().await;
     let before = database.history(FROM_AUDIT).await;
     assert_eq!(before.len(), 24);
     assert!(before.iter().all(|events| events.len() == 6));
 
-    migrator().await.run(&database.owner).await.unwrap();
+    migrator().await.run(&database.db.owner).await.unwrap();
 
     assert_eq!(database.history(FROM_EVENTS).await, before);
     // A auditoria continua completa.
@@ -232,43 +192,43 @@ async fn a_migration_copia_o_historico_igual() {
         database.forced().await,
         ["audit_logs", "budget_events", "budgets"]
     );
-    database.drop().await;
+    database.db.drop().await;
 }
 
 #[tokio::test]
 async fn copia_errada_desfaz_tudo() {
-    let database = OldDatabase::new().await;
+    let database = OldBudgets::new().await;
     let copy = "a.actor_user_id, a.changes, a.created_at\nFROM audit_logs a\nJOIN";
     for wrong in [
         "a.actor_user_id, NULL, a.created_at\nFROM audit_logs a\nJOIN",
         "a.actor_user_id, a.changes, a.created_at + interval '1 us'\nFROM audit_logs a\nJOIN",
         "NULL, a.changes, a.created_at\nFROM audit_logs a\nJOIN",
     ] {
-        let error = database.refuses(altered(copy, wrong)).await;
+        let error = database.refuses(altered(MIGRATION, copy, wrong)).await;
         assert!(error.contains("difere do original"), "{wrong}: {error}");
     }
-    database.drop().await;
+    database.db.drop().await;
 }
 
 /// Sem suspender o isolamento, a cópia não acharia nenhum evento, e nada avisaria.
 #[tokio::test]
 async fn copia_cega_e_recusada() {
-    let database = OldDatabase::new().await;
+    let database = OldBudgets::new().await;
     for table in ["audit_logs", "budgets"] {
         let line = format!("ALTER TABLE {table} NO FORCE ROW LEVEL SECURITY;");
-        let error = database.refuses(altered(&line, "")).await;
+        let error = database.refuses(altered(MIGRATION, &line, "")).await;
         assert!(error.contains("não enxerga todas as empresas"), "{error}");
     }
-    database.drop().await;
+    database.db.drop().await;
 }
 
 #[tokio::test]
 async fn desfazer_devolve_a_leitura_antiga() {
-    let database = OldDatabase::new().await;
+    let database = OldBudgets::new().await;
     let before = database.history(FROM_AUDIT).await;
     let indexes = database.audit_indexes().await;
     let migrator = migrator().await;
-    migrator.run(&database.owner).await.unwrap();
+    migrator.run(&database.db.owner).await.unwrap();
     assert_ne!(database.audit_indexes().await, indexes);
     // O que a API gravou depois da mudança também não se perde.
     database.archive_all().await;
@@ -283,14 +243,14 @@ async fn desfazer_devolve_a_leitura_antiga() {
         after
     };
 
-    migrator.undo(&database.owner, BEFORE).await.unwrap();
+    migrator.undo(&database.db.owner, BEFORE).await.unwrap();
     assert_eq!(database.history(FROM_AUDIT).await, before);
     assert_eq!(database.audit_indexes().await, indexes);
 
     // Refazer dá no mesmo.
-    migrator.run(&database.owner).await.unwrap();
+    migrator.run(&database.db.owner).await.unwrap();
     assert_eq!(database.history(FROM_EVENTS).await, before);
-    database.drop().await;
+    database.db.drop().await;
 }
 
 /// Os eventos de um orçamento, sem o identificador, que é próprio de cada tabela.

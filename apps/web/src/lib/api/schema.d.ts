@@ -2023,7 +2023,8 @@ export interface components {
 			| 'catalog.write'
 			| 'budgets.write'
 			| 'proposals.write'
-			| 'audit.read';
+			| 'audit.read'
+			| 'billing.manage';
 		/** @description Um dia, uma semana ou um mês do gráfico. */
 		Point: {
 			/** @example 1234.50 */

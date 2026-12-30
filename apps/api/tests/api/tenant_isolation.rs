@@ -17,7 +17,7 @@ struct Case {
 }
 
 /// Toda tabela nova com dados de empresa entra aqui, na ordem em que as linhas podem ser criadas.
-const CASES: [Case; 14] = [
+const CASES: [Case; 15] = [
     Case {
         table: "tenants",
         tenant: "id",
@@ -25,6 +25,15 @@ const CASES: [Case; 14] = [
                  SELECT $1, 'teste-' || substr(md5($1::text), 1, 20), 'Teste'
                  WHERE $2::uuid IS NOT NULL",
         update: "UPDATE tenants SET name = 'Invadida' WHERE id = $1",
+    },
+    Case {
+        // Já nasce com a empresa. A recusa por ser de outra vem antes da repetição.
+        table: "subscriptions",
+        tenant: "tenant_id",
+        insert: "INSERT INTO subscriptions (tenant_id)
+                 SELECT $1 WHERE $2::uuid IS NOT NULL
+                 ON CONFLICT DO NOTHING",
+        update: "UPDATE subscriptions SET plan_key = 'team' WHERE tenant_id = $1",
     },
     Case {
         table: "tenant_memberships",
