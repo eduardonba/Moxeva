@@ -12,7 +12,7 @@ import {
 import { tenantSchema } from '#lib/schemas/tenant.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
-import { notice, refusal } from '#lib/server/api/notice.js';
+import { isConfirmed, notice, refusal } from '#lib/server/api/notice.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -97,6 +97,7 @@ export const actions: Actions = {
 		return notice(event, result, 'logo', 'Logo atualizada');
 	},
 	'remover-logo': async (event) => {
+		if (!(await isConfirmed(event.request))) return { place: 'logo' as const, confirming: true };
 		const result = await apiFor(event).DELETE('/v1/t/{slug}/logo', {
 			params: { path: { slug: event.params.slug } }
 		});

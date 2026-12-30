@@ -4,6 +4,7 @@ import {
 	addCustomer,
 	addItem,
 	createTenant,
+	downloadPdf,
 	expect,
 	fill,
 	fillBudget,
@@ -170,6 +171,28 @@ test('recarregar no meio não perde o que foi digitado', async ({ page }) => {
 	await page.reload();
 	await expect(budgetTitle(page)).toHaveValue('Óculos');
 	await expect(page.getByText('Recuperamos')).toHaveCount(0);
+});
+
+test('o PDF traz o que está salvo, e baixar não perde o que não está', async ({ page }) => {
+	const { customer } = await shop(page);
+	const budget = await addBudget(page, customer, 'Reforma da loja');
+	await fillBudget(page, budget, [looseItem('Lente')]);
+	await page.goto(budget);
+	await budgetTitle(page).fill('Reforma e pintura');
+	await expect(page.getByText('O PDF traz a última versão salva.')).toBeVisible();
+	// Abre em outra aba: nesta, o navegador perguntaria se a pessoa quer sair sem salvar.
+	const asked: string[] = [];
+	page.on('dialog', (dialog) => {
+		asked.push(dialog.type());
+		void dialog.accept();
+	});
+	// O Playwright atribui o arquivo a esta, porque a outra fecha antes de existir.
+	expect((await downloadPdf(page)).name).toBe('orcamento-1.pdf');
+	await expect(budgetTitle(page)).toHaveValue('Reforma e pintura');
+	expect(asked).toEqual([]);
+	await save(page);
+	await expect(page.getByText('O PDF traz a última versão salva.')).toHaveCount(0);
+	expect((await downloadPdf(page)).name).toBe('orcamento-1.pdf');
 });
 
 test('a sessão termina no meio: entrar de novo traz tudo de volta', async ({ page, browser }) => {

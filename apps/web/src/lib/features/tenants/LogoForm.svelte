@@ -4,7 +4,7 @@
 	import { enhance, type ActionResult, type SubmitFunction } from '$app/forms';
 	import type { components } from '#lib/api/schema.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { ConfirmForm } from '#lib/components/ui/confirm-form/index.js';
+	import { ConfirmForm, ConfirmQuestion } from '#lib/components/ui/confirm-form/index.js';
 	import { Field } from '#lib/components/ui/field/index.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
 	import { announce } from '#lib/utils/announce.js';
@@ -13,12 +13,25 @@
 
 	let {
 		tenant,
-		notice
+		address,
+		notice,
+		confirming = false
 	}: {
 		tenant: Pick<components['schemas']['TenantDetails'], 'slug' | 'name' | 'logo_updated_at'>;
+		/** Endereço desta página, já resolvido (resolve() de $app/paths). */
+		address: string;
 		/** Resposta do servidor ao último envio. */
 		notice?: Notice;
+		/** Se a pessoa apertou "Remover" antes de o JavaScript carregar. */
+		confirming?: boolean;
 	} = $props();
+
+	const REMOVAL = {
+		action: '?/remover-logo',
+		title: 'Remover a logo?',
+		description: 'Ela sai de todas as propostas e dos PDFs, inclusive das já enviadas.',
+		confirmLabel: 'Remover logo'
+	} as const;
 
 	const current = $derived(logoUrl(tenant));
 
@@ -48,6 +61,13 @@
 <section aria-labelledby="logo" class="flex max-w-2xl flex-col gap-4 border-t border-line pt-8">
 	<h2 id="logo" class="font-semibold">Logo</h2>
 	<FormAlert message={notice?.kind === 'success' ? notice : undefined} />
+	{#if current && confirming}
+		<ConfirmQuestion
+			{...REMOVAL}
+			cancelHref={address}
+			onresult={(result: ActionResult) => announce(result, input)}
+		/>
+	{/if}
 	{#if current}
 		<div class="flex flex-wrap items-center gap-4">
 			<!-- Sempre clara, como a folha da proposta e o PDF. -->
@@ -59,11 +79,8 @@
 				/>
 			</div>
 			<ConfirmForm
-				action="?/remover-logo"
+				{...REMOVAL}
 				label="Remover"
-				title="Remover a logo?"
-				description="Ela sai de todas as propostas e dos PDFs, inclusive das já enviadas."
-				confirmLabel="Remover logo"
 				onresult={(result: ActionResult) => announce(result, input)}
 			/>
 		</div>

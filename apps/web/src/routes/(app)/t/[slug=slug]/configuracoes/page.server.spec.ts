@@ -1,4 +1,5 @@
 import { isActionFailure, isHttpError } from '@sveltejs/kit';
+import { CONFIRMED } from '#lib/utils/action.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { problem, serverEvent, thrown } from '../../../../../test/server-event.js';
 import { actions, load } from './+page.server.js';
@@ -186,8 +187,14 @@ describe('configurações da empresa', () => {
 			expect(await failure(actions.logo(event))).toEqual(refused(status, text));
 		});
 
+		it('sem a confirmação, pergunta antes de remover', async () => {
+			const { event, send } = serverEvent(PATH, done);
+			expect(await actions['remover-logo'](event)).toEqual({ place: 'logo', confirming: true });
+			expect(send).not.toHaveBeenCalled();
+		});
+
 		it('remove', async () => {
-			const { event, sent } = serverEvent(PATH, done);
+			const { event, sent } = serverEvent(PATH, done, { body: CONFIRMED });
 			expect(await actions['remover-logo'](event)).toEqual({
 				place: 'logo',
 				notice: { kind: 'success', text: 'Logo removida' }

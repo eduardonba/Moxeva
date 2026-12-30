@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { PageHeader } from '#lib/components/layout/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Field } from '#lib/components/ui/field/index.js';
@@ -57,7 +58,12 @@
 	<Button type="submit" variant="primary" class="self-start" loading={$savingName}>Salvar</Button>
 </form>
 
-<LogoForm tenant={data.tenant} notice={result && 'notice' in result ? result.notice : undefined} />
+<LogoForm
+	tenant={data.tenant}
+	address={resolve('/(app)/t/[slug=slug]/configuracoes', { slug: data.tenant.slug })}
+	notice={result && 'notice' in result ? result.notice : undefined}
+	confirming={Boolean(result && 'confirming' in result)}
+/>
 
 <form
 	method="POST"

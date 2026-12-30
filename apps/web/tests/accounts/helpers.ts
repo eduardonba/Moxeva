@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import { expect, test as base, type Browser, type Page } from '@playwright/test';
 import { collectCspViolations } from '../e2e/helpers/csp.js';
 import { MAIL_DIR } from './servers.js';
@@ -260,4 +261,39 @@ export async function signOut(page: Page): Promise<void> {
 	await page.getByRole('button', { name: /Menu da conta/ }).click();
 	await page.getByRole('menuitem', { name: 'Sair' }).click();
 	await expect(page).toHaveURL('/');
+}
+
+/** Um PNG de uma cor só. `padding` acrescenta tantos bytes, que nenhum programa mostra. */
+export function png(width: number, height: number, color: [number, number, number], padding = 0) {
+	const chunk = (type: string, data: Buffer) => {
+		const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+		const size = Buffer.alloc(4);
+		size.writeUInt32BE(data.length);
+		const check = Buffer.alloc(4);
+		check.writeUInt32BE(crc32(body));
+		return Buffer.concat([size, body, check]);
+	};
+	const header = Buffer.alloc(13);
+	header.writeUInt32BE(width, 0);
+	header.writeUInt32BE(height, 4);
+	header.set([8, 2], 8); // 8 bits por cor, RGB.
+	const row = Buffer.from([0, ...Array.from({ length: width }, () => color).flat()]);
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk('IHDR', header),
+		...(padding ? [chunk('tEXt', Buffer.alloc(padding, 'x'))] : []),
+		chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+		chunk('IEND', Buffer.alloc(0))
+	]);
+}
+
+/** Aperta "Baixar PDF" e devolve o nome do arquivo e o começo dele. */
+export async function downloadPdf(page: Page): Promise<{ name: string; start: string }> {
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('link', { name: 'Baixar PDF' }).click()
+	]);
+	const content = await readFile(await download.path());
+	expect(content.length).toBeGreaterThan(5_000);
+	return { name: download.suggestedFilename(), start: content.subarray(0, 4).toString('latin1') };
 }

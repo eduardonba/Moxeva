@@ -14,23 +14,17 @@ use tokio::{
 
 use crate::{
     app::{AppState, RouterOptions, Settings, build_router},
-    modules::{
-        auth::{self, password::Passwords, session},
-        tenants::{self, UserTx},
-    },
+    demo,
+    modules::auth::{password::Passwords, session},
     openapi,
     shared::{
-        audit::{self, AuditEvent},
         background::Background,
         config::{self, Config, Environment, MailSettings},
         db,
         mail::Mailer,
         pdf::PdfQueue,
         rate_limit::RateLimiter,
-        request::RequestContext,
-        secret::Secret,
         telemetry,
-        token::Token,
     },
 };
 
@@ -46,7 +40,7 @@ const MAX_BACKGROUND_TASKS: usize = 256;
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
 /// O domínio `.example` não existe: nenhum e-mail sai para ele.
 const DEMO_EMAIL: &str = "demo@moxeva.example";
-const DEMO_PASSWORD_CHARS: usize = 24;
+const DEMO_CONNECTIONS: u32 = 2;
 
 pub type CliResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
@@ -61,18 +55,11 @@ pub async fn serve() -> CliResult {
         );
     }
     let pool = db::connect_lazy(config.database_url.expose(), config.db_max_connections)?;
-    let limiter = Arc::new(RateLimiter::new(MAX_COUNTERS_PER_LIMIT));
-    let background = Background::new(MAX_BACKGROUND_TASKS);
+    let state = state(&config, pool.clone(), mailer(&config.mail)?)?;
+    let limiter = Arc::clone(&state.limiter);
+    let background = state.background.clone();
     let router = build_router(
-        AppState {
-            db: pool.clone(),
-            passwords: Passwords::new(MAX_PARALLEL_HASHES, HASH_WAIT)?,
-            limiter: Arc::clone(&limiter),
-            mailer: mailer(&config.mail)?,
-            background: background.clone(),
-            pdf: PdfQueue::new(MAX_PARALLEL_PDFS, PDF_WAIT),
-            settings: Arc::new(settings(&config)),
-        },
+        state,
         &RouterOptions {
             expose_docs: config.environment == Environment::Development,
             request_timeout: config.request_timeout,
@@ -104,12 +91,24 @@ pub async fn serve() -> CliResult {
     Ok(())
 }
 
-fn settings(config: &Config) -> Settings {
-    Settings {
-        app_origin: config.app_origin.as_str().into(),
-        audit_ip_key: config.audit_ip_key.clone(),
-        share_link_key: config.share_link_key.clone(),
-    }
+fn state(
+    config: &Config,
+    db: PgPool,
+    mailer: Mailer,
+) -> Result<AppState, Box<dyn std::error::Error + Send + Sync>> {
+    Ok(AppState {
+        db,
+        passwords: Passwords::new(MAX_PARALLEL_HASHES, HASH_WAIT)?,
+        limiter: Arc::new(RateLimiter::new(MAX_COUNTERS_PER_LIMIT)),
+        mailer,
+        background: Background::new(MAX_BACKGROUND_TASKS),
+        pdf: PdfQueue::new(MAX_PARALLEL_PDFS, PDF_WAIT),
+        settings: Arc::new(Settings {
+            app_origin: config.app_origin.as_str().into(),
+            audit_ip_key: config.audit_ip_key.clone(),
+            share_link_key: config.share_link_key.clone(),
+        }),
+    })
 }
 
 fn mailer(settings: &MailSettings) -> Result<Mailer, Box<dyn std::error::Error + Send + Sync>> {
@@ -162,51 +161,12 @@ pub async fn seed_demo() -> CliResult {
     if config.environment != Environment::Development {
         return Err("a conta de demonstração só existe em desenvolvimento".into());
     }
-    let pool = db::connect_lazy(config.database_url.expose(), 1)?;
-    let password = seed(&settings(&config), &pool, DEMO_EMAIL).await?;
+    let pool = db::connect_lazy(config.database_url.expose(), DEMO_CONNECTIONS)?;
+    let password = demo::seed(&state(&config, pool, Mailer::memory())?, DEMO_EMAIL).await?;
     println!("conta de demonstração criada");
     println!("  e-mail: {DEMO_EMAIL}");
     println!("  senha:  {}", password.expose());
     Ok(())
-}
-
-/// Conta com uma empresa vazia, e nada além disso: um dado inventado ali pareceria de verdade.
-/// Devolve a senha, que é aleatória e não fica guardada em lugar nenhum.
-pub async fn seed(
-    settings: &Settings,
-    db: &PgPool,
-    email: &str,
-) -> Result<Secret, Box<dyn std::error::Error + Send + Sync>> {
-    let random = Token::generate()?;
-    let password = Secret::new(&random.expose()[..DEMO_PASSWORD_CHARS]);
-    let hash = Passwords::new(1, HASH_WAIT)?.hash(password.clone()).await?;
-    let request = RequestContext {
-        ip: Ipv4Addr::LOCALHOST.into(),
-        user_agent: Some("api seed-demo".to_owned()),
-        request_id: None,
-    };
-
-    let mut tx = db.begin().await?;
-    let created = auth::insert_account(&mut *tx, "Pessoa de demonstração", email, &hash).await?;
-    let Some(user_id) = created else {
-        return Err(format!(
-            "a conta {email} já existe. Para trocar a senha, use \"Esqueci minha senha\" no site"
-        )
-        .into());
-    };
-    let event = AuditEvent {
-        action: "auth.signup",
-        actor: Some(user_id),
-        entity: Some(("user", user_id)),
-        changes: None,
-    };
-    audit::record(&mut tx, settings, &request, event).await?;
-    tx.commit().await?;
-
-    let tx = UserTx::begin(db, user_id).await?;
-    let (tx, _) = tenants::found(tx, settings, &request, "Empresa de demonstração").await?;
-    tx.commit().await?;
-    Ok(password)
 }
 
 /// Faz `GET /health/live` na própria API. Sai com erro se a resposta não for 200.

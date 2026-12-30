@@ -25,7 +25,7 @@ const watch = () =>
 
 describe('LogoForm', () => {
 	it('sem logo: explica e deixa escolher, sem o que remover', async () => {
-		await render(LogoForm, { tenant: tenant() });
+		await render(LogoForm, { address: '/t/atelie-lume/configuracoes', tenant: tenant() });
 		await expect.element(field()).toHaveAccessibleDescription(HELP);
 		await expect.element(page.getByText('Nenhuma logo ainda.')).toBeVisible();
 		expect(page.getByRole('img').query()).toBeNull();
@@ -33,7 +33,7 @@ describe('LogoForm', () => {
 	});
 
 	it('com logo: mostra a de agora, sobre fundo claro também no tema escuro', async () => {
-		await render(LogoForm, { tenant: tenant(CHANGED) });
+		await render(LogoForm, { address: '/t/atelie-lume/configuracoes', tenant: tenant(CHANGED) });
 		const current = page.getByRole('img', { name: 'Logo de Ateliê Lume' });
 		await expect
 			.element(current)
@@ -47,7 +47,7 @@ describe('LogoForm', () => {
 		['nada', undefined, 'Escolha uma imagem.']
 	])('recusa antes de enviar: %s', async (_, file, text) => {
 		const send = watch();
-		await render(LogoForm, { tenant: tenant() });
+		await render(LogoForm, { address: '/t/atelie-lume/configuracoes', tenant: tenant() });
 		if (file) await field().upload(file);
 		await button('Enviar imagem').click();
 		await expect.element(field()).toHaveAccessibleDescription(`${HELP} ${text}`);
@@ -57,7 +57,7 @@ describe('LogoForm', () => {
 	});
 
 	it('escolher outra apaga o aviso da anterior', async () => {
-		await render(LogoForm, { tenant: tenant() });
+		await render(LogoForm, { address: '/t/atelie-lume/configuracoes', tenant: tenant() });
 		await field().upload(image(1_048_577));
 		// Avisa já na escolha, sem esperar o envio.
 		await expect.element(field()).toHaveAttribute('aria-invalid', 'true');
@@ -67,7 +67,7 @@ describe('LogoForm', () => {
 
 	it('envia a imagem uma vez, mesmo com clique duplo', async () => {
 		const send = watch();
-		await render(LogoForm, { tenant: tenant() });
+		await render(LogoForm, { address: '/t/atelie-lume/configuracoes', tenant: tenant() });
 		await field().upload(image(1_048_576, 'image/jpeg', 'foto.jpg'));
 		await button('Enviar imagem').dblClick();
 		await vi.waitFor(() => expect(send).toHaveBeenCalled());
@@ -80,13 +80,13 @@ describe('LogoForm', () => {
 
 	it('a recusa do servidor aparece no campo', async () => {
 		const notice = { kind: 'error' as const, text: 'Não foi possível ler esta imagem.' };
-		await render(LogoForm, { tenant: tenant(), notice });
+		await render(LogoForm, { address: '/t/atelie-lume/configuracoes', tenant: tenant(), notice });
 		await expect.element(field()).toHaveAccessibleDescription(`${HELP} ${notice.text}`);
 	});
 
 	it('remover pergunta antes', async () => {
 		const send = watch();
-		await render(LogoForm, { tenant: tenant(CHANGED) });
+		await render(LogoForm, { address: '/t/atelie-lume/configuracoes', tenant: tenant(CHANGED) });
 		await button('Remover').click();
 		await expect
 			.element(page.getByRole('dialog', { name: 'Remover a logo?' }))
@@ -101,5 +101,18 @@ describe('LogoForm', () => {
 		expect(Object.fromEntries(new URLSearchParams(init!.body as URLSearchParams))).toEqual(
 			CONFIRMED
 		);
+	});
+
+	it('sem JavaScript, a pergunta de antes de remover vem na página', async () => {
+		await render(LogoForm, {
+			address: '/t/atelie-lume/configuracoes',
+			tenant: tenant(CHANGED),
+			confirming: true
+		});
+		await expect.element(page.getByText('Remover a logo?')).toBeVisible();
+		await expect.element(button('Remover logo')).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Cancelar' }))
+			.toHaveAttribute('href', '/t/atelie-lume/configuracoes');
 	});
 });

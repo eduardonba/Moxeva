@@ -285,6 +285,29 @@ async fn dia_de_sao_paulo() {
     assert_eq!(desk.drawn(&found).await, expected);
 }
 
+/// O mesmo limite, para os orçamentos criados: o último instante fora, e o primeiro dentro.
+#[tokio::test]
+async fn orcamento_criado_conta_no_dia_de_sao_paulo() {
+    let desk = Desk::new().await;
+    for (days, time) in [(30, NIGHT), (29, "00:00")] {
+        let budget = desk.offer("Reforma").await;
+        let mut tx = desk.app.db.as_owner(&desk.tenant).await;
+        sqlx::query(
+            "UPDATE budgets
+             SET created_at = ((app_today() - $2) + $3::time) AT TIME ZONE 'America/Sao_Paulo'
+             WHERE id = $1::uuid",
+        )
+        .bind(id(&budget))
+        .bind(days)
+        .bind(time)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+    }
+    assert_eq!(desk.dashboard("").await["budgets"], amount(1, "45.00"));
+}
+
 #[tokio::test]
 async fn pontos_de_cada_periodo() {
     let desk = Desk::new().await;

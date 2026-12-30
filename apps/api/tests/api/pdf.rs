@@ -197,23 +197,25 @@ async fn sem_vaga_da_503_e_nao_registra() {
 async fn gerar_nao_prende_conexao() {
     let desk = Desk::new().await;
     let budget = desk.offer("Reforma").await;
+    let (proposal, _) = desk.plant(&budget, 1, "sent").await;
     // Uma conexão só, e um PDF que espera muito mais do que os outros pedidos.
     let app = TestApp::with(|state| {
         state.db = app_pool(1);
         state.pdf = PdfQueue::new(0, Duration::from_secs(120));
     })
     .await;
-    let path = of_budget(&budget);
-    let others = async {
-        for _ in 0..10 {
-            let reply = tokio::time::timeout(Duration::from_secs(30), desk.ask(&app, "")).await;
-            assert_eq!(reply.expect("sem conexão livre").status, StatusCode::OK);
-            tokio::time::sleep(Duration::from_millis(100)).await;
+    for path in [of_budget(&budget), of_proposal(&proposal)] {
+        let others = async {
+            for _ in 0..10 {
+                let reply = tokio::time::timeout(Duration::from_secs(30), desk.ask(&app, "")).await;
+                assert_eq!(reply.expect("sem conexão livre").status, StatusCode::OK);
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        };
+        tokio::select! {
+            reply = desk.ask(&app, &path) => panic!("{path} não esperou: {}", reply.status),
+            () = others => {}
         }
-    };
-    tokio::select! {
-        reply = desk.ask(&app, &path) => panic!("o PDF não esperou: {}", reply.status),
-        () = others => {}
     }
 }
 

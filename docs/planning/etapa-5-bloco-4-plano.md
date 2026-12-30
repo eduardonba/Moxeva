@@ -594,7 +594,16 @@ Saiu diferente:
 
 **`seed-demo`** monta a API em memória (`build_router` com `tower::ServiceExt::oneshot`) e usa as rotas normais, com a sessão da pessoa criada. Cria 4 clientes, 6 itens de catálogo e 6 orçamentos: sem proposta, com rascunho, enviada, vista, aprovada e recusada. **Todo** nome de cliente, item e título termina em "(demonstração)". Tudo fica com a data de hoje, porque o banco não deixa inventar a data de um envio: o gráfico da demonstração tem um ponto só.
 
-- [ ] **Step 1: Testes que falham**
+Saiu diferente:
+
+- A demonstração ficou em `src/demo.rs`, e não em `cli.rs`. Ela recebe o `AppState`, e os testes a chamam do mesmo jeito que o comando.
+- **"Remover" a logo não perguntava nada sem JavaScript.** O teste de ponta a ponta achou, e agora a página pergunta, como em "Excluir".
+- As quebras de propósito mostraram dois testes que faltavam: a conexão solta antes de gerar o PDF da proposta, em `gerar_nao_prende_conexao`, e o fuso no começo do período, em `orcamento_criado_conta_no_dia_de_sao_paulo`.
+- Medido na nuvem, e não no computador de desenvolvimento. **O painel de 12 meses ficou em 101 ms, 1 ms acima da meta**; os outros dois períodos, dentro dela.
+- `tests/accounts` rodou com 3 cenários ao mesmo tempo, porque a nuvem tem 4 processadores.
+- `api.Dockerfile` não precisou mudar: ele já copiava a pasta do gerador de PDF.
+
+- [x] **Step 1: Testes que falham**
 
 | Teste                                     | Verificação                                                                                                        |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -606,10 +615,10 @@ Saiu diferente:
 | Cenário "Painel"                          | Empresa nova → próximos passos → orçamento, envio e aprovação → os números mudam; troca de período; sem JavaScript |
 | Acessibilidade                            | Painel, configurações com logo e folha com logo, nos dois temas, a 375 px e no computador                          |
 
-- [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
-- [ ] **Step 5: Medir**, com a versão final: PDF de 1, 20 e 200 itens; 10 pedidos ao mesmo tempo; memória depois de 200 PDFs; painel nos três períodos com 20 mil orçamentos; JavaScript inicial de cada página; imagem Docker da API.
-- [ ] **Step 6: Quebrar de propósito, uma por vez,** e ver um teste falhar: a policy da logo pelo link; a lista de formatos; o limite de dimensões; a vaga presa à tarefa; a conexão solta antes de gerar; o 404 da vencida; `DISTINCT ON` da última versão; o fuso; a auditoria do PDF.
-- [ ] **Step 7: Commit** `test: PDF, logo e painel de ponta a ponta`
+- [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
+- [x] **Step 5: Medir**, com a versão final: PDF de 1, 20 e 200 itens; 10 pedidos ao mesmo tempo; memória depois de 200 PDFs; painel nos três períodos com 20 mil orçamentos; JavaScript inicial de cada página; imagem Docker da API.
+- [x] **Step 6: Quebrar de propósito, uma por vez,** e ver um teste falhar: a policy da logo pelo link; a lista de formatos; o limite de dimensões; a vaga presa à tarefa; a conexão solta antes de gerar; o 404 da vencida; `DISTINCT ON` da última versão; o fuso; a auditoria do PDF.
+- [x] **Step 7: Commit** `test: PDF, logo e painel de ponta a ponta`
 
 ### Task 10: Documentação, revisão e fechamento
 
