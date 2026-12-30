@@ -1,11 +1,11 @@
 # Etapa 6 — Planos, administração da plataforma, auditoria e dados pessoais
 
-- **Status:** **PROPOSTA, AINDA NÃO APROVADA** (2026-12-29). Nada daqui foi programado. O plano de implementação só é escrito depois da aprovação
+- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Nada daqui foi programado. Plano do bloco 1: [proposta](../planning/etapa-6-bloco-1-plano.md)
 - **Base:** relatório da Etapa 1, seções 5, 7 e 9 ([etapa-1-relatorio-de-planejamento.md](../planning/etapa-1-relatorio-de-planejamento.md)); especificações da [Etapa 4](etapa-4-seguranca-e-autenticacao.md) e da [Etapa 5](etapa-5-modulos-comerciais.md); [modelo de ameaças](../security/threat-model.md), seção 3.5; ADR-0008, ADR-0009, ADR-0018 e ADR-0019
-- **Depende de:** bloco 4 da Etapa 5 concluído. Em 2026-12-29 ele ainda está em andamento, e o painel é um rascunho não compilado
-- **Muda decisões anteriores:** se aprovada, pede uma ADR nova, a 0020, sobre o acesso da administração e a exclusão de dados. As contradições estão na seção 4
+- **Depende de:** bloco 4 da Etapa 5 concluído. Conferido em 2026-12-30: PDF, logo e painel já foram enviados, com os testes deles, na API (`ae057db`) e no site (`5228ff2`). Faltam as Tarefas 9 (demonstração, ponta a ponta e medições) e 10 (documentação e revisão) do [plano dele](../planning/etapa-5-bloco-4-plano.md)
+- **Muda decisões anteriores:** pede uma ADR nova, a 0020, sobre o acesso da administração e a exclusão de dados. As contradições estão na seção 4
 
-**Só quer ver as decisões?** Vá direto à [seção 18](#18-decisões-tomadas).
+**Só quer ver o que foi decidido?** Vá direto à [seção 18](#18-decisões-tomadas).
 
 ## 1. Intenção
 
@@ -75,7 +75,7 @@ Nada é cobrado nesta etapa. A assinatura é simulada, e a tela diz isso.
 
 ### 5.1 Planos e assinatura simulada
 
-Nomes, números e preços são **exemplos**, a decidir:
+Aprovados em 2026-12-29. Os preços são provisórios:
 
 | | Grátis | Profissional | Equipe |
 |---|---|---|---|
@@ -232,7 +232,7 @@ Num PostgreSQL 18.7 temporário, já apagado, com todas as migrations atuais e d
 | Ensaiado, com o resultado esperado | Não ensaiado |
 |---|---|
 | Excluir a empresa A inteira pela role da API; B intacta e a auditoria de A preservada | Limite do plano com pedidos simultâneos |
-| Recusas: sem pedido, antes do prazo, suspensa, prazo encurtado, suspensão retirada pelo Dono | Cópia do histórico para `budget_events` |
+| Recusas: sem pedido, antes do prazo, suspensa, prazo encurtado, suspensão retirada pelo Dono | Cópia do histórico para `budget_events` (ensaiada depois, no [plano do bloco 1](../planning/etapa-6-bloco-1-plano.md#ensaio-no-banco)) |
 | Auditoria com mais de 1 ano sai só pela limpeza; mais nova, nunca | Sessão administrativa e comando que concede o acesso |
 | `app_admin` conta clientes, mas não lê nomes, propostas nem senhas | Prazo dos convites e leitura dos registros da própria conta |
 | Anonimizar uma recusada passa; mexer no total ou numa aprovada, não | Troca de e-mail |
@@ -410,7 +410,7 @@ Nenhuma biblioteca. A configuração ganha `ADMIN_DATABASE_URL`, opcional.
 
 Envio real de e-mail (sem ele, avisos e troca de e-mail só funcionam em desenvolvimento), hospedagem, cópias de segurança e seus prazos, e MFA para a administração. **A administração não deve ser ligada na internet sem MFA.**
 
-## 16. Documentos a atualizar, se aprovada
+## 16. Documentos a atualizar
 
 ADR-0020 e o índice; modelo de dados (convites, contexto de limpeza, tabelas); modelo de ameaças 3.5; arquitetura e lista de segurança; e as notas das Etapas 1, 4 e 5 que a seção 4 contradiz.
 
@@ -418,7 +418,7 @@ ADR-0020 e o índice; modelo de dados (convites, contexto de limpeza, tabelas); 
 
 Não sei responder a estas e não as trato como requisito. Nenhuma impede programar, mas convém resolvê-las **antes de ter clientes reais**.
 
-1. Se o cliente de uma empresa pede exclusão, por quanto tempo ela pode ou deve guardar a proposta aprovada, o nome de quem aceitou, o IP protegido e o navegador?
+1. Se o cliente de uma empresa pede exclusão, por quanto tempo ela pode ou deve guardar a proposta aprovada, o nome de quem aceitou, o IP protegido e o navegador? **A resposta vale também para a exclusão da empresa inteira** (5.4 e decisão 6), que apaga até as propostas aprovadas. Precisa estar resolvida antes de haver clientes reais.
 2. A guarda de registros de acesso do Marco Civil (Lei 12.965/2014, art. 15) se aplica ao Moxeva? O IP guardado como código, e não legível, atende? Excluir uma conta muda algo?
 3. Quem é controlador e quem é operador dos dados: o Moxeva, a empresa que o usa, ou cada um numa parte?
 4. O que precisam dizer os termos de uso, a política de privacidade e o contrato com cada empresa?
@@ -427,54 +427,55 @@ Não sei responder a estas e não as trato como requisito. Nenhuma impede progra
 
 ## 18. Decisões tomadas
 
-Responder "aprovo todas as recomendações" basta.
+**As 10 recomendações foram aprovadas em 2026-12-29**. O custo de mudar cada uma continua valendo.
 
 **1. Os planos.** Quais nomes, limites e preços usar?
 - *Para quem usa:* define quando a pessoa encontra a barreira. Nada é cobrado, então qualquer um pode subir de graça por enquanto.
-- *Recomendo:* os três da seção 5.1, tratando os preços como provisórios.
+- *Aprovado em 2026-12-29:* os três da seção 5.1, tratando os preços como provisórios.
 - *Mudar depois:* barato antes de haver clientes. Depois, diminuir um limite incomoda quem já usa.
 
 **2. O que acontece ao passar do limite.** Bloquear tudo, ou só impedir de acrescentar?
 - *Para quem usa:* com a recomendação, ninguém perde acesso ao que já tem. Só não cria mais.
-- *Recomendo:* só impedir de acrescentar. Subir de plano vale na hora; descer, no mês seguinte.
+- *Aprovado em 2026-12-29:* só impedir de acrescentar. Subir de plano vale na hora; descer, no mês seguinte.
 - *Mudar depois:* barato.
 
 **3. Quantas empresas cada pessoa pode ter.** Continuar em 5, ou depender do plano?
 - *Para quem usa:* nada muda em relação a hoje.
-- *Recomendo:* continuar em 5 para todos.
+- *Aprovado em 2026-12-29:* continuar em 5 para todos.
 - *Mudar depois:* barato para aumentar; ligar ao plano pede repensar de quem é a assinatura.
 
 **4. O que o administrador do Moxeva vê e faz.** É quem mantém o Moxeva ou alguém do suporte.
 - *Para quem usa:* o Moxeva vê o nome da empresa, os Donos e o uso, mas **não** vê clientes, valores nem propostas. O suporte vai depender de a pessoa contar ou mostrar o problema.
-- *Recomendo:* esse acesso mínimo, com trocar plano, suspender e reativar.
+- *Aprovado em 2026-12-29:* esse acesso mínimo, com trocar plano, suspender e reativar.
 - *Mudar depois:* ampliar é possível, mas exige avisar os clientes. Recuar não desfaz o que já foi visto.
 
 **5. Empresa suspensa.** Trancar tudo, ou deixar ler e baixar os dados?
 - *Para quem usa:* a equipe lê e exporta, mas não muda nada, e os links enviados param.
-- *Recomendo:* deixar ler e baixar.
+- *Aprovado em 2026-12-29:* deixar ler e baixar.
 - *Mudar depois:* barato.
 
 **6. Excluir empresa.** Na hora, ou com espera?
 - *Para quem usa:* a empresa e os links fecham na hora, e há 30 dias para se arrepender. Depois, tudo some, até propostas aprovadas.
-- *Recomendo:* 30 dias.
+- *Aprovado em 2026-12-29:* 30 dias.
+- *Antes de clientes reais:* a resposta do advogado à pergunta 1 da seção 17 também vale aqui. Se a lei mandar guardar as propostas aprovadas, a exclusão da empresa muda.
 - *Mudar depois:* o prazo é barato de mudar. O que já foi apagado não volta.
 
 **7. Excluir conta.** O que fica na empresa quando a pessoa vai embora?
 - *Para quem usa:* os orçamentos dela continuam, com "Alguém que saiu" no lugar do nome. O único Dono precisa antes passar a empresa adiante ou encerrá-la.
-- *Recomendo:* assim, e na hora, sem espera.
+- *Aprovado em 2026-12-29:* assim, e na hora, sem espera.
 - *Mudar depois:* passar a guardar nomes só valeria para quem sair dali em diante.
 
 **8. Apagar os dados de um cliente.** O que fazer com as propostas que ele aprovou?
 - *Para quem usa:* o nome some do cadastro e das propostas não aprovadas, mas continua nas aprovadas, que são a prova do combinado.
-- *Recomendo:* manter as aprovadas até um advogado responder à pergunta 1 da seção 17.
+- *Aprovado em 2026-12-29:* manter as aprovadas até um advogado responder à pergunta 1 da seção 17.
 - *Mudar depois:* passar a apagar é médio. Apagar agora e se arrepender não tem volta.
 
 **9. Histórico de quem fez o quê.** Por quanto tempo, e quem vê?
 - *Para quem usa:* Dono e Administrador consultam o último ano. Vendas e Leitura não veem. O histórico de cada orçamento e proposta continua completo e visível a todos.
-- *Recomendo:* 1 ano.
+- *Aprovado em 2026-12-29:* 1 ano.
 - *Mudar depois:* encurtar é barato. Alongar só vale para o que ainda não foi apagado.
 
 **10. Segundo fator de login para a administração (MFA).** É um código no celular, além da senha.
 - *Para quem usa:* nada muda. Protege a conta que alcança todas as empresas.
-- *Recomendo:* deixar fora desta etapa e **não ligar a administração na internet sem ele**.
+- *Aprovado em 2026-12-29:* deixar fora desta etapa e **não ligar a administração na internet sem ele**.
 - *Mudar depois:* médio, e o custo não cresce por esperar. O risco cresce, se a área for ligada sem isso.
