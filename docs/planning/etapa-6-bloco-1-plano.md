@@ -1,8 +1,8 @@
 # Etapa 6, bloco 1 — Auditoria consultável: plano de implementação
 
-> **Situação:** **PROPOSTA, AINDA NÃO APROVADA** (2026-12-30). A especificação foi aprovada em 2026-12-29, mas **nenhum código pode ser escrito antes da aprovação deste plano**. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)). Nada do código foi escrito.
+> **Situação:** **aprovado em 2026-12-30**, com as [duas recomendações do fim](#escolhas). **A programação ainda não começou:** só começa quando o bloco 4 da Etapa 5 estiver terminado e conferido, a partir do commit que for indicado então. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)). Nada do código foi escrito.
 >
-**Só quer ver as decisões?** Vá direto às [escolhas](#escolhas).
+**Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas).
 
 **Objetivo:** o Dono e o Administrador veem, em português, o que cada pessoa fez na empresa, e o histórico dos orçamentos deixa de depender da auditoria, que vai ganhar prazo no bloco 4.
 
@@ -44,7 +44,7 @@ Seis situações que machucam quem usa e que um teste comum deixaria passar:
 
 - **"A migration copia os eventos que já existem" não acontece com um `INSERT … SELECT` comum.** A migration roda como `app_owner`, que também obedece ao isolamento entre empresas (`FORCE ROW LEVEL SECURITY`) e não abre o contexto de nenhuma. Ela suspende o `FORCE` em `audit_logs` e `budgets` só durante a própria transação e confere o resultado. Se errado: histórico vazio, sem nenhum erro. É o motivo da [conferência em quatro lugares](#como-se-prova-que-o-histórico-não-mudou).
 - **"Só inserção" e "some com o orçamento" brigam entre si.** O gatilho `forbid_change()`, usado em `proposal_events`, recusaria a exclusão em cascata. Na tabela nova, ele só recusa o `DELETE` direto. Se errado: não se exclui mais nenhum orçamento, e o ensaio e um teste mostram.
-- **Páginas numeradas não cabem na meta.** Com 500 mil registros, contar o total levou de 77 a 84 ms e abrir a última página, mais de 100 ms, mesmo com o índice certo. A tela tem "Mais antigas" e "Voltar às mais recentes", e a rota recebe `before` no lugar de `page`. Com isso, toda consulta ficou abaixo de 1,5 ms. É uma [escolha](#escolhas). Se errado: a tela ganha números, e a meta sobe.
+- **Páginas numeradas não cabem na meta.** Com 500 mil registros, contar o total levou de 77 a 84 ms e abrir a última página, mais de 100 ms, mesmo com o índice certo. A tela tem "Mais antigas" e "Voltar às mais recentes", e a rota recebe `before` no lugar de `page`. Com isso, toda consulta ficou abaixo de 1,5 ms. [Aprovado](#escolhas). Se errado: a tela ganha números, e a meta sobe.
 - **O filtro `actor` não pode ser o identificador da pessoa**, que por regra nunca sai numa resposta, e o do vínculo some quando ela deixa a empresa. `actor` é o identificador de **um registro feito por ela**, e o banco acha a pessoa a partir dele, dentro da empresa. Se errado: um campo do contrato.
 
 **Decisões que a especificação deixa em aberto**
@@ -54,7 +54,7 @@ Seis situações que machucam quem usa e que um teste comum deixaria passar:
 - **Respostas do cliente pelo link não entram na auditoria**, como hoje. Um texto na tela explica onde estão. Se errado: um evento a mais em `proposals/service.rs`, que só valeria dali em diante.
 - **O período e o ano contam da meia-noite de São Paulo**, menos no limite de 1 ano, que é o instante exato. Se errado: uma expressão.
 - **O filtro por pessoa inclui quem saiu da empresa**, marcado com "(saiu)". Contas que não existem mais não têm nome e ficam fora do filtro; as linhas delas continuam na lista, como "Alguém que saiu". Se errado: uma consulta.
-- **A frase traz o nome atual do registro**, lido do cadastro na hora. É uma [escolha](#escolhas).
+- **A frase traz o nome atual do registro**, lido do cadastro na hora. [Aprovado](#escolhas).
 - **Uma ação que o código não conhece aparece como "Outra ação" na lista geral, mas não quando há filtro**, porque não se sabe a que assunto pertence. Isso só ocorre se a API voltar a uma versão anterior. Se errado: um índice a mais.
 - **Consultar a auditoria não é auditado**, como toda leitura hoje. Se errado: uma ação a mais.
 
@@ -604,7 +604,7 @@ FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 
 ### Task 6: Documentação, revisão e fechamento
 
-- [ ] **Step 1:** Marcar os critérios do bloco 1 na especificação, cada um com o arquivo que o prova. Trocar `page` por `before` na tabela da seção 8, se for aprovado.
+- [ ] **Step 1:** Marcar os critérios do bloco 1 na especificação, cada um com o arquivo que o prova.
 - [ ] **Step 2:** Atualizar `modelo-de-dados.md` (tabela nova; "o histórico de um orçamento é lido da auditoria" deixa de valer; índices), `security-architecture.md`, `threat-model.md` (quem lê a auditoria), `security-checklist.md`, `security-test-results.md`, `docs/api/openapi.json` e o README. Na especificação da Etapa 5, seção 9.4, uma nota aponta para a mudança. Nenhuma ADR neste bloco: a 0020 é do acesso da administração e da exclusão.
 - [ ] **Step 3:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
 - [ ] **Step 4:** Relatório em português simples: o que foi feito, o que não foi verificado e cada decisão com o custo de mudar.
@@ -627,14 +627,14 @@ Apagar auditoria com mais de 1 ano e convites antigos (bloco 4). Ações da admi
 
 ## Escolhas
 
-Responder "aprovo o plano com as duas recomendações" basta. Da mais cara para a mais barata de mudar depois.
+**As duas recomendações foram aprovadas em 2026-12-30**. Da mais cara para a mais barata de mudar depois.
 
 **1. Como andar pela lista.** Números de página, como nas outras telas, ou um botão "Mais antigas"?
 - *Para quem usa:* com o botão, a tela não mostra o total nem deixa pular para a página 40. Para achar algo antigo, usa-se o filtro de data.
-- *Recomendo:* o botão. A tela continua rápida mesmo com centenas de milhares de registros. Com números, no meu teste, ela passou do tempo máximo que combinamos.
+- *Aprovado em 2026-12-30:* o botão. A tela continua rápida mesmo com centenas de milhares de registros. Com números, no meu teste, ela passou do tempo máximo que combinamos.
 - *Mudar depois:* médio. Muda a consulta e a tela, sem perder dados.
 
-**2. Mostrar o nome do cliente e do item nas frases.** "Ana mudou o telefone do cliente **Padaria Sol**", ou só "de um cliente", como está no exemplo da especificação?
+**2. Mostrar o nome do cliente e do item nas frases.** "Ana mudou o telefone do cliente **Padaria Sol**", ou só "de um cliente", como estava no exemplo da especificação?
 - *Para quem usa:* sem o nome, é preciso clicar em cada linha para saber de quem se trata. Só Dono e Administrador veem a tela, e os dois já veem todos os clientes.
-- *Recomendo:* mostrar. O nome é o **atual**, lido do cadastro na hora, e não fica guardado na auditoria. Se o cliente for excluído, a frase diz "um cliente que já foi excluído"; depois do bloco 5, um cliente anonimizado aparecerá assim também aqui.
+- *Aprovado em 2026-12-30:* mostrar. O nome é o **atual**, lido do cadastro na hora, e não fica guardado na auditoria. Se o cliente for excluído, a frase diz "um cliente que já foi excluído"; depois do bloco 5, um cliente anonimizado aparecerá assim também aqui.
 - *Mudar depois:* barato. São textos.

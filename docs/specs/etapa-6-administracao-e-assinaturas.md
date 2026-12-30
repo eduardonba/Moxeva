@@ -1,6 +1,6 @@
 # Etapa 6 — Planos, administração da plataforma, auditoria e dados pessoais
 
-- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Nada daqui foi programado. Plano do bloco 1: [proposta](../planning/etapa-6-bloco-1-plano.md)
+- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Nada daqui foi programado. Plano do bloco 1: [aprovado em 2026-12-30](../planning/etapa-6-bloco-1-plano.md)
 - **Base:** relatório da Etapa 1, seções 5, 7 e 9 ([etapa-1-relatorio-de-planejamento.md](../planning/etapa-1-relatorio-de-planejamento.md)); especificações da [Etapa 4](etapa-4-seguranca-e-autenticacao.md) e da [Etapa 5](etapa-5-modulos-comerciais.md); [modelo de ameaças](../security/threat-model.md), seção 3.5; ADR-0008, ADR-0009, ADR-0018 e ADR-0019
 - **Depende de:** bloco 4 da Etapa 5 concluído. Conferido em 2026-12-30: PDF, logo e painel já foram enviados, com os testes deles, na API (`ae057db`) e no site (`5228ff2`). Faltam as Tarefas 9 (demonstração, ponta a ponta e medições) e 10 (documentação e revisão) do [plano dele](../planning/etapa-5-bloco-4-plano.md)
 - **Muda decisões anteriores:** pede uma ADR nova, a 0020, sobre o acesso da administração e a exclusão de dados. As contradições estão na seção 4
@@ -125,9 +125,9 @@ Aprovados em 2026-12-29. Os preços são provisórios:
 
 ### 5.3 Auditoria da empresa
 
-- Tela em Configurações, para Dono e Administrador: o que aconteceu, quem fez e quando, do mais novo para o mais antigo, em páginas de 25.
+- Tela em Configurações, para Dono e Administrador: o que aconteceu, quem fez e quando, do mais novo para o mais antigo, 25 por vez, com um botão "Mais antigas". Sem total nem números de página, para continuar rápida com muitos registros.
 - Filtros por pessoa, assunto (empresa, equipe, clientes, catálogo, orçamentos, propostas) e período.
-- Cada linha é uma frase em português: "Ana mudou telefone e endereço de um cliente." A auditoria guarda **quais campos** mudaram num cliente, nunca os valores, e a tela não promete mais do que isso.
+- Cada linha é uma frase em português: "Ana mudou telefone e endereço do cliente Padaria Sol." O nome do cliente ou do item é o atual, lido do cadastro na hora, e não fica guardado na auditoria. Ela guarda **quais campos** mudaram num cliente, nunca os valores, e a tela não promete mais do que isso.
 - Se o registro ainda existe, a linha leva a ele. Uma ação que a tela não conhece aparece como "Outra ação", sem quebrar a página.
 - Endereço de rede (IP) e navegador não aparecem. Logins e trocas de senha são da pessoa, e não da empresa: também não aparecem.
 
@@ -248,7 +248,7 @@ Prefixo `/v1/t/{slug}`, menos onde indicado.
 |---|---|---|
 | `GET /subscription` | Membro | Plano, uso, limites e troca marcada |
 | `PUT /subscription` `{plan}` · `DELETE /subscription/next` | `billing.manage` | 200 · 204 (desiste da descida) |
-| `GET /audit?actor&subject&from&to&page` | `audit.read` | Página de eventos |
+| `GET /audit?actor&subject&from&to&before` | `audit.read` | Página de eventos |
 | `POST /closing` `{name, password}` · `DELETE /closing` | `tenant.delete` | 200 com a data · 204 |
 | `GET /export/{customers,catalog,budgets,proposals}` | `data.manage` | `text/csv` |
 | `POST /customers/{id}/anonymize` `{revision}` | `data.manage` | 204, ou 409 com proposta em aberto |
