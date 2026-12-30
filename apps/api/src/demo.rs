@@ -143,7 +143,12 @@ pub async fn seed(state: &AppState, email: &str) -> DemoResult<Secret> {
     let filled = Desk::new(state, &slug, &token).fill().await;
     let mut conn = state.db.acquire().await?;
     session::revoke_token(&mut conn, &token).await?;
-    filled.map_err(|error| format!("a conta {email} foi criada, mas os dados não: {error}"))?;
+    filled.map_err(|error| {
+        format!(
+            "a conta {email} foi criada, mas faltam dados: {error}. Para entrar nela, use \"Esqueci \
+             minha senha\" no site"
+        )
+    })?;
     Ok(password)
 }
 
