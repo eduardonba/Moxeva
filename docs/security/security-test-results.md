@@ -111,7 +111,7 @@ O primeiro era um defeito, corrigido com um teste que falhava antes. Os outros d
 
 ### Ainda não executado
 
-- `cargo-deny`, `cargo audit`, `pnpm audit`, Gitleaks, Semgrep e Trivy com as bibliotecas novas: rodam no GitHub, num PR.
+- `cargo-deny`, `cargo audit` e Semgrep depois dos ajustes de 2026-12-30. Na `main`, em `1703e67`, já com as bibliotecas novas, passaram `pnpm audit`, Gitleaks e Trivy. Os três falharam: os dois primeiros pelo `quick-xml`, que vem com o Typst ([exceção](vulnerability-management.md#4-exceções-ativas)), e o Semgrep por um alarme falso no programa que mede o PDF. O resultado novo sai no próximo push.
 - Os scripts do Windows e o envio real de e-mail.
 
 ## 2026-12-29 — Etapa 5, bloco 4 (PDF, logo e painel), ambiente local Windows
@@ -149,7 +149,7 @@ Uma medição anterior, de 3 rodadas, foi descartada: com o Typst, deu 656, 60 e
 - **Executável da API:** de 13,7 para 49,9 MB na versão final, e de 20,8 para 82,2 MB em desenvolvimento.
 - **Primeira compilação:** a API sem o Typst leva 5 min 34 s em desenvolvimento. As bibliotecas novas somaram 44 min, com o resto já compilado. A versão final inteira levou 37 min. Só se repete quando a pasta de compilação é apagada ou uma versão muda.
 
-**Bibliotecas:** entraram 202, e nenhuma versão que já existia mudou. As licenças declaradas de 200 estão na lista de `deny.toml`; as outras duas (`crunchy` e `fontconfig-parser`) não são usadas no Windows e não foram baixadas. **Pendente:** o `cargo deny`, que não está instalado aqui e roda no GitHub depois do push. A especificação espera avisos de duas bibliotecas de fontes sem manutenção.
+**Bibliotecas:** entraram 202, e nenhuma versão que já existia mudou. As licenças declaradas de 200 estão na lista de `deny.toml`; as outras duas (`crunchy` e `fontconfig-parser`) não são usadas no Windows e não foram baixadas. O `cargo deny` rodou no GitHub em 2026-12-30: licenças, fontes e versões passaram, e o `quick-xml` virou exceção documentada.
 
 ## 2026-12-26 — Etapa 5, bloco 3 (propostas por link), ambiente Linux na nuvem
 
@@ -254,7 +254,7 @@ No PR em rascunho, no commit `c7abfec`, passaram os três trabalhos do CI (API, 
 | 2 em `main.rs` e 1 num teste de e-mail | Alarmes falsos, marcados no código com o motivo |
 | 2 em testes do orçamento: expressão regular montada | Trocada por texto exato |
 
-**CodeQL: falta uma decisão.** A análise termina, mas o GitHub recusa o resultado com "Code scanning is not enabled for this repository". A permissão que faltava (`actions: read`) entrou, e não era a causa principal. O repositório é privado, e a [licença do CodeQL](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md) só permite análise automática de código aberto ou com a licença paga do GitHub. As opções são contratar, tornar o repositório público ou desligar o fluxo `codeql.yml`. Até lá, **não se sabe se ele achou algo**; o Semgrep cobre parte do mesmo trabalho.
+**CodeQL: em pausa até o repositório ficar público** (decisão de 2026-12-30; ver `vulnerability-management.md`, seção 6). A análise termina, mas o GitHub recusa o resultado com "Code scanning is not enabled for this repository". A permissão que faltava (`actions: read`) entrou, e não era a causa principal. O repositório é privado, e a [licença do CodeQL](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md) só permite análise automática de código aberto ou com a licença paga do GitHub. As opções são contratar, tornar o repositório público ou desligar o fluxo `codeql.yml`. Enquanto ele não roda, **não se sabe se ele achou algo**; o Semgrep cobre parte do mesmo trabalho.
 
 ### Imagens de Docker
 

@@ -6,6 +6,8 @@ use std::time::Instant;
 use documents::{Sheet, SheetItem, render};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Só dizem quantos itens medir e onde guardar: nenhuma decisão de segurança depende deles.
+    // nosemgrep: rust.lang.security.args.args
     let mut args = std::env::args().skip(1);
     let count: usize = args.next().map_or(Ok(200), |count| count.parse())?;
     let rounds = args

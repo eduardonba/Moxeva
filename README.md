@@ -13,7 +13,7 @@ Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas
 > - Etapa 4, bloco 1: cadastro com confirmação de e-mail, login, recuperação e troca de senha, dispositivos conectados; Argon2id, sessões opacas no PostgreSQL, limites de tentativas e auditoria só com inserção; telas que funcionam sem JavaScript; testes de ponta a ponta com navegador, API e banco reais.
 > - Etapa 3: tokens de cor, tipografia, espaço e movimento com contraste testado (WCAG AA) nos temas claro e escuro; tema escolhido por cookie, sem piscar; componentes no padrão shadcn-svelte sobre bits-ui; estrutura da área logada responsiva; gráfico carregado sob demanda; catálogo `/dev/ui`; testes de acessibilidade (axe), CSP e largura de tela.
 > - Etapa 2: API Rust/Axum com health checks, erros padronizados e headers de segurança; PostgreSQL com roles separadas e primeira migration; SvelteKit 3 consumindo a API por um BFF com cliente tipado gerado do OpenAPI; CI, workflows de segurança e Dependabot; Dockerfiles e Compose; documentos de segurança.
-> - Ainda não verificado: o envio real de e-mail. O Docker foi testado na nuvem, mas não na máquina de desenvolvimento. No GitHub, só o CodeQL falha: em repositório privado, ele exige a licença paga.
+> - Ainda não verificado: o envio real de e-mail. O Docker foi testado na nuvem, mas não na máquina de desenvolvimento. O CodeQL está em pausa até o repositório ficar público, porque a licença dele não permite analisar código privado sem o plano pago.
 
 ## Stack
 
