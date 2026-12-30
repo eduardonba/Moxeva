@@ -4,7 +4,9 @@
 
 mod access;
 mod account;
+mod audit;
 mod budget_changes;
+mod budget_events;
 mod budget_history;
 mod budget_preview;
 mod budget_proposals;

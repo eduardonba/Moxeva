@@ -25,7 +25,7 @@ async fn previa_calcula_sem_gravar() {
     });
     assert_eq!(reply.body, expected);
     assert_eq!(desk.get("/budgets").await.body["total"], 0);
-    assert!(desk.budget_events().await.is_empty());
+    assert!(desk.audited_budgets().await.is_empty());
     assert_eq!(desk.budget("Título").await["number"], 1);
 }
 

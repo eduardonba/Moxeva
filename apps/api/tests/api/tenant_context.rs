@@ -3,7 +3,7 @@ use api::{
     app::Settings,
     modules::tenants::{Permission, Role, TenantContext, TenantTx, TokenTx, UserTx},
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         request::RequestContext,
         secret::Secret,
     },
@@ -46,7 +46,7 @@ async fn record(conn: &mut PgConnection, entity: Uuid, changes: Option<Value>) {
         request_id: None,
     };
     let event = AuditEvent {
-        action: "teste",
+        action: TenantAction::TenantUpdated.into(),
         actor: None,
         entity: Some(("teste", entity)),
         changes,
@@ -157,7 +157,7 @@ async fn auditoria_recebe_a_empresa_da_transacao() {
 
     assert_eq!(
         db.events(tenant.id).await,
-        [("teste".to_owned(), None, changes)]
+        [("tenant.updated".to_owned(), None, changes)]
     );
     let owner: Option<Uuid> =
         sqlx::query_scalar("SELECT tenant_id FROM audit_logs WHERE entity_id = $1")

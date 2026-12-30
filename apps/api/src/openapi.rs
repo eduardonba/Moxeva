@@ -1,7 +1,7 @@
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 
-use crate::{app::AppState, modules};
+use crate::{app::AppState, modules, shared};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -14,7 +14,8 @@ use crate::{app::AppState, modules};
     components(schemas(
         modules::budgets::BudgetFilter,
         modules::dashboard::Period,
-        modules::proposals::ProposalFilter
+        modules::proposals::ProposalFilter,
+        shared::audit::Subject
     )),
     tags(
         (name = "health", description = "Verificações de saúde"),
@@ -27,7 +28,8 @@ use crate::{app::AppState, modules};
         (name = "catalog", description = "Produtos e serviços, com preço"),
         (name = "budgets", description = "Orçamentos, com itens, descontos e histórico"),
         (name = "proposals", description = "Propostas enviadas ao cliente por link"),
-        (name = "dashboard", description = "Indicadores, gráfico e atividades da empresa")
+        (name = "dashboard", description = "Indicadores, gráfico e atividades da empresa"),
+        (name = "audit", description = "O que foi feito na empresa no último ano")
     )
 )]
 pub struct ApiDoc;
@@ -46,6 +48,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .merge(modules::budgets::router())
         .merge(modules::proposals::router())
         .merge(modules::dashboard::router())
+        .merge(modules::audit::router())
 }
 
 /// Especificação OpenAPI completa, sem precisar de banco nem de estado.

@@ -14,7 +14,7 @@ use crate::{
     app::{AppState, Settings},
     modules::auth::{access::CurrentSession, session},
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::AppError,
         request::RequestContext,
         token::Token,
@@ -72,7 +72,7 @@ pub async fn found(
     let slug = insert(&mut tx, name).await?;
     repo::insert_membership(&mut tx, Role::Owner).await?;
     let event = AuditEvent {
-        action: "tenant.created",
+        action: TenantAction::TenantCreated.into(),
         actor: Some(tx.user_id()),
         entity: Some(("tenant", tx.tenant_id())),
         changes: None,

@@ -16,7 +16,7 @@ use crate::{
         access::{self, Authorized, MembersManage},
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::AppError,
         request::RequestContext,
     },
@@ -52,7 +52,7 @@ pub async fn change_role(
             "role": { "from": previous, "to": role },
             "invitations_revoked": revoked,
         });
-        let action = "member.role_changed";
+        let action = TenantAction::MemberRoleChanged;
         record(
             &mut tx,
             state,
@@ -85,7 +85,7 @@ pub async fn remove(
         tx,
         state,
         &access.session.context,
-        "member.removed",
+        TenantAction::MemberRemoved,
         &target,
     )
     .await
@@ -96,7 +96,14 @@ pub async fn leave(state: &AppState, access: &Authorized<access::Member>) -> Res
     let mut tx = access.begin(&state.db).await?;
     authority::lock_tenant(&mut tx).await?;
     let own = repo::find_own(&mut tx).await?.ok_or(AppError::NotFound)?;
-    take_out(tx, state, &access.session.context, "member.left", &own).await
+    take_out(
+        tx,
+        state,
+        &access.session.context,
+        TenantAction::MemberLeft,
+        &own,
+    )
+    .await
 }
 
 /// A permissão que falta para mexer nesta pessoa e, se for o caso, dar a ela a função nova.
@@ -118,7 +125,7 @@ async fn take_out(
     mut tx: TenantTx,
     state: &AppState,
     context: &RequestContext,
-    action: &'static str,
+    action: TenantAction,
     member: &MemberRow,
 ) -> Result<(), AppError> {
     if repo::is_last_owner(&mut tx, member).await? {
@@ -135,12 +142,12 @@ async fn record(
     tx: &mut TenantTx,
     state: &AppState,
     context: &RequestContext,
-    action: &'static str,
+    action: TenantAction,
     member: &MemberRow,
     changes: Value,
 ) -> Result<(), AppError> {
     let event = AuditEvent {
-        action,
+        action: action.into(),
         actor: Some(tx.user_id()),
         entity: Some(("user", member.user_id)),
         changes: Some(changes),

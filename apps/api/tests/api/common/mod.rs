@@ -22,7 +22,7 @@ use uuid::Uuid;
 
 const TEST_DATABASE: &str = "app_test";
 /// Lidas ao rodar, e não na compilação: mudar uma migration não recompila os testes.
-const MIGRATIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../database/migrations");
+pub const MIGRATIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../database/migrations");
 
 static READY: OnceCell<()> = OnceCell::const_new();
 
@@ -40,6 +40,7 @@ pub const MATRIX: [(&str, &[&str]); 4] = [
             "catalog.write",
             "budgets.write",
             "proposals.write",
+            "audit.read",
         ],
     ),
     (
@@ -52,6 +53,7 @@ pub const MATRIX: [(&str, &[&str]); 4] = [
             "catalog.write",
             "budgets.write",
             "proposals.write",
+            "audit.read",
         ],
     ),
     (
@@ -342,25 +344,31 @@ pub struct TestTenant {
 
 /// Conexões como as da API: sempre na role `app_user`.
 pub fn app_pool(max_connections: u32) -> PgPool {
-    prepared_pool(max_connections, "SET ROLE app_user")
+    prepared_pool(options(), max_connections, "SET ROLE app_user")
 }
 
 /// Como as da API, mas toda escrita na auditoria falha: o banco acha antes uma tabela com o mesmo
 /// nome, em que nada cabe. Quem usa cria a tabela com `break_audit`.
 pub fn unaudited_pool() -> PgPool {
     prepared_pool(
+        options(),
         3,
         "SET ROLE app_user; SET search_path = sem_auditoria, public",
     )
 }
 
-fn prepared_pool(max_connections: u32, prepare: &'static str) -> PgPool {
+/// Conexões que rodam `prepare` ao abrir.
+pub fn prepared_pool(
+    options: PgConnectOptions,
+    max_connections: u32,
+    prepare: &'static str,
+) -> PgPool {
     PgPoolOptions::new()
         .max_connections(max_connections)
         .after_connect(move |conn, _| {
             Box::pin(async move { conn.execute(prepare).await.map(drop) })
         })
-        .connect_lazy_with(options())
+        .connect_lazy_with(options)
 }
 
 /// O que `GET /v1/me` mostra desta pessoa enquanto ela não participa de nenhuma empresa.
@@ -396,6 +404,13 @@ fn base_url() -> String {
     std::env::var("DATABASE_URL").expect("DATABASE_URL ausente: rode por scripts/api.ps1 test")
 }
 
+/// Endereço de outro banco no mesmo servidor.
+pub fn database_url(name: &str) -> String {
+    let base = base_url();
+    let (server, _) = base.rsplit_once('/').expect("DATABASE_URL sem banco");
+    format!("{server}/{name}")
+}
+
 pub fn options() -> PgConnectOptions {
     base_url()
         .parse::<PgConnectOptions>()
@@ -425,9 +440,7 @@ async fn begin(
 }
 
 async fn prepare_database() {
-    let base = base_url();
-    let (server, _) = base.rsplit_once('/').expect("DATABASE_URL sem banco");
-    let url = format!("{server}/{TEST_DATABASE}");
+    let url = database_url(TEST_DATABASE);
     if !sqlx::Postgres::database_exists(&url).await.unwrap() {
         sqlx::Postgres::create_database(&url).await.unwrap();
     }

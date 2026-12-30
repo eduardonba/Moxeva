@@ -20,7 +20,7 @@ use crate::{
     app::AppState,
     modules::auth::access::CurrentSession,
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::AppError,
         rate_limit::ACCESS_DENIED,
     },
@@ -82,6 +82,13 @@ pub struct ProposalsWrite;
 
 impl Access for ProposalsWrite {
     const PERMISSION: Option<Permission> = Some(Permission::ProposalsWrite);
+}
+
+/// Ver o que foi feito na empresa.
+pub struct AuditRead;
+
+impl Access for AuditRead {
+    const PERMISSION: Option<Permission> = Some(Permission::AuditRead);
 }
 
 /// Pessoa que participa da empresa do endereço (`{slug}`) e tem o acesso `A`.
@@ -172,7 +179,7 @@ async fn record_denial(
         return;
     }
     let event = AuditEvent {
-        action: "access.denied",
+        action: TenantAction::AccessDenied.into(),
         actor: Some(session.user.id),
         entity: None,
         changes: Some(json!({ "permission": permission.key() })),

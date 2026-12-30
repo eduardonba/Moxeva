@@ -407,6 +407,26 @@ export interface paths {
 		patch: operations['rename_tenant'];
 		trace?: never;
 	};
+	'/v1/t/{slug}/audit': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * O que foi feito na empresa no último ano, do mais novo para o mais antigo. As respostas que os
+		 *     clientes dão pelo link não estão aqui: ficam nos eventos de cada proposta.
+		 */
+		get: operations['read_audit'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/t/{slug}/budgets': {
 		parameters: {
 			query?: never;
@@ -1113,6 +1133,12 @@ export interface components {
 			/** @example 1234.50 */
 			total: string;
 		};
+		AmountChange: {
+			/** @example 45.00 */
+			from: string;
+			/** @example 74.03 */
+			to: string;
+		};
 		/** @description Resposta do cliente. Fica assinada com o nome que ele digitar. */
 		AnswerRequest: {
 			decision: components['schemas']['Decision'];
@@ -1120,6 +1146,117 @@ export interface components {
 			/** @description Motivo, só numa recusa. */
 			note: string | null;
 			token: components['schemas']['Secret'];
+		};
+		/**
+		 * @description O que se sabe da mudança. O que foi gravado nunca é repassado inteiro: uma chave que não está
+		 *     aqui fica de fora, e uma com formato estranho vem vazia.
+		 */
+		AuditDetails: {
+			/** @example 74.03 */
+			amount: string | null;
+			/**
+			 * Format: int32
+			 * @description Número do orçamento de que este foi duplicado.
+			 */
+			copied_from: number | null;
+			decision: components['schemas']['Decision'] | null;
+			fields: components['schemas']['AuditField'][];
+			/** Format: int32 */
+			invitations_revoked: number | null;
+			name_change: components['schemas']['NameChange'] | null;
+			/** Format: int32 */
+			number: number | null;
+			permission: components['schemas']['Permission'] | null;
+			price_change: components['schemas']['AmountChange'] | null;
+			/**
+			 * Format: int32
+			 * @description Versão da proposta que esta substituiu.
+			 */
+			replaced: number | null;
+			role: components['schemas']['Role'] | null;
+			role_change: components['schemas']['RoleChange'] | null;
+			total_change: components['schemas']['AmountChange'] | null;
+			/** Format: int32 */
+			version: number | null;
+		};
+		AuditEntry: {
+			action: components['schemas']['TenantAction'] | null;
+			/** Format: date-time */
+			at: string;
+			/** @description Quem fez. Vazio se a conta não existe mais. */
+			by: string | null;
+			details: components['schemas']['AuditDetails'];
+			/** Format: uuid */
+			id: string;
+			target: components['schemas']['AuditTarget'] | null;
+		};
+		/**
+		 * @description Os campos que a auditoria cita.
+		 * @enum {string}
+		 */
+		AuditField:
+			| 'name'
+			| 'legal_name'
+			| 'kind'
+			| 'document'
+			| 'email'
+			| 'phone'
+			| 'address'
+			| 'notes'
+			| 'role'
+			| 'code'
+			| 'description'
+			| 'unit'
+			| 'unit_price'
+			| 'customer'
+			| 'title'
+			| 'valid_until'
+			| 'items'
+			| 'discount'
+			| 'intro'
+			| 'terms'
+			| 'proposal_terms';
+		/** @description Do mais novo para o mais antigo. */
+		AuditPage: {
+			items: components['schemas']['AuditEntry'][];
+			/**
+			 * Format: uuid
+			 * @description O `before` da página seguinte. Vazio na última.
+			 */
+			next: string | null;
+			/** @description Quem já fez algo na empresa e ainda tem conta. */
+			people: components['schemas']['AuditPerson'][];
+		};
+		AuditPerson: {
+			/** @description Não participa mais da empresa. */
+			former: boolean;
+			/**
+			 * Format: uuid
+			 * @description Um registro feito por ela, para usar em `actor`.
+			 */
+			id: string;
+			name: string;
+		};
+		/** @description Com o que foi, como está hoje. */
+		AuditTarget: {
+			/**
+			 * Format: uuid
+			 * @description Vazio se foi excluído, e sempre vazio numa pessoa.
+			 */
+			id: string | null;
+			kind: components['schemas']['TargetKind'];
+			/** @description Nome do cliente, do item ou da pessoa. */
+			name: string | null;
+			/**
+			 * Format: int32
+			 * @description Número do orçamento, também numa proposta. Excluído, é o que a auditoria guardou.
+			 */
+			number: number | null;
+			/**
+			 * Format: int32
+			 * @description Versão da proposta.
+			 */
+			version: number | null;
 		};
 		/** @description Orçamento completo. */
 		BudgetDetails: {
@@ -1670,6 +1807,10 @@ export interface components {
 			/** @description Funções que quem fez esta requisição pode dar a alguém. */
 			assignable_roles: components['schemas']['Role'][];
 		};
+		NameChange: {
+			from: string;
+			to: string;
+		};
 		/** @description Orçamento novo. Os itens entram depois, na edição. */
 		NewBudget: {
 			/** Format: uuid */
@@ -1881,7 +2022,8 @@ export interface components {
 			| 'customers.write'
 			| 'catalog.write'
 			| 'budgets.write'
-			| 'proposals.write';
+			| 'proposals.write'
+			| 'audit.read';
 		/** @description Um dia, uma semana ou um mês do gráfico. */
 		Point: {
 			/** @example 1234.50 */
@@ -2161,6 +2303,10 @@ export interface components {
 		 * @enum {string}
 		 */
 		Role: 'owner' | 'admin' | 'sales' | 'viewer';
+		RoleChange: {
+			from: components['schemas']['Role'];
+			to: components['schemas']['Role'];
+		};
 		RoleRequest: {
 			role: components['schemas']['Role'];
 		};
@@ -2207,6 +2353,58 @@ export interface components {
 			/** @description E-mail confirmado pelo link. */
 			email: string;
 		};
+		/**
+		 * @description Assunto de uma ação de empresa.
+		 * @enum {string}
+		 */
+		Subject: 'company' | 'team' | 'customers' | 'catalog' | 'budgets' | 'proposals';
+		/** @enum {string} */
+		TargetKind: 'customer' | 'catalog_item' | 'budget' | 'proposal' | 'person';
+		/**
+		 * @description O que uma pessoa faz numa empresa.
+		 * @enum {string}
+		 */
+		TenantAction:
+			| 'tenant.created'
+			| 'tenant.updated'
+			| 'tenant.profile_updated'
+			| 'tenant.logo_updated'
+			| 'tenant.logo_removed'
+			| 'access.denied'
+			| 'invitation.created'
+			| 'invitation.resent'
+			| 'invitation.revoked'
+			| 'invitation.accepted'
+			| 'member.role_changed'
+			| 'member.removed'
+			| 'member.left'
+			| 'customer.created'
+			| 'customer.updated'
+			| 'customer.archived'
+			| 'customer.restored'
+			| 'customer.deleted'
+			| 'customer.contact_added'
+			| 'customer.contact_updated'
+			| 'customer.contact_removed'
+			| 'catalog.created'
+			| 'catalog.updated'
+			| 'catalog.archived'
+			| 'catalog.restored'
+			| 'catalog.deleted'
+			| 'budget.created'
+			| 'budget.updated'
+			| 'budget.archived'
+			| 'budget.restored'
+			| 'budget.deleted'
+			| 'budget.exported'
+			| 'proposal.created'
+			| 'proposal.updated'
+			| 'proposal.deleted'
+			| 'proposal.sent'
+			| 'proposal.link_replaced'
+			| 'proposal.canceled'
+			| 'proposal.answered'
+			| 'proposal.exported';
 		/** @description Empresa aberta, com o que a pessoa pode fazer nela. */
 		TenantDetails: {
 			/**
@@ -3397,6 +3595,76 @@ export interface operations {
 				};
 			};
 			/** @description Nome recusado */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_audit: {
+		parameters: {
+			query?: {
+				/** @description Só o que fez a pessoa deste registro. Os de `people` servem */
+				actor?: string;
+				/** @description Só este assunto */
+				subject?: components['schemas']['Subject'];
+				/** @description Primeiro dia, como `2027-01-31`, em São Paulo */
+				from?: string;
+				/** @description Último dia, incluído inteiro */
+				to?: string;
+				/** @description Só o que veio antes deste registro. É o `next` da página anterior */
+				before?: string;
+			};
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Até 25 registros */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditPage'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Filtro inválido. `unknown` em `actor` ou `before`: o registro não existe nesta empresa */
 			422: {
 				headers: {
 					[name: string]: unknown;

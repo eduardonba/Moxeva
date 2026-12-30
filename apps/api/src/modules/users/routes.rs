@@ -18,7 +18,7 @@ use crate::{
         tenants,
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AccountAction, AuditEvent},
         error::{AppError, Problem},
         validation::ValidatedJson,
     },
@@ -199,7 +199,7 @@ async fn record_revocation(
         &state.settings,
         &session.context,
         AuditEvent {
-            action: "auth.session_revoked",
+            action: AccountAction::SessionRevoked.into(),
             actor: Some(session.user.id),
             entity: Some(match revoked {
                 Some(id) => ("session", id),

@@ -19,7 +19,7 @@ use crate::{
     app::AppState,
     modules::auth::{access::CurrentSession, session},
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         error::{AppError, Problem},
         validation::ValidatedJson,
     },
@@ -109,7 +109,7 @@ async fn rename_tenant(
     let mut tx = access.begin(&state.db).await?;
     if let Some(previous) = repo::rename(&mut tx, &input.name).await? {
         let event = AuditEvent {
-            action: "tenant.updated",
+            action: TenantAction::TenantUpdated.into(),
             actor: Some(tx.user_id()),
             entity: Some(("tenant", tx.tenant_id())),
             changes: Some(json!({ "name": { "from": previous, "to": input.name } })),

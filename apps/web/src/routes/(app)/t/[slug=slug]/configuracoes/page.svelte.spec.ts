@@ -24,10 +24,10 @@ const profile = {
 	proposal_terms: ''
 };
 
-const renderPage = () =>
+const renderPage = (audit = false) =>
 	render(Page, {
 		data: {
-			...tenantData(['tenant.update']),
+			...tenantData(['tenant.update', ...(audit ? (['audit.read'] as const) : [])]),
 			nameForm: defaults<{ name: string }, FormMessage>(
 				{ name: 'Ateliê Lume' },
 				zod4(tenantSchema),
@@ -47,6 +47,16 @@ const name = () => page.getByRole('textbox', { name: 'Nome da empresa' });
 const address = () => page.getByRole('textbox', { name: 'Endereço no site' });
 
 describe('/t/[slug]/configuracoes', () => {
+	it('leva à auditoria só quem pode vê-la', async () => {
+		const link = page.getByRole('link', { name: 'Auditoria' });
+		const { unmount } = await renderPage(true);
+		await expect.element(link).toHaveAttribute('href', '/t/atelie-lume/configuracoes/auditoria');
+		await unmount();
+		await renderPage();
+		await expect.element(name()).toBeVisible();
+		expect(link.query()).toBeNull();
+	});
+
 	it('mostra o nome atual, e o endereço só para leitura', async () => {
 		await renderPage();
 		await expect

@@ -15,7 +15,7 @@ use crate::{
         TenantTx,
         access::{Authorized, CustomersWrite},
     },
-    shared::error::AppError,
+    shared::{audit::TenantAction, error::AppError},
 };
 
 const MAX_CONTACTS: usize = 10;
@@ -41,7 +41,7 @@ pub async fn add(
     let id = repo::insert_contact(&mut tx, customer_id, &input).await?;
     let changes = json!({ "contact": id, "fields": input.filled() });
     let context = &access.session.context;
-    let action = "customer.contact_added";
+    let action = TenantAction::ContactAdded;
     record(&mut tx, state, context, action, customer_id, Some(changes)).await?;
     tx.commit().await?;
     Ok(Contact { id, data: input })
@@ -64,7 +64,7 @@ pub async fn update(
         repo::update_contact(&mut tx, customer_id, id, &input).await?;
         let changes = json!({ "contact": id, "fields": fields });
         let context = &access.session.context;
-        let action = "customer.contact_updated";
+        let action = TenantAction::ContactUpdated;
         record(&mut tx, state, context, action, customer_id, Some(changes)).await?;
     }
     tx.commit().await?;
@@ -83,7 +83,7 @@ pub async fn remove(
     }
     let changes = json!({ "contact": id });
     let context = &access.session.context;
-    let action = "customer.contact_removed";
+    let action = TenantAction::ContactRemoved;
     record(&mut tx, state, context, action, customer_id, Some(changes)).await?;
     tx.commit().await
 }

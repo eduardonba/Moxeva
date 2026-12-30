@@ -30,7 +30,7 @@ use crate::{
         },
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         date,
         error::{AppError, Existing, FieldError},
         pagination::Page,
@@ -99,7 +99,15 @@ pub async fn export(
     let mut tx = access.begin(&state.db).await?;
     let changes = json!({ "number": row.number });
     let context = &access.session.context;
-    record(&mut tx, state, context, "proposal.exported", id, changes).await?;
+    record(
+        &mut tx,
+        state,
+        context,
+        TenantAction::ProposalExported,
+        id,
+        changes,
+    )
+    .await?;
     tx.commit().await?;
     Ok((sheet::proposal_file(&document), bytes))
 }
@@ -154,7 +162,15 @@ pub async fn create(
     };
     let changes = json!({ "number": budget.number, "version": version });
     let context = &access.session.context;
-    record(&mut tx, state, context, "proposal.created", id, changes).await?;
+    record(
+        &mut tx,
+        state,
+        context,
+        TenantAction::ProposalCreated,
+        id,
+        changes,
+    )
+    .await?;
     finish(tx, id).await
 }
 
@@ -183,7 +199,15 @@ pub async fn update(
         repo::update(&mut tx, id, &data).await?;
         let changes = json!({ "fields": fields });
         let context = &access.session.context;
-        record(&mut tx, state, context, "proposal.updated", id, changes).await?;
+        record(
+            &mut tx,
+            state,
+            context,
+            TenantAction::ProposalUpdated,
+            id,
+            changes,
+        )
+        .await?;
     }
     finish(tx, id).await
 }
@@ -201,7 +225,15 @@ pub async fn delete(
     repo::delete(&mut tx, id).await?;
     let changes = json!({ "number": current.number, "version": current.version });
     let context = &access.session.context;
-    record(&mut tx, state, context, "proposal.deleted", id, changes).await?;
+    record(
+        &mut tx,
+        state,
+        context,
+        TenantAction::ProposalDeleted,
+        id,
+        changes,
+    )
+    .await?;
     tx.commit().await
 }
 
@@ -262,7 +294,15 @@ pub async fn send(
         changes["replaced"] = json!(version);
     }
     let context = &access.session.context;
-    record(&mut tx, state, context, "proposal.sent", id, changes).await?;
+    record(
+        &mut tx,
+        state,
+        context,
+        TenantAction::ProposalSent,
+        id,
+        changes,
+    )
+    .await?;
     tx.commit().await?;
     Ok(link_to(state, &token))
 }
@@ -330,7 +370,7 @@ pub async fn replace_link(
     let trace = Trace::of(&state.settings, context)?;
     repo::add_event(&mut tx, id, ProposalEventKind::LinkReplaced, &trace).await?;
     let changes = json!({ "number": current.number, "version": current.version });
-    let action = "proposal.link_replaced";
+    let action = TenantAction::ProposalLinkReplaced;
     record(&mut tx, state, context, action, id, changes).await?;
     tx.commit().await?;
     Ok(link_to(state, &token))
@@ -351,7 +391,15 @@ pub async fn cancel(
     let trace = Trace::of(&state.settings, context)?;
     repo::add_event(&mut tx, id, ProposalEventKind::Canceled, &trace).await?;
     let changes = json!({ "number": current.number, "version": current.version });
-    record(&mut tx, state, context, "proposal.canceled", id, changes).await?;
+    record(
+        &mut tx,
+        state,
+        context,
+        TenantAction::ProposalCanceled,
+        id,
+        changes,
+    )
+    .await?;
     tx.commit().await
 }
 
@@ -372,7 +420,15 @@ pub async fn answer(
     let trace = Trace::of(&state.settings, context)?;
     repo::add_event(&mut tx, id, answer.decision.into(), &trace).await?;
     let changes = json!({ "decision": answer.decision });
-    record(&mut tx, state, context, "proposal.answered", id, changes).await?;
+    record(
+        &mut tx,
+        state,
+        context,
+        TenantAction::ProposalAnswered,
+        id,
+        changes,
+    )
+    .await?;
     tx.commit().await
 }
 
@@ -465,12 +521,12 @@ async fn record(
     tx: &mut TenantTx,
     state: &AppState,
     context: &RequestContext,
-    action: &'static str,
+    action: TenantAction,
     id: Uuid,
     changes: Value,
 ) -> Result<(), AppError> {
     let event = AuditEvent {
-        action,
+        action: action.into(),
         actor: Some(tx.user_id()),
         entity: Some((repo::ENTITY, id)),
         changes: Some(changes),

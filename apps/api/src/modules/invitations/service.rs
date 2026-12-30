@@ -18,7 +18,7 @@ use crate::{
         },
     },
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AuditEvent, TenantAction},
         background::deliver,
         error::{AppError, FieldError},
         mail::templates,
@@ -112,12 +112,12 @@ async fn send(
     let action = match current {
         Some(current) => {
             repo::revoke(&mut tx, current.id).await?;
-            "invitation.resent"
+            TenantAction::InvitationResent
         }
         None if repo::count_open(&mut tx).await? >= MAX_OPEN => {
             return Err(AppError::InvitationLimit);
         }
-        None => "invitation.created",
+        None => TenantAction::InvitationCreated,
     };
     let tenant = tx.tenant_id().to_string();
     let sender = access.session.user.id.to_string();
@@ -173,7 +173,7 @@ pub async fn cancel(
         return Err(access.refuse(state, Permission::OwnersManage).await);
     }
     repo::revoke(&mut tx, id).await?;
-    let action = "invitation.revoked";
+    let action = TenantAction::InvitationRevoked;
     record(
         &mut tx,
         state,
@@ -191,12 +191,12 @@ async fn record(
     tx: &mut TenantTx,
     state: &AppState,
     context: &RequestContext,
-    action: &'static str,
+    action: TenantAction,
     id: Uuid,
     role: Role,
 ) -> Result<(), AppError> {
     let event = AuditEvent {
-        action,
+        action: action.into(),
         actor: Some(tx.user_id()),
         entity: Some(("invitation", id)),
         changes: Some(json!({ "role": role })),

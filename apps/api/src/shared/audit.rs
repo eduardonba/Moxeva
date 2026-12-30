@@ -1,5 +1,7 @@
 //! Trilha de auditoria. O banco só aceita inserção nela (gatilho `audit_logs_append_only`).
 
+mod action;
+
 use std::net::IpAddr;
 
 use hmac::{Hmac, KeyInit, Mac};
@@ -8,12 +10,14 @@ use sha2::Sha256;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+pub use action::{AccountAction, AuditAction, Subject, TenantAction};
+
 use super::{error::AppError, request::RequestContext, secret::Secret};
 use crate::app::Settings;
 
 #[derive(Clone, Debug)]
 pub struct AuditEvent {
-    pub action: &'static str,
+    pub action: AuditAction,
     /// Quem fez. Nulo quando não dá para saber, como numa senha errada.
     pub actor: Option<Uuid>,
     /// Sobre o quê: tipo e identificador.
@@ -48,7 +52,7 @@ pub async fn record(
          VALUES ($1, app_current_tenant(), $2, $3, $4, $5, $6::text::jsonb, $7, $8, $9)",
         Uuid::now_v7(),
         event.actor,
-        event.action,
+        event.action.key(),
         event.entity.map(|(kind, _)| kind),
         event.entity.map(|(_, id)| id),
         event.changes.map(|changes| changes.to_string()),

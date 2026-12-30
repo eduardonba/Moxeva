@@ -16,7 +16,7 @@ use crate::{
     app::AppState,
     modules::users::Me,
     shared::{
-        audit::{self, AuditEvent},
+        audit::{self, AccountAction, AuditEvent},
         background::deliver,
         error::{AppError, FieldError},
         mail::templates,
@@ -104,7 +104,7 @@ pub async fn complete_signup(
         &state.settings,
         context,
         AuditEvent {
-            action: "auth.signup",
+            action: AccountAction::Signup.into(),
             actor: Some(id),
             entity: Some(("user", id)),
             changes: None,
@@ -155,7 +155,7 @@ pub async fn login(
         &state.settings,
         context,
         AuditEvent {
-            action: "auth.login",
+            action: AccountAction::Login.into(),
             actor: Some(account.id),
             entity: Some(("user", account.id)),
             changes: None,
@@ -184,7 +184,7 @@ async fn record_failed_login(
         &state.settings,
         context,
         AuditEvent {
-            action: "auth.login_failed",
+            action: AccountAction::LoginFailed.into(),
             actor: None,
             entity: account.map(|id| ("user", id)),
             changes: None,
@@ -226,7 +226,7 @@ async fn end_session(
         &state.settings,
         context,
         AuditEvent {
-            action: "auth.logout",
+            action: AccountAction::Logout.into(),
             actor: Some(user_id),
             entity: Some(("session", session_id)),
             changes: None,
@@ -313,7 +313,7 @@ pub async fn complete_password_reset(
         &state.settings,
         context,
         AuditEvent {
-            action: "auth.password_reset",
+            action: AccountAction::PasswordReset.into(),
             actor: Some(account.id),
             entity: Some(("user", account.id)),
             changes: None,
@@ -365,7 +365,7 @@ pub async fn change_password(
         &state.settings,
         context,
         AuditEvent {
-            action: "auth.password_changed",
+            action: AccountAction::PasswordChanged.into(),
             actor: Some(id),
             entity: Some(("user", id)),
             changes: None,

@@ -1357,6 +1357,126 @@
         "x-access": "tenant.update"
       }
     },
+    "/v1/t/{slug}/audit": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "O que foi feito na empresa no último ano, do mais novo para o mais antigo. As respostas que os\nclientes dão pelo link não estão aqui: ficam nos eventos de cada proposta.",
+        "operationId": "read_audit",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "description": "Só o que fez a pessoa deste registro. Os de `people` servem",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "description": "Só este assunto",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Subject"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Primeiro dia, como `2027-01-31`, em São Paulo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Último dia, incluído inteiro",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "Só o que veio antes deste registro. É o `next` da página anterior",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Até 25 registros",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Filtro inválido. `unknown` em `actor` ou `before`: o registro não existe nesta empresa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "audit.read"
+      }
+    },
     "/v1/t/{slug}/budgets": {
       "get": {
         "tags": [
@@ -5915,6 +6035,23 @@
           }
         }
       },
+      "AmountChange": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "45.00"
+          },
+          "to": {
+            "type": "string",
+            "example": "74.03"
+          }
+        }
+      },
       "AnswerRequest": {
         "type": "object",
         "description": "Resposta do cliente. Fica assinada com o nome que ele digitar.",
@@ -5945,6 +6082,331 @@
           }
         },
         "additionalProperties": false
+      },
+      "AuditDetails": {
+        "type": "object",
+        "description": "O que se sabe da mudança. O que foi gravado nunca é repassado inteiro: uma chave que não está\naqui fica de fora, e uma com formato estranho vem vazia.",
+        "required": [
+          "fields",
+          "number",
+          "version",
+          "copied_from",
+          "replaced",
+          "role",
+          "permission",
+          "decision",
+          "amount",
+          "invitations_revoked",
+          "role_change",
+          "name_change",
+          "total_change",
+          "price_change"
+        ],
+        "properties": {
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "74.03"
+          },
+          "copied_from": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Número do orçamento de que este foi duplicado."
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Decision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditField"
+            }
+          },
+          "invitations_revoked": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "name_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NameChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "permission": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Permission",
+                "description": "A que faltou, numa recusa."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AmountChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replaced": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Versão da proposta que esta substituiu."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RoleChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AmountChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "by",
+          "action",
+          "target",
+          "details"
+        ],
+        "properties": {
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TenantAction",
+                "description": "Vazio se foi gravada por uma versão mais nova da API."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem fez. Vazio se a conta não existe mais."
+          },
+          "details": {
+            "$ref": "#/components/schemas/AuditDetails"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AuditTarget",
+                "description": "Vazio quando foi com a própria empresa ou com um convite."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "AuditField": {
+        "type": "string",
+        "description": "Os campos que a auditoria cita.",
+        "enum": [
+          "name",
+          "legal_name",
+          "kind",
+          "document",
+          "email",
+          "phone",
+          "address",
+          "notes",
+          "role",
+          "code",
+          "description",
+          "unit",
+          "unit_price",
+          "customer",
+          "title",
+          "valid_until",
+          "items",
+          "discount",
+          "intro",
+          "terms",
+          "proposal_terms"
+        ]
+      },
+      "AuditPage": {
+        "type": "object",
+        "description": "Do mais novo para o mais antigo.",
+        "required": [
+          "items",
+          "next",
+          "people"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "O `before` da página seguinte. Vazio na última."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditPerson"
+            },
+            "description": "Quem já fez algo na empresa e ainda tem conta."
+          }
+        }
+      },
+      "AuditPerson": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "former"
+        ],
+        "properties": {
+          "former": {
+            "type": "boolean",
+            "description": "Não participa mais da empresa."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Um registro feito por ela, para usar em `actor`."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditTarget": {
+        "type": "object",
+        "description": "Com o que foi, como está hoje.",
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "number",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Vazio se foi excluído, e sempre vazio numa pessoa."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TargetKind"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do cliente, do item ou da pessoa."
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Número do orçamento, também numa proposta. Excluído, é o que a auditoria guardou."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Versão da proposta."
+          }
+        }
       },
       "BudgetDetails": {
         "type": "object",
@@ -7471,6 +7933,21 @@
         ],
         "description": "Página de membros e o que quem pediu pode fazer com eles."
       },
+      "NameChange": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
       "NewBudget": {
         "type": "object",
         "description": "Orçamento novo. Os itens entram depois, na edição.",
@@ -7998,7 +8475,8 @@
           "customers.write",
           "catalog.write",
           "budgets.write",
-          "proposals.write"
+          "proposals.write",
+          "audit.read"
         ]
       },
       "Point": {
@@ -8757,6 +9235,21 @@
           "viewer"
         ]
       },
+      "RoleChange": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
       "RoleRequest": {
         "type": "object",
         "required": [
@@ -8865,6 +9358,74 @@
             "description": "E-mail confirmado pelo link."
           }
         }
+      },
+      "Subject": {
+        "type": "string",
+        "description": "Assunto de uma ação de empresa.",
+        "enum": [
+          "company",
+          "team",
+          "customers",
+          "catalog",
+          "budgets",
+          "proposals"
+        ]
+      },
+      "TargetKind": {
+        "type": "string",
+        "enum": [
+          "customer",
+          "catalog_item",
+          "budget",
+          "proposal",
+          "person"
+        ]
+      },
+      "TenantAction": {
+        "type": "string",
+        "description": "O que uma pessoa faz numa empresa.",
+        "enum": [
+          "tenant.created",
+          "tenant.updated",
+          "tenant.profile_updated",
+          "tenant.logo_updated",
+          "tenant.logo_removed",
+          "access.denied",
+          "invitation.created",
+          "invitation.resent",
+          "invitation.revoked",
+          "invitation.accepted",
+          "member.role_changed",
+          "member.removed",
+          "member.left",
+          "customer.created",
+          "customer.updated",
+          "customer.archived",
+          "customer.restored",
+          "customer.deleted",
+          "customer.contact_added",
+          "customer.contact_updated",
+          "customer.contact_removed",
+          "catalog.created",
+          "catalog.updated",
+          "catalog.archived",
+          "catalog.restored",
+          "catalog.deleted",
+          "budget.created",
+          "budget.updated",
+          "budget.archived",
+          "budget.restored",
+          "budget.deleted",
+          "budget.exported",
+          "proposal.created",
+          "proposal.updated",
+          "proposal.deleted",
+          "proposal.sent",
+          "proposal.link_replaced",
+          "proposal.canceled",
+          "proposal.answered",
+          "proposal.exported"
+        ]
       },
       "TenantDetails": {
         "type": "object",
@@ -9123,6 +9684,10 @@
     {
       "name": "dashboard",
       "description": "Indicadores, gráfico e atividades da empresa"
+    },
+    {
+      "name": "audit",
+      "description": "O que foi feito na empresa no último ano"
     }
   ]
 }

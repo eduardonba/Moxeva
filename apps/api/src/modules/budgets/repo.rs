@@ -2,6 +2,7 @@
 
 use rust_decimal::Decimal;
 use serde::Deserialize;
+use serde_json::Value;
 use uuid::Uuid;
 
 use super::{
@@ -484,37 +485,48 @@ pub async fn exists(tx: &mut TenantTx, id: Uuid) -> Result<bool, AppError> {
     Ok(exists)
 }
 
-/// Os eventos que o histórico mostra. Outros da auditoria ficam de fora até alguém decidir como
-/// contá-los.
-fn events() -> Vec<String> {
-    HistoryAction::ALL
-        .iter()
-        .map(|action| action.event().to_owned())
-        .collect()
+/// Grava no histórico, que dura tanto quanto o orçamento. Quem fez é quem abriu a transação.
+pub async fn add_event(
+    tx: &mut TenantTx,
+    id: Uuid,
+    action: HistoryAction,
+    changes: Option<&Value>,
+) -> Result<(), AppError> {
+    let (tenant_id, user_id) = (tx.tenant_id(), tx.user_id());
+    sqlx::query!(
+        "INSERT INTO budget_events (id, tenant_id, budget_id, type, actor_user_id, changes)
+         VALUES ($1, $2, $3, $4, $5, $6::text::jsonb)",
+        Uuid::now_v7(),
+        tenant_id,
+        id,
+        action.kind(),
+        user_id,
+        changes.map(Value::to_string),
+    )
+    .execute(tx.conn())
+    .await?;
+    Ok(())
 }
 
 pub async fn count_events(tx: &mut TenantTx, id: Uuid) -> Result<i64, AppError> {
     let tenant_id = tx.tenant_id();
     let count = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM audit_logs
-           WHERE tenant_id = $1 AND entity_type = $2 AND entity_id = $3 AND action = ANY ($4)"#,
+        r#"SELECT count(*) AS "count!" FROM budget_events
+           WHERE tenant_id = $1 AND budget_id = $2"#,
         tenant_id,
-        ENTITY,
         id,
-        &events(),
     )
     .fetch_one(tx.conn())
     .await?;
     Ok(count)
 }
 
-/// O que a auditoria guarda de cada evento. Na duplicação, `total` é um valor só, e não uma
-/// mudança.
+/// O que cada evento guarda. Na duplicação, `total` é um valor só, e não uma mudança.
 #[derive(Default, Deserialize)]
 struct Changes {
     #[serde(default)]
     fields: Vec<String>,
-    total: Option<serde_json::Value>,
+    total: Option<Value>,
     copied_from: Option<i32>,
 }
 
@@ -526,16 +538,13 @@ pub async fn history(
 ) -> Result<Vec<HistoryEvent>, AppError> {
     let tenant_id = tx.tenant_id();
     let rows = sqlx::query!(
-        r#"SELECT a.action, a.changes::text AS changes, a.created_at, u.name AS "by?"
-           FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
-           WHERE a.tenant_id = $1 AND a.entity_type = $2 AND a.entity_id = $3
-             AND a.action = ANY ($4)
-           ORDER BY a.created_at DESC, a.id DESC
-           LIMIT $5 OFFSET $6"#,
+        r#"SELECT e.type AS kind, e.changes::text AS changes, e.created_at, u.name AS "by?"
+           FROM budget_events e LEFT JOIN users u ON u.id = e.actor_user_id
+           WHERE e.tenant_id = $1 AND e.budget_id = $2
+           ORDER BY e.created_at DESC, e.id DESC
+           LIMIT $3 OFFSET $4"#,
         tenant_id,
-        ENTITY,
         id,
-        &events(),
         PAGE_SIZE,
         offset(page),
     )
@@ -545,11 +554,11 @@ pub async fn history(
         .map(|row| {
             let action = HistoryAction::ALL
                 .into_iter()
-                .find(|action| action.event() == row.action)
+                .find(|action| action.kind() == row.kind)
                 .ok_or(AppError::Internal("evento desconhecido no histórico"))?;
             let changes = match row.changes {
                 Some(json) => serde_json::from_str(&json)
-                    .map_err(|_| AppError::Internal("mudança ilegível na auditoria"))?,
+                    .map_err(|_| AppError::Internal("mudança ilegível no histórico"))?,
                 None => Changes::default(),
             };
             Ok(HistoryEvent {
