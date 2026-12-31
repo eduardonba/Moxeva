@@ -1,6 +1,6 @@
 # ADR-0020 — Administração do Moxeva com acesso mínimo, e exclusão de dados
 
-- **Status:** proposta (2026-12-31). Aguarda a aprovação do [plano do bloco 3 da Etapa 6](../planning/etapa-6-bloco-3-plano.md)
+- **Status:** aceita (2026-12-31), junto com o [plano do bloco 3 da Etapa 6](../planning/etapa-6-bloco-3-plano.md)
 - **Muda em parte:** ADR-0008 (o `app_admin` deixa de ser só leitura), ADR-0009 (a sessão administrativa é à parte) e ADR-0018 (a administração não abre nenhum dos contextos de lá, e um quarto, de limpeza, fica previsto)
 
 ## Contexto

@@ -1,8 +1,8 @@
 # Etapa 6, bloco 3 — Administração do Moxeva: plano de implementação
 
-> **Situação:** **aguardando aprovação.** Escrito em 2026-12-31. Nenhum código, migration ou configuração deste bloco existe ainda. A migration, os privilégios e as recusas foram ensaiados num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
+> **Situação:** **aprovado em 2026-12-31**, com as [cinco recomendações do fim](#escolhas). A programação começou no mesmo dia, a partir de `56dc930`. A migration, os privilégios e as recusas foram ensaiados num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
-**Só quer ver o que precisa escolher?** Vá direto às [escolhas](#escolhas) e ao [que acontece com uma empresa suspensa](#o-que-acontece-com-uma-empresa-suspensa).
+**Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas) e ao [que acontece com uma empresa suspensa](#o-que-acontece-com-uma-empresa-suspensa).
 
 **Objetivo:** quem administra o Moxeva vê as empresas, o plano e o uso de cada uma, troca o plano, suspende e reativa, sem conseguir ver clientes, valores nem propostas, e tudo o que faz fica registrado.
 
@@ -10,7 +10,7 @@
 
 **Stack:** a do bloco 2. **Nenhuma biblioteca nova.** Uma configuração nova e opcional, `ADMIN_DATABASE_URL`.
 
-**Especificação:** [etapa-6-administracao-e-assinaturas.md](../specs/etapa-6-administracao-e-assinaturas.md), seções 3, 4 (itens 3 a 5), 5.2, 7.1, 7.2, 8, 9, 10.1 a 10.4, 11, 12 (**bloco 3**), 13 e 15, e as decisões 4, 5 e 10. Decisão de arquitetura: [ADR-0020](../decisions/0020-administracao-com-acesso-minimo.md), proposta junto com este plano.
+**Especificação:** [etapa-6-administracao-e-assinaturas.md](../specs/etapa-6-administracao-e-assinaturas.md), seções 3, 4 (itens 3 a 5), 5.2, 7.1, 7.2, 8, 9, 10.1 a 10.4, 11, 12 (**bloco 3**), 13 e 15, e as decisões 4, 5 e 10. Decisão de arquitetura: [ADR-0020](../decisions/0020-administracao-com-acesso-minimo.md), aceita junto com este plano.
 
 **Depende de:** bloco 2, na `main` desde `6de5a49`. Os nomes de arquivos, tabelas e funções foram conferidos em `121d274`.
 
@@ -578,8 +578,9 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 | `convite_espera` | Com conta e criando a conta: `tenant-unavailable`, nenhuma conta criada pela metade, e o convite vale depois |
 | `sair_da_empresa` | Funciona suspensa, e é registrado |
 | `suspensao_nao_vaza_para_outra_empresa` | A mesma pessoa, em duas empresas |
+| `quem_tambem_esta_numa_suspensa_segue_na_outra` | Acrescentado na aprovação. Participa de uma suspensa e de uma normal: grava na normal, cria uma empresa nova e aceita um convite de outra. `tenant_blocks_mine` mostra as suspensões de todas as empresas dela, e o gatilho pergunta se vê alguma |
 | `detalhes_da_empresa_suspensa` | `suspension` e as permissões que ficam |
-| `pedido_judicial_nao_e_mostrado` | Se a [escolha 1](#escolhas) for aprovada: `reason` nulo para a empresa, e a linha da auditoria dela sem o motivo. O registro da administração o guarda |
+| `pedido_judicial_nao_e_mostrado` | [Escolha 1](#escolhas): `reason` nulo para a empresa, e a linha da auditoria dela sem o motivo. O registro da administração o guarda |
 
 - [ ] **Step 2 a 4.** **Step 5: Commit** `feat(api): suspender e reativar empresa`
 
@@ -776,29 +777,29 @@ Segundo fator de login e a administração na internet (Etapa 7). Encerrar e exc
 
 ## Escolhas
 
-O que a administração vê e faz, a empresa suspensa poder ler e baixar, e a exigência do segundo fator **já foram aprovados em 2026-12-29**. Faltam estas cinco. Da mais cara para a mais barata de mudar depois.
+O que a administração vê e faz, a empresa suspensa poder ler e baixar, e a exigência do segundo fator **já foram aprovados em 2026-12-29**. As recomendações destas cinco foram **aprovadas em 2026-12-31**. Da mais cara para a mais barata de mudar depois.
 
 **1. O motivo "pedido judicial".** Toda a equipe da empresa vê o motivo da suspensão, como já foi aprovado. Nesse caso também?
 - *Para quem usa:* mostrar deixa claro o que houve, mas pode revelar algo que não deveria ser contado. Não mostrar obriga a pessoa a perguntar.
-- *Recomendação:* não mostrar. A faixa e a auditoria da empresa dizem que ela está suspensa e "Para saber o motivo, fale com a equipe do Moxeva". Os outros motivos aparecem. O que você pode ou deve contar é pergunta para um advogado, e entrou na lista da especificação.
+- *Aprovado em 2026-12-31:* não mostrar. A faixa e a auditoria da empresa dizem que ela está suspensa e "Para saber o motivo, fale com a equipe do Moxeva". Os outros motivos aparecem. O que você pode ou deve contar é pergunta para um advogado, e entrou na lista da especificação.
 - *Mudar depois:* passar a mostrar é barato. O que já foi mostrado não dá para esconder.
 
 **2. O plano trocado pela administração.** O Dono da empresa pode trocá-lo de novo em seguida, ou fica travado?
 - *Para quem usa:* sem trava, se você descer uma empresa para o Grátis, o Dono pode voltar ao Equipe com um clique, porque nada é cobrado.
-- *Recomendação:* sem trava. A troca serve para ajudar uma empresa, não para punir. Para impedir, existe a suspensão. Com cobrança de verdade, isso muda de figura.
+- *Aprovado em 2026-12-31:* sem trava. A troca serve para ajudar uma empresa, não para punir. Para impedir, existe a suspensão. Com cobrança de verdade, isso muda de figura.
 - *Mudar depois:* médio. Pede uma coluna no banco, uma recusa e um aviso na página do plano.
 
 **3. Como você chega à administração.** Um item no seu menu, ou só digitando o endereço `/admin`?
 - *Para quem usa:* só você notaria a diferença.
-- *Recomendação:* só o endereço, que você pode salvar nos favoritos. Assim, nenhuma tela comum precisa saber quem é administrador.
+- *Aprovado em 2026-12-31:* só o endereço, que você pode salvar nos favoritos. Assim, nenhuma tela comum precisa saber quem é administrador.
 - *Mudar depois:* barato a médio. É um item no menu, mais uma informação que hoje a API comum nem consegue ler.
 
 **4. Com quem a empresa suspensa fala.** O Moxeva ainda não tem um e-mail de atendimento.
 - *Para quem usa:* sem um contato, a pessoa lê "fale com a equipe do Moxeva" e pode não saber como.
-- *Recomendação:* deixar o texto assim por enquanto, já que não há clientes na internet, e pôr um e-mail de atendimento antes de haver. Se você já tiver um, basta dizer.
+- *Aprovado em 2026-12-31:* deixar o texto assim por enquanto, já que não há clientes na internet, e pôr um e-mail de atendimento antes de haver. Se você já tiver um, basta dizer.
 - *Mudar depois:* barato. É um texto.
 
 **5. Quem recebe o acesso, e quando.** O bloco pode ficar pronto e desligado, ou ligado no computador de desenvolvimento.
 - *Para quem usa:* nada muda para as empresas em nenhum dos casos.
-- *Recomendação:* só uma conta, no computador de desenvolvimento, no dia da conferência, para experimentar com a empresa de demonstração.
+- *Aprovado em 2026-12-31:* só uma conta, no computador de desenvolvimento, no dia da conferência, para experimentar com a empresa de demonstração.
 - *Mudar depois:* barato. É um comando para dar, um para tirar e uma linha para desligar tudo.
