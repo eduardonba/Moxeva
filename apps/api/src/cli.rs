@@ -15,7 +15,10 @@ use tokio::{
 use crate::{
     app::{AppState, RouterOptions, Settings, build_router},
     demo,
-    modules::auth::{password::Passwords, session},
+    modules::{
+        auth::{password::Passwords, session},
+        platform::command,
+    },
     openapi,
     shared::{
         background::Background,
@@ -41,6 +44,8 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
 /// O domínio `.example` não existe: nenhum e-mail sai para ele.
 const DEMO_EMAIL: &str = "demo@moxeva.example";
 const DEMO_CONNECTIONS: u32 = 2;
+/// Uma pessoa só usa a administração.
+const ADMIN_CONNECTIONS: u32 = 2;
 
 pub type CliResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
@@ -56,6 +61,9 @@ pub async fn serve() -> CliResult {
     }
     let pool = db::connect_lazy(config.database_url.expose(), config.db_max_connections)?;
     let state = state(&config, pool.clone(), mailer(&config.mail)?)?;
+    if let Some(admin) = state.admin.clone() {
+        tokio::spawn(async move { report_admin(&admin).await });
+    }
     let limiter = Arc::clone(&state.limiter);
     let background = state.background.clone();
     let router = build_router(
@@ -96,8 +104,14 @@ fn state(
     db: PgPool,
     mailer: Mailer,
 ) -> Result<AppState, Box<dyn std::error::Error + Send + Sync>> {
+    let admin = config
+        .admin_database_url
+        .as_ref()
+        .map(|url| db::connect_lazy(url.expose(), ADMIN_CONNECTIONS))
+        .transpose()?;
     Ok(AppState {
         db,
+        admin,
         passwords: Passwords::new(MAX_PARALLEL_HASHES, HASH_WAIT)?,
         limiter: Arc::new(RateLimiter::new(MAX_COUNTERS_PER_LIMIT)),
         mailer,
@@ -109,6 +123,19 @@ fn state(
             share_link_key: config.share_link_key.clone(),
         }),
     })
+}
+
+/// Diz no log se a administração vai abrir. Uma falha não derruba a API: a área só responde como
+/// se não existisse.
+async fn report_admin(admin: &PgPool) {
+    match admin.acquire().await {
+        Ok(_) => tracing::info!("administração do Moxeva ligada"),
+        Err(error) => tracing::error!(
+            %error,
+            "administração do Moxeva sem banco: /admin responde como página inexistente. Confira \
+             a senha em ADMIN_DATABASE_URL"
+        ),
+    }
 }
 
 fn mailer(settings: &MailSettings) -> Result<Mailer, Box<dyn std::error::Error + Send + Sync>> {
@@ -166,6 +193,41 @@ pub async fn seed_demo() -> CliResult {
     println!("conta de demonstração criada");
     println!("  e-mail: {DEMO_EMAIL}");
     println!("  senha:  {}", password.expose());
+    Ok(())
+}
+
+/// Dá, tira ou lista o acesso à administração do Moxeva.
+pub async fn admin(mut args: impl Iterator<Item = String>) -> CliResult {
+    const USAGE: &str = "use: admin grant <e-mail>, admin revoke <e-mail> ou admin list";
+    let (action, email, extra) = (args.next(), args.next(), args.next());
+    let url = config::migration_database_url()?;
+    let pool = db::connect_lazy(url.expose(), 1)?;
+    match (action.as_deref(), email, extra) {
+        (Some("grant"), Some(email), None) => {
+            if command::grant(&pool, &email).await? {
+                println!("{email} agora administra o Moxeva");
+            } else {
+                println!("{email} já administrava o Moxeva; nada mudou");
+            }
+        }
+        (Some("revoke"), Some(email), None) => {
+            if command::revoke(&pool, &email).await? {
+                println!("{email} não administra mais o Moxeva");
+            } else {
+                println!("{email} não administrava o Moxeva; nada mudou");
+            }
+        }
+        (Some("list"), None, None) => {
+            let admins = command::list(&pool).await?;
+            if admins.is_empty() {
+                println!("ninguém administra o Moxeva");
+            }
+            for admin in admins {
+                println!("{} ({}), desde {}", admin.email, admin.name, admin.since);
+            }
+        }
+        _ => return Err(USAGE.into()),
+    }
     Ok(())
 }
 

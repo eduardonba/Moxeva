@@ -197,7 +197,7 @@ impl TestDb {
             .execute(
                 "CREATE SCHEMA IF NOT EXISTS sem_auditoria;
                  CREATE TABLE IF NOT EXISTS sem_auditoria.audit_logs ();
-                 GRANT USAGE ON SCHEMA sem_auditoria TO app_user",
+                 GRANT USAGE ON SCHEMA sem_auditoria TO app_user, app_admin",
             )
             .await
             .unwrap();

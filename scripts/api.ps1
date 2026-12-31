@@ -1,8 +1,8 @@
 # Atalhos da API Rust. Carrega o .env e executa o comando pedido.
-# Uso:  .\scripts\api.ps1 serve | migrate | seed-demo | test | check | openapi | prepare
+# Uso:  .\scripts\api.ps1 serve | migrate | seed-demo | admin | test | check | openapi | prepare
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('serve', 'migrate', 'seed-demo', 'test', 'check', 'openapi', 'prepare')][string]$Command,
-    # Repassado ao cargo test. Ex.: .\scripts\api.ps1 test login::
+    [Parameter(Mandatory = $true)][ValidateSet('serve', 'migrate', 'seed-demo', 'admin', 'test', 'check', 'openapi', 'prepare')][string]$Command,
+    # Repassado ao comando. Ex.: .\scripts\api.ps1 test login::
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
 )
 
@@ -14,6 +14,8 @@ switch ($Command) {
     'migrate' { cargo run --manifest-path $manifest -- migrate }
     # Conta com uma empresa vazia. A senha aparece uma vez, no terminal.
     'seed-demo' { cargo run --manifest-path $manifest -- seed-demo }
+    # Quem administra o Moxeva. Ex.: .\scripts\api.ps1 admin grant pessoa@exemplo.com
+    'admin'   { cargo run --quiet --manifest-path $manifest -- admin @Rest }
     'openapi' { cargo run --quiet --manifest-path $manifest -- openapi }
     'check'   {
         cargo fmt --all --manifest-path $manifest --check

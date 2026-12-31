@@ -493,7 +493,7 @@ Usa `MIGRATION_DATABASE_URL` (`app_owner`). A gravação do acesso é da dona; o
 - `PlatformAction` (8 ações: `admin_granted`, `admin_revoked`, `login`, `login_failed`, `tenant_viewed`, `plan_changed`, `tenant_suspended`, `tenant_reactivated`). As três últimas entram no assunto "Empresa" do filtro da auditoria
 - `platform::audit::record`, para a linha da administração, e `record_for_tenant`, para a da empresa. **Só `audit.rs` grava em `audit_logs`**, e o teste `so_um_lugar_grava_a_auditoria` continua valendo
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -507,7 +507,7 @@ Usa `MIGRATION_DATABASE_URL` (`app_owner`). A gravação do acesso é da dona; o
 | `sem_registro_nao_ha_acesso` | Com a auditoria quebrada, o comando falha e nada muda |
 | `chaves_como_no_banco`, `todo_assunto_tem_acoes` | Atualizados: 58 ações |
 
-- [ ] **Step 2 a 4.** **Step 5: Commit** `feat(api): comando e configuração da administração`
+- [x] **Step 2 a 4.** **Step 5: Commit** `feat(api): comando e configuração da administração`
 
 ### Task 3: Entrar na administração
 

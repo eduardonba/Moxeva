@@ -61,6 +61,7 @@ impl TestApp {
         let db = TestDb::new().await;
         let mut state = AppState {
             db: db.app.clone(),
+            admin: Some(db.admin.clone()),
             passwords: Passwords::new(4, Duration::from_secs(30)).unwrap(),
             limiter: Arc::new(RateLimiter::new(10_000)),
             mailer: Mailer::memory(),

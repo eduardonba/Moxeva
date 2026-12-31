@@ -5,6 +5,8 @@
 
 use std::{env, fmt, fs, net::SocketAddr, path::PathBuf, time::Duration};
 
+use sqlx::postgres::PgConnectOptions;
+
 use super::{
     mail::{SmtpSettings, SmtpTls},
     secret::Secret,
@@ -52,6 +54,8 @@ pub struct Config {
     /// Conexão com a role de runtime `app_user` (sem BYPASSRLS).
     pub database_url: Secret,
     pub db_max_connections: u32,
+    /// Conexão da administração do Moxeva, com a role `app_admin`. Vazia, a área não existe.
+    pub admin_database_url: Option<Secret>,
     pub log_format: LogFormat,
     pub request_timeout: Duration,
     /// Endereço público do app, sem barra no fim.
@@ -95,6 +99,7 @@ impl Config {
             bind_addr: env.bind_addr()?,
             database_url: env.required_secret("DATABASE_URL")?,
             db_max_connections: env.parse_or("DB_MAX_CONNECTIONS", 10)?,
+            admin_database_url: admin_database_url(env, production)?,
             log_format,
             request_timeout: Duration::from_secs(env.parse_or("API_REQUEST_TIMEOUT_SECS", 15)?),
             app_origin: app_origin(env, production)?,
@@ -114,6 +119,29 @@ pub fn bind_addr() -> Result<SocketAddr, ConfigError> {
 /// Conexão usada apenas pelas migrations (role `app_owner`, dona das tabelas).
 pub fn migration_database_url() -> Result<Secret, ConfigError> {
     Env(&|name| env::var(name).ok()).required_secret("MIGRATION_DATABASE_URL")
+}
+
+/// A administração enxerga todas as empresas: na internet, só com segundo fator (ADR-0020).
+fn admin_database_url(env: &Env<'_>, production: bool) -> Result<Option<Secret>, ConfigError> {
+    const VAR: &str = "ADMIN_DATABASE_URL";
+    let Some(url) = env.optional(VAR)? else {
+        return Ok(None);
+    };
+    if production {
+        return Err(invalid(
+            VAR,
+            "a administração do Moxeva não funciona em produção sem o segundo fator de login, que \
+             ainda não existe",
+        ));
+    }
+    // O erro original repetiria um pedaço do endereço, que tem a senha.
+    let options: PgConnectOptions = url
+        .parse()
+        .map_err(|_| invalid(VAR, "o endereço do banco não está no formato certo"))?;
+    if options.get_username() != "app_admin" {
+        return Err(invalid(VAR, "use a role app_admin, e nenhuma outra"));
+    }
+    Ok(Some(Secret::new(url)))
 }
 
 fn app_origin(env: &Env<'_>, production: bool) -> Result<String, ConfigError> {
@@ -319,6 +347,44 @@ mod tests {
         ] {
             assert!(load(&PRODUCTION, &[change]).is_err(), "{change:?}");
         }
+    }
+
+    const ADMIN: (&str, &str) = (
+        "ADMIN_DATABASE_URL",
+        "postgres://app_admin:segredo%40@localhost/app",
+    );
+
+    #[test]
+    fn producao_recusa_a_administracao() {
+        let error = load(&PRODUCTION, &[ADMIN]).unwrap_err().to_string();
+        assert!(error.contains("ADMIN_DATABASE_URL"), "{error}");
+        assert!(error.contains("segundo fator"), "{error}");
+        assert!(!error.contains("segredo"), "{error}");
+    }
+
+    #[test]
+    fn administracao_so_com_a_role_dela() {
+        let base = [("DATABASE_URL", "postgres://x")];
+        assert!(load(&base, &[ADMIN]).unwrap().admin_database_url.is_some());
+        for url in [
+            "postgres://app_user:segredo@localhost/app",
+            "postgres://app_owner:segredo@localhost/app",
+            "postgres://postgres:segredo@localhost/app",
+            "postgres://localhost/app",
+            "postgres://app_admin:segredo@localhost/app?user=app_owner",
+            "app_admin:segredo",
+        ] {
+            let error = load(&base, &[("ADMIN_DATABASE_URL", url)])
+                .unwrap_err()
+                .to_string();
+            assert!(!error.contains("segredo"), "{error}");
+        }
+    }
+
+    #[test]
+    fn sem_a_configuracao_a_api_inicia() {
+        let config = load(&PRODUCTION, &[("ADMIN_DATABASE_URL", "")]).unwrap();
+        assert!(config.admin_database_url.is_none());
     }
 
     #[test]

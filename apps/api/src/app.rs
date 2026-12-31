@@ -16,6 +16,8 @@ use crate::{
 #[derive(Clone)]
 pub struct AppState {
     pub db: PgPool,
+    /// Conexão da administração do Moxeva (`app_admin`). Vazia, `/v1/admin` não existe.
+    pub admin: Option<PgPool>,
     pub passwords: Passwords,
     pub limiter: Arc<RateLimiter>,
     pub mailer: Mailer,

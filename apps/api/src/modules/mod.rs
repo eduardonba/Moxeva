@@ -9,6 +9,7 @@ pub mod dashboard;
 pub mod health;
 pub mod invitations;
 pub mod members;
+pub mod platform;
 pub mod proposals;
 pub mod tenants;
 pub mod users;

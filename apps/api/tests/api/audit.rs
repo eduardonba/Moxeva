@@ -388,9 +388,11 @@ async fn toda_acao_vira_registro() {
         let action = item["action"].as_str().unwrap();
         found.entry(action).or_default().push(item);
     }
+    // As da administração do Moxeva não passam por aqui: `platform_tenants` e `suspension`.
     let expected: BTreeSet<_> = TenantAction::ALL
         .iter()
         .map(|action| action.key())
+        .filter(|key| !key.starts_with("platform."))
         .collect();
     assert_eq!(found.keys().copied().collect::<BTreeSet<_>>(), expected);
 
