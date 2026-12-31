@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial para freelancers, autônomos e pequenas empresas: clientes, catálogo de produtos e serviços, orçamentos e propostas comerciais compartilháveis por link.
 
-> **Status:** em construção. Etapa 5 (módulos comerciais) concluída. Etapa 6 (planos, administração, auditoria e dados pessoais) em andamento: bloco 1, auditoria consultável, concluído ([relatório](docs/planning/etapa-6-bloco-1-decisoes-e-pendencias.md)); bloco 2, planos e limites, programado, à espera da conferência manual ([relatório](docs/planning/etapa-6-bloco-2-decisoes-e-pendencias.md)).
+> **Status:** em construção. Etapa 5 (módulos comerciais) concluída. Etapa 6 (planos, administração, auditoria e dados pessoais) em andamento: bloco 1, auditoria consultável, concluído ([relatório](docs/planning/etapa-6-bloco-1-decisoes-e-pendencias.md)); bloco 2, planos e limites, concluído ([relatório](docs/planning/etapa-6-bloco-2-decisoes-e-pendencias.md)).
 >
 > - Etapa 6, bloco 2: três planos com assinatura simulada, sem cobrança; limites de pessoas, clientes ativos e propostas por mês, conferidos na API com a assinatura travada, para dois pedidos juntos não ocuparem a mesma vaga; subir vale na hora, descer só no dia 1º em São Paulo, e nada é apagado; aviso perto do limite, sem perder o que foi digitado; tudo funciona sem JavaScript.
 > - Etapa 6, bloco 1: o Dono e o Administrador veem, em frases, o que cada pessoa fez na empresa, com filtros por pessoa, assunto e período; as ações são uma lista fechada, da API ao site, e uma sem frase não compila; consultas em menos de 5 ms com 500 mil registros; histórico do orçamento em tabela própria, copiado por uma migration que confere o resultado e desfaz tudo se algo diferir.

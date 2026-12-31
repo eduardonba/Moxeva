@@ -9,14 +9,19 @@ Decisões tomadas durante a implementação do [plano do bloco 2](etapa-6-bloco-
 - **Subir vale na hora. Descer vale no dia 1º**, e até lá dá para desistir. Nada é apagado nem escondido.
 - **Toda empresa começa no Grátis**, inclusive as que já existem.
 
-## O que falta
+## Conferência manual
 
-- **Atualizar o banco de desenvolvimento** (Tarefa 6, passo 1 do plano), com uma cópia de segurança antes. A consulta do uso, no plano, mostra se alguma empresa já começa acima do Grátis.
-- **A entrada na `main`.**
+Feita em 2026-12-31, no computador de desenvolvimento (Windows), com o site compilado e a API desta versão.
+
+- **Cópia de segurança** antes, restaurada num banco de teste: a contagem e a impressão digital de cada tabela bateram com as do original. Nesse banco de teste, a migration e o `.down.sql` também foram ensaiados, e a volta deixou tudo idêntico.
+- **Banco atualizado** (Tarefa 6, passo 1 do plano): só mudaram as duas tabelas novas, a permissão nova e o registro das migrations. As outras tabelas ficaram com a mesma impressão digital.
+- **Uso:** as 2 empresas começaram no Grátis, e nenhuma passa de um limite.
+- **Troca de plano pelo site**, numa cópia do banco, já apagada: subir, marcar a descida, desistir e as três frases na auditoria. No banco de desenvolvimento, a página foi só aberta.
+- **Entrou na `main`** no mesmo dia (PR 9, `6de5a49`).
 
 ## O que não foi verificado
 
-- **O Windows.** Tudo rodou só em Linux, na nuvem.
+- **Os testes automáticos no Windows.** Rodaram só em Linux.
 - **Um leitor de tela de verdade.** A acessibilidade foi conferida por programa e pelo teclado.
 
 ## O que a revisão independente achou

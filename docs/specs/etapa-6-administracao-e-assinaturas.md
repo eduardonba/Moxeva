@@ -1,6 +1,6 @@
 # Etapa 6 — Planos, administração da plataforma, auditoria e dados pessoais
 
-- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Bloco 1: programado, conferido e aprovado em 2026-12-30 ([plano](../planning/etapa-6-bloco-1-plano.md)). Bloco 2: [plano](../planning/etapa-6-bloco-2-plano.md) aprovado em 2026-12-30 e programado ([relatório](../planning/etapa-6-bloco-2-decisoes-e-pendencias.md)); faltam a conferência no computador de desenvolvimento e a entrada na `main`
+- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Bloco 1: programado, conferido e aprovado em 2026-12-30 ([plano](../planning/etapa-6-bloco-1-plano.md)). Bloco 2: programado, conferido e aprovado em 2026-12-31 ([plano](../planning/etapa-6-bloco-2-plano.md), [relatório](../planning/etapa-6-bloco-2-decisoes-e-pendencias.md))
 - **Base:** relatório da Etapa 1, seções 5, 7 e 9 ([etapa-1-relatorio-de-planejamento.md](../planning/etapa-1-relatorio-de-planejamento.md)); especificações da [Etapa 4](etapa-4-seguranca-e-autenticacao.md) e da [Etapa 5](etapa-5-modulos-comerciais.md); [modelo de ameaças](../security/threat-model.md), seção 3.5; ADR-0008, ADR-0009, ADR-0018 e ADR-0019
 - **Depende de:** bloco 4 da Etapa 5 concluído. Conferido em 2026-12-30: PDF, logo e painel já foram enviados, com os testes deles, na API (`ae057db`) e no site (`5228ff2`). Faltam as Tarefas 9 (demonstração, ponta a ponta e medições) e 10 (documentação e revisão) do [plano dele](../planning/etapa-5-bloco-4-plano.md)
 - **Muda decisões anteriores:** pede uma ADR nova, a 0020, sobre o acesso da administração e a exclusão de dados. As contradições estão na seção 4
@@ -357,7 +357,7 @@ Primeiro porque os blocos seguintes gravam ações novas, e porque o histórico 
 - [x] Dois pedidos ao mesmo tempo para a última vaga: um só passa, nos três limites (`tests/api/plan_limits.rs`)
 - [x] Versão nova não gasta proposta, e a virada do mês segue o horário de São Paulo (`tests/api/plan_limits.rs`, `subscription.rs`)
 - [x] Descer de plano não apaga nem esconde nada, e só vale no dia 1º (`tests/api/subscription.rs`, `plan_limits.rs`, `tests/accounts/plan.e2e.ts`)
-- [ ] As empresas existentes ficam no Grátis, e a conta de demonstração continua funcionando. Provado nos bancos de teste (`tests/api/subscriptions_schema.rs`, `seed_demo.rs`); **falta o banco de desenvolvimento**, feito com uma cópia de segurança antes
+- [x] As empresas existentes ficam no Grátis, e a conta de demonstração continua funcionando. Provado nos bancos de teste (`tests/api/subscriptions_schema.rs`, `seed_demo.rs`) e no banco de desenvolvimento, com uma cópia de segurança antes
 - [x] Toda tela com preço diz que nada é cobrado (`lib/features/billing/plan.spec.ts`)
 
 ### Bloco 3 — Administração do Moxeva
