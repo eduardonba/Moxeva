@@ -11,6 +11,7 @@ use crate::{
     app::AppState,
     modules::{
         auth::{self, access::CurrentSession, session},
+        billing,
         members::authority,
         tenants::{self, OpenInvitation, TenantTx, TokenTx},
     },
@@ -116,6 +117,7 @@ async fn join(
     if !repo::accept(tx, invitation.id).await? || repo::is_member(tx, &invitation.email).await? {
         return Err(AppError::InvalidLink);
     }
+    billing::require_seat(tx).await?;
     tenants::insert_membership(tx, invitation.role).await?;
     let event = AuditEvent {
         action: TenantAction::InvitationAccepted.into(),

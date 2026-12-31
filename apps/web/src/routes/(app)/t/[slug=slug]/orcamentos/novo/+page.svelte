@@ -3,6 +3,7 @@
 	import { Breadcrumbs, PageHeader } from '#lib/components/layout/index.js';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
+	import PlanNotice from '#lib/features/billing/PlanNotice.svelte';
 	import StartForm from '#lib/features/budgets/StartForm.svelte';
 	import type { PageProps } from './$types';
 
@@ -18,6 +19,7 @@
 
 <Breadcrumbs items={[{ label: 'Orçamentos', href: list }, { label: 'Novo orçamento' }]} />
 <PageHeader title="Novo orçamento" description="Os itens e os descontos vêm em seguida." />
+<PlanNotice text={data.planNotice} {slug} />
 {#if data.unusable}
 	<Alert.Root variant="warning"><Alert.Description>{data.unusable}</Alert.Description></Alert.Root>
 {/if}

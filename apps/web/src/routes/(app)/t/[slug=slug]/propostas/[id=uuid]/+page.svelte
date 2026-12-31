@@ -11,6 +11,7 @@
 	import { StatusPill } from '#lib/components/ui/status-pill/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
+	import PlanNotice from '#lib/features/billing/PlanNotice.svelte';
 	import AnswerForm from '#lib/features/proposals/AnswerForm.svelte';
 	import DraftForm from '#lib/features/proposals/DraftForm.svelte';
 	import LinkPanel from '#lib/features/proposals/LinkPanel.svelte';
@@ -168,6 +169,7 @@
 
 {#if data.form}
 	<div class="flex max-w-3xl flex-col gap-6">
+		<PlanNotice text={data.planNotice} {slug} />
 		{#key proposal.id}
 			<DraftForm data={data.form} {proposal} dateError={refused?.date} bind:dirty />
 		{/key}

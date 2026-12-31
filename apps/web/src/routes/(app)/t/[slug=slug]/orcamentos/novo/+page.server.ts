@@ -5,6 +5,7 @@ import { FORBIDDEN_MESSAGE } from '#lib/config/messages.js';
 import { newBudgetSchema, type NewBudgetData } from '#lib/schemas/budget.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
+import { planNotice } from '#lib/server/api/plan.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import { isUuid } from '#lib/utils/uuid.js';
@@ -14,11 +15,15 @@ export const load: PageServerLoad = async (event) => {
 	const { tenant } = await event.parent();
 	if (!tenant.permissions.includes('budgets.write')) error(403, FORBIDDEN_MESSAGE);
 	const id = event.url.searchParams.get('cliente') ?? '';
-	const found = isUuid(id)
-		? await apiFor(event).GET('/v1/t/{slug}/customers/{id}', {
-				params: { path: { slug: event.params.slug, id } }
-			})
-		: undefined;
+	const [found, limit] = await Promise.all([
+		isUuid(id)
+			? apiFor(event).GET('/v1/t/{slug}/customers/{id}', {
+					params: { path: { slug: event.params.slug, id } }
+				})
+			: undefined,
+		// Quem ainda não é cliente é cadastrado nesta mesma tela.
+		tenant.permissions.includes('customers.write') ? planNotice(event, 'customers') : undefined
+	]);
 	// Um cliente que acabou de ser excluído não impede de começar com outro.
 	if (found && !found.data && found.response.status !== 404) failLoad(event, found);
 	const customer = found?.data?.archived ? undefined : found?.data;
@@ -28,6 +33,7 @@ export const load: PageServerLoad = async (event) => {
 			zod4(newBudgetSchema),
 			{ errors: false }
 		),
+		planNotice: limit,
 		customer: customer && { id: customer.id, name: customer.name },
 		/** Por que o cliente do endereço não veio escolhido. */
 		unusable: found?.data?.archived

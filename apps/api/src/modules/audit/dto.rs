@@ -229,6 +229,13 @@ pub struct AuditDetails {
     pub total_change: Option<AmountChange>,
     #[schema(required, nullable)]
     pub price_change: Option<AmountChange>,
+    /// Os nomes dos planos, como são hoje.
+    #[schema(required, nullable)]
+    pub plan_change: Option<NameChange>,
+    /// O dia em que a troca marcada vale.
+    #[serde(serialize_with = "date::iso::serialize")]
+    #[schema(value_type = Option<String>, format = Date, example = "2027-02-01", required, nullable)]
+    pub starts_on: Option<Date>,
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
@@ -256,7 +263,8 @@ fn parsed<T: DeserializeOwned>(value: &Value) -> Option<T> {
 }
 
 impl AuditDetails {
-    /// `total` e `role` são um valor só, ou o de antes e o de depois.
+    /// `total` e `role` são um valor só, ou o de antes e o de depois. Os planos são gravados pela
+    /// chave: quem sabe os nomes é o banco.
     pub(super) fn from_stored(changes: &Value) -> Self {
         let fields = changes["fields"].as_array().into_iter().flatten();
         Self {
@@ -274,6 +282,8 @@ impl AuditDetails {
             name_change: parsed(&changes["name"]),
             total_change: parsed(&changes["total"]),
             price_change: parsed(&changes["unit_price"]),
+            plan_change: None,
+            starts_on: changes["on"].as_str().and_then(date::parse),
         }
     }
 }
@@ -323,7 +333,7 @@ mod tests {
                 "fields": "title", "number": "12", "version": 99_999, "copied_from": 1.5,
                 "replaced": [], "role": "rei", "permission": "tudo", "decision": "talvez",
                 "total": "-1", "invitations_revoked": -1, "name": { "from": "a" },
-                "unit_price": { "from": 1, "to": "2.00" },
+                "unit_price": { "from": 1, "to": "2.00" }, "on": "amanhã",
             }),
             json!({ "fields": [1, null, "segredo"], "role": { "from": "owner", "to": "rei" } }),
             json!({ "total": { "from": "NaN", "to": "1.00" } }),

@@ -11,7 +11,8 @@ import {
 	newEmail,
 	newPerson,
 	signUp,
-	test
+	test,
+	usePlan
 } from './helpers.js';
 
 const CPF = '529.982.247-25';
@@ -143,6 +144,7 @@ test('documento repetido leva ao cadastro arquivado', async ({ page }) => {
 test('o que cada função pode fazer', async ({ page, browser }) => {
 	test.slow(); // Três pessoas criam conta.
 	const address = await owner(page);
+	await usePlan(page, address, 'team');
 	await addItem(page, address, { Nome: 'Armação', Preço: '10' });
 	const forbidden = async (guest: Page, path: string) => {
 		expect((await guest.goto(path))?.status(), path).toBe(403);

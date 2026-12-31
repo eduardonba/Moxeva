@@ -21,6 +21,7 @@ use super::{
 use crate::{
     app::AppState,
     modules::{
+        billing,
         budgets::{self, dto::BudgetRow},
         customers,
         tenants::{
@@ -32,7 +33,7 @@ use crate::{
     shared::{
         audit::{self, AuditEvent, TenantAction},
         date,
-        error::{AppError, Existing, FieldError},
+        error::{AppError, Existing, FieldError, Resource},
         pagination::Page,
         rate_limit::PDF_USER,
         request::RequestContext,
@@ -273,6 +274,10 @@ pub async fn send(
     let missing = missing_to_send(&budget, draft.data.valid_until, today, latest);
     if !missing.is_empty() {
         return Err(AppError::Validation(missing));
+    }
+    // Uma versão nova do mesmo orçamento não gasta outra proposta do plano.
+    if draft.version == 1 {
+        billing::require_room(&mut tx, Resource::Proposals).await?;
     }
 
     let trace = Trace::of(&state.settings, &access.session.context)?;

@@ -312,11 +312,13 @@ async fn cinquenta_em_aberto() {
             .invite(&tenant, owner.user, &unique_email("cheia"), "viewer")
             .await;
     }
+    // Vencidos, contam para este limite mas não para o do plano.
+    app.db.expire_invitations(&tenant).await;
     let emails = [unique_email("bia"), unique_email("caio")];
     let (a, b) = app
         .db
         .race(
-            &tenant,
+            app.db.lock_tenant(&tenant).await,
             invite(&app, &owner, &tenant, &emails[0], "viewer"),
             invite(&app, &owner, &tenant, &emails[1], "viewer"),
         )
@@ -369,6 +371,8 @@ async fn quem_convida_tem_um_limite_somando_as_empresas() {
     for tenant in [&first, &second] {
         for _ in 0..20 {
             id_of(&invite(&app, &owner, tenant, &unique_email("soma"), "viewer").await);
+            // Para não esbarrar antes no limite do plano.
+            app.db.expire_invitations(tenant).await;
         }
     }
     let blocked = invite(&app, &owner, &third, &unique_email("soma"), "viewer").await;

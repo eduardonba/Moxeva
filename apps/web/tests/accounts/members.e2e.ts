@@ -10,7 +10,8 @@ import {
 	readLink,
 	signIn,
 	signUp,
-	test
+	test,
+	usePlan
 } from './helpers.js';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -68,7 +69,8 @@ test('convidar quem não tem conta', async ({ page, browser }) => {
 		'Clientes',
 		'Catálogo',
 		'Orçamentos',
-		'Propostas'
+		'Propostas',
+		'Plano'
 	]);
 	await expect(guest.getByRole('link', { name: 'Convidar pessoas' })).toHaveCount(0);
 
@@ -129,6 +131,7 @@ test('convite aberto com outra conta conectada', async ({ page, browser }) => {
 test('link reenviado, cancelado e usado', async ({ page, browser }) => {
 	await signUp(page);
 	const address = await createTenant(page, 'Ateliê Lume');
+	await usePlan(page, address, 'team');
 	const [email, cancelled] = [newEmail(), newEmail()];
 	const first = await invite(page, address, email, 'Vendas');
 	const second = await invite(page, address, cancelled, 'Vendas');
@@ -179,7 +182,8 @@ test('função mudada com a página aberta', async ({ page, browser }) => {
 		'Clientes',
 		'Catálogo',
 		'Orçamentos',
-		'Propostas'
+		'Propostas',
+		'Plano'
 	]);
 	await changeRole(page, email, 'Administrador');
 	await expect(row(page, email)).toContainText('Administrador');
@@ -192,6 +196,7 @@ test('função mudada com a página aberta', async ({ page, browser }) => {
 		'Orçamentos',
 		'Propostas',
 		'Membros',
+		'Plano',
 		'Configurações'
 	]);
 	await expect(guest.getByText('Ateliê Lume · Administrador')).toBeVisible();
@@ -235,6 +240,7 @@ test('uma ação na lista não muda de página nem apaga o convite digitado', as
 }) => {
 	const guest = await newPerson(browser);
 	const { address, email } = await team(page, guest, 'Leitura');
+	await usePlan(page, address, 'team');
 	const [open, typed] = [newEmail(), newEmail()];
 	await invite(page, address, open, 'Vendas');
 	await page.goto(`${address}/membros?pagina=1`);
@@ -258,6 +264,7 @@ test('uma recusa no fim da lista aparece na tela', async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 480 });
 	await signUp(page);
 	const address = await createTenant(page, 'Ateliê Lume');
+	await usePlan(page, address, 'team');
 	const email = newEmail();
 	await invite(page, address, email, 'Vendas');
 	for (let i = 0; i < 4; i++) await invite(page, address, newEmail(), 'Leitura');
@@ -315,6 +322,7 @@ test.describe('sem JavaScript', () => {
 		test.slow();
 		const guest = await newPerson(browser, false);
 		const { address, email } = await team(page, guest, 'Leitura');
+		await usePlan(page, address, 'team');
 		await changeRole(page, email, 'Administrador');
 		await expect(row(page, email)).toContainText('Administrador');
 

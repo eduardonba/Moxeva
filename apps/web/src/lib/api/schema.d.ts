@@ -301,6 +301,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/plans': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Os planos, do menor para o maior. */
+		get: operations['list_plans'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/public/proposals/answer': {
 		parameters: {
 			query?: never;
@@ -1061,6 +1078,44 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/t/{slug}/subscription': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Plano da empresa, quanto dele já foi usado e a troca marcada. */
+		get: operations['read_subscription'];
+		/**
+		 * Troca o plano. Um maior vale na hora; um menor, no próximo dia 1º em São Paulo. Pedir o atual
+		 *     desiste da troca marcada. Nada é cobrado.
+		 */
+		put: operations['change_plan'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/t/{slug}/subscription/next': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Desiste da troca marcada. Sem uma, não faz nada. */
+		delete: operations['cancel_plan_change'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/tenants': {
 		parameters: {
 			query?: never;
@@ -1167,6 +1222,7 @@ export interface components {
 			/** Format: int32 */
 			number: number | null;
 			permission: components['schemas']['Permission'] | null;
+			plan_change: components['schemas']['NameChange'] | null;
 			price_change: components['schemas']['AmountChange'] | null;
 			/**
 			 * Format: int32
@@ -1175,6 +1231,12 @@ export interface components {
 			replaced: number | null;
 			role: components['schemas']['Role'] | null;
 			role_change: components['schemas']['RoleChange'] | null;
+			/**
+			 * Format: date
+			 * @description O dia em que a troca marcada vale.
+			 * @example 2027-02-01
+			 */
+			starts_on: string | null;
 			total_change: components['schemas']['AmountChange'] | null;
 			/** Format: int32 */
 			version: number | null;
@@ -1817,6 +1879,15 @@ export interface components {
 			customer_id: string;
 			title: string;
 		};
+		NextPlan: {
+			name: string;
+			/**
+			 * Format: date
+			 * @example 2027-02-01
+			 */
+			on: string;
+			plan: string;
+		};
 		/** @description Uma página da lista. */
 		Page_BudgetSummary: {
 			items: {
@@ -2023,7 +2094,52 @@ export interface components {
 			| 'catalog.write'
 			| 'budgets.write'
 			| 'proposals.write'
-			| 'audit.read';
+			| 'audit.read'
+			| 'billing.manage';
+		Plan: {
+			/** @description Vai no pedido de troca. */
+			key: string;
+			/**
+			 * Format: int32
+			 * @description Sem contar os arquivados.
+			 */
+			max_customers: number;
+			/**
+			 * Format: int32
+			 * @description Quem participa e os convites em aberto.
+			 */
+			max_members: number;
+			/**
+			 * Format: int32
+			 * @description Vazio: sem limite.
+			 */
+			max_proposals_month: number | null;
+			name: string;
+			/**
+			 * @description Em reais, por mês. Provisório: nada é cobrado.
+			 * @example 39.00
+			 */
+			price_monthly: string;
+		};
+		/** @description O limite que impediu a mudança. O uso pode ser maior que ele, se o plano diminuiu. */
+		PlanLimit: {
+			/** @description Já é o maior plano: trocar não ajuda. */
+			largest: boolean;
+			/** Format: int32 */
+			max: number;
+			/** @description Nome do plano. */
+			plan: string;
+			resource: components['schemas']['Resource'];
+			/** Format: int64 */
+			used: number;
+		};
+		PlanRequest: {
+			/**
+			 * @description A `key` de um plano. A do atual desiste da troca marcada.
+			 * @example professional
+			 */
+			plan: string;
+		};
 		/** @description Um dia, uma semana ou um mês do gráfico. */
 		Point: {
 			/** @example 1234.50 */
@@ -2061,6 +2177,8 @@ export interface components {
 			errors?: components['schemas']['FieldError'][];
 			/** @description O outro cadastro, quando o valor é repetido ou só cabe um. */
 			existing?: components['schemas']['Existing'];
+			/** @description O limite do plano, quando é ele que impede. */
+			limit?: components['schemas']['PlanLimit'];
 			/**
 			 * Format: int32
 			 * @description Código HTTP.
@@ -2299,6 +2417,11 @@ export interface components {
 			note: string | null;
 		};
 		/**
+		 * @description O que o plano limita.
+		 * @enum {string}
+		 */
+		Resource: 'members' | 'customers' | 'proposals';
+		/**
 		 * @description Função de uma pessoa numa empresa.
 		 * @enum {string}
 		 */
@@ -2358,6 +2481,22 @@ export interface components {
 		 * @enum {string}
 		 */
 		Subject: 'company' | 'team' | 'customers' | 'catalog' | 'budgets' | 'proposals';
+		/**
+		 * @description O plano que vale hoje. Pode já ter passado de um limite: nada é apagado nem bloqueado, só não dá
+		 *     para acrescentar.
+		 */
+		Subscription: {
+			next: components['schemas']['NextPlan'] | null;
+			/**
+			 * Format: date
+			 * @description O próximo dia 1º em São Paulo: a contagem das propostas recomeça, e uma troca para um plano
+			 *     menor passaria a valer.
+			 * @example 2027-02-01
+			 */
+			next_month: string;
+			plan: components['schemas']['Plan'];
+			usage: components['schemas']['Usage'];
+		};
 		/** @enum {string} */
 		TargetKind: 'customer' | 'catalog_item' | 'budget' | 'proposal' | 'person';
 		/**
@@ -2370,6 +2509,9 @@ export interface components {
 			| 'tenant.profile_updated'
 			| 'tenant.logo_updated'
 			| 'tenant.logo_removed'
+			| 'subscription.changed'
+			| 'subscription.change_scheduled'
+			| 'subscription.change_canceled'
 			| 'access.denied'
 			| 'invitation.created'
 			| 'invitation.resent'
@@ -2478,6 +2620,18 @@ export interface components {
 		/** @description O e-mail não pode ser trocado por aqui: isso exigiria confirmar o endereço novo. */
 		UpdateMeRequest: {
 			name: string;
+		};
+		/** @description Quanto do plano já foi usado, contado como os limites contam. */
+		Usage: {
+			/** Format: int64 */
+			customers: number;
+			/** Format: int64 */
+			members: number;
+			/**
+			 * Format: int64
+			 * @description Orçamentos enviados pela primeira vez neste mês, em São Paulo.
+			 */
+			proposals: number;
 		};
 	};
 	responses: never;
@@ -2916,7 +3070,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O convite é para outro e-mail */
+			/** @description O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -3011,7 +3165,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O e-mail convidado já tem conta */
+			/** @description O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -3248,6 +3402,35 @@ export interface operations {
 			};
 			/** @description Sessão inexistente ou de outra pessoa */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_plans: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Planos */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Plan'][];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -4912,7 +5095,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description Outro cliente já usa o documento (`duplicate`, com `existing`), ou a empresa já tem 10.000 clientes */
+			/** @description Outro cliente já usa o documento (`duplicate`, com `existing`), a empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 10.000 clientes, contando os arquivados (`customer-limit`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -5399,6 +5582,15 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
+			/** @description A empresa chegou ao limite do plano (`plan-limit`, com `limit`) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
 		};
 	};
 	read_dashboard: {
@@ -5556,7 +5748,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description Já há 50 convites em aberto */
+			/** @description A empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 50 convites em aberto (`invitation-limit`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -5676,6 +5868,15 @@ export interface operations {
 			};
 			/** @description Empresa ou convite inexistente, já aceito ou cancelado */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A empresa chegou ao limite do plano (`plan-limit`, com `limit`) */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -6828,7 +7029,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) ou o orçamento está arquivado (`budget-archived`) */
+			/** @description O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`), o orçamento está arquivado (`budget-archived`) ou a empresa chegou ao limite do plano (`plan-limit`, com `limit`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -6839,6 +7040,158 @@ export interface operations {
 			};
 			/** @description Falta algo para enviar: `items` ou `valid_until` */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_subscription: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Plano e uso */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Subscription'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	change_plan: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PlanRequest'];
+			};
+		};
+		responses: {
+			/** @description Como ficou */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Subscription'];
+				};
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Plano desconhecido */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	cancel_plan_change: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Nenhuma troca marcada */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Sem sessão */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description A função não permite */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Empresa inexistente ou de que a pessoa não participa */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

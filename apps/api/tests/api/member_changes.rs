@@ -147,7 +147,7 @@ async fn dois_donos_saindo_juntos() {
     let (a, b) = app
         .db
         .race(
-            &tenant,
+            app.db.lock_tenant(&tenant).await,
             leave(&app, &first, &tenant),
             leave(&app, &second, &tenant),
         )
@@ -166,7 +166,7 @@ async fn dois_donos_removendo_um_ao_outro() {
     let (a, b) = app
         .db
         .race(
-            &tenant,
+            app.db.lock_tenant(&tenant).await,
             remove(&app, &first, &tenant, second.member),
             remove(&app, &second, &tenant, first.member),
         )

@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT current_plan(plan_key, next_plan_key, next_plan_on) AS \"plan!\",\n                  next_plan_key AS next_plan, next_plan_on AS next_on,\n                  next_plan_on <= app_today() AS due,\n                  (date_trunc('month', app_today()::timestamp) + interval '1 month')::date\n                    AS \"next_month!\"\n           FROM subscriptions WHERE tenant_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "plan!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "next_plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "next_plan_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "next_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "next_plan_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "due",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "next_month!",
+        "type_info": "Date",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "8a11a87c73d1567b594f876672538145fc8bdab2540896c0e182d5dd68d6ecc2"
+}

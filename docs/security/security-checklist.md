@@ -123,4 +123,6 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [x] Auditoria: IP, navegador e identificador de pessoa fora de qualquer resposta — `audit.rs`
 - [x] Histórico do orçamento: RLS, só inserção e fora da auditoria — `budget_events.rs`, `tenant_isolation.rs`
 - [ ] Auditoria: prazo de guarda (bloco 4)
-- [ ] Limites de plano verificados no backend
+- [x] Limites de plano verificados no backend, um pedido por vez em cada empresa — `plan_limits.rs`
+- [x] Assinatura: RLS, e a API não escolhe o plano ao criar, não exclui nem muda o provedor — `subscriptions_schema.rs`, `tenant_isolation.rs`
+- [x] Plano: todo membro vê, só o Dono troca, e a troca fica na auditoria — `subscription.rs`, `access.rs`

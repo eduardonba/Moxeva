@@ -106,6 +106,25 @@ describe('StartForm', () => {
 		await expect.element(page.getByRole('button', { name: 'Pessoa' })).toBeEnabled();
 	});
 
+	it('no limite do plano, diz por quê, e o que foi digitado continua', async () => {
+		const limit = { resource: 'customers', plan: 'Grátis', max: 50, used: 50, largest: false };
+		answerApi(({ method }) =>
+			method === 'POST'
+				? Response.json({ type: 'plan-limit', title: '', status: 409, limit }, { status: 409 })
+				: nobody
+		);
+		await show();
+		await title().fill('Reforma');
+		await picker().fill('Ana');
+		await page.getByRole('option', { name: 'Cadastrar Ana' }).click();
+		await page.getByRole('button', { name: 'Pessoa' }).click();
+		await expect
+			.element(page.getByRole('alert'))
+			.toMatchTextContent(/^O plano Grátis vai até 50 clientes ativos, e a empresa já tem 50\./);
+		await expect.element(title()).toHaveValue('Reforma');
+		await expect.element(page.getByText('Cadastrar Ana como')).toBeVisible();
+	});
+
 	it('quem não pode cadastrar clientes não vê a oferta', async () => {
 		answerApi(() => nobody);
 		await show(undefined, false);

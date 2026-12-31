@@ -525,7 +525,7 @@
             }
           },
           "409": {
-            "description": "O convite é para outro e-mail",
+            "description": "O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -647,7 +647,7 @@
             }
           },
           "409": {
-            "description": "O e-mail convidado já tem conta",
+            "description": "O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -918,6 +918,41 @@
           },
           "404": {
             "description": "Sessão inexistente ou de outra pessoa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "session"
+      }
+    },
+    "/v1/plans": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Os planos, do menor para o maior.",
+        "operationId": "list_plans",
+        "responses": {
+          "200": {
+            "description": "Planos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Plan"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3209,7 +3244,7 @@
             }
           },
           "409": {
-            "description": "Outro cliente já usa o documento (`duplicate`, com `existing`), ou a empresa já tem 10.000 clientes",
+            "description": "Outro cliente já usa o documento (`duplicate`, com `existing`), a empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 10.000 clientes, contando os arquivados (`customer-limit`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3877,6 +3912,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A empresa chegou ao limite do plano (`plan-limit`, com `limit`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         },
         "x-access": "customers.write"
@@ -4088,7 +4133,7 @@
             }
           },
           "409": {
-            "description": "Já há 50 convites em aberto",
+            "description": "A empresa chegou ao limite do plano (`plan-limit`, com `limit`) ou já tem 50 convites em aberto (`invitation-limit`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4241,6 +4286,16 @@
           },
           "404": {
             "description": "Empresa ou convite inexistente, já aceito ou cancelado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A empresa chegou ao limite do plano (`plan-limit`, com `limit`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5765,7 +5820,7 @@
             }
           },
           "409": {
-            "description": "O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`) ou o orçamento está arquivado (`budget-archived`)",
+            "description": "O orçamento ou a proposta mudou (`stale`), já foi enviada (`not-draft`), outra versão foi aprovada (`already-approved`), o orçamento está arquivado (`budget-archived`) ou a empresa chegou ao limite do plano (`plan-limit`, com `limit`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5786,6 +5841,196 @@
           }
         },
         "x-access": "proposals.write"
+      }
+    },
+    "/v1/t/{slug}/subscription": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Plano da empresa, quanto dele já foi usado e a troca marcada.",
+        "operationId": "read_subscription",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plano e uso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "member"
+      },
+      "put": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Troca o plano. Um maior vale na hora; um menor, no próximo dia 1º em São Paulo. Pedir o atual\ndesiste da troca marcada. Nada é cobrado.",
+        "operationId": "change_plan",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Como ficou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Plano desconhecido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "billing.manage"
+      }
+    },
+    "/v1/t/{slug}/subscription/next": {
+      "delete": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Desiste da troca marcada. Sem uma, não faz nada.",
+        "operationId": "cancel_plan_change",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Nenhuma troca marcada"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A função não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa inexistente ou de que a pessoa não participa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "billing.manage"
       }
     },
     "/v1/tenants": {
@@ -6100,7 +6345,9 @@
           "role_change",
           "name_change",
           "total_change",
-          "price_change"
+          "price_change",
+          "plan_change",
+          "starts_on"
         ],
         "properties": {
           "amount": {
@@ -6170,6 +6417,17 @@
               }
             ]
           },
+          "plan_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NameChange",
+                "description": "Os nomes dos planos, como são hoje."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "price_change": {
             "oneOf": [
               {
@@ -6207,6 +6465,15 @@
                 "type": "null"
               }
             ]
+          },
+          "starts_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "O dia em que a troca marcada vale.",
+            "example": "2027-02-01"
           },
           "total_change": {
             "oneOf": [
@@ -7967,6 +8234,27 @@
         },
         "additionalProperties": false
       },
+      "NextPlan": {
+        "type": "object",
+        "required": [
+          "plan",
+          "name",
+          "on"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-02-01"
+          },
+          "plan": {
+            "type": "string"
+          }
+        }
+      },
       "Page_BudgetSummary": {
         "type": "object",
         "description": "Uma página da lista.",
@@ -8476,8 +8764,98 @@
           "catalog.write",
           "budgets.write",
           "proposals.write",
-          "audit.read"
+          "audit.read",
+          "billing.manage"
         ]
+      },
+      "Plan": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "price_monthly",
+          "max_members",
+          "max_customers",
+          "max_proposals_month"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Vai no pedido de troca."
+          },
+          "max_customers": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Sem contar os arquivados."
+          },
+          "max_members": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Quem participa e os convites em aberto."
+          },
+          "max_proposals_month": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Vazio: sem limite."
+          },
+          "name": {
+            "type": "string"
+          },
+          "price_monthly": {
+            "type": "string",
+            "description": "Em reais, por mês. Provisório: nada é cobrado.",
+            "example": "39.00"
+          }
+        }
+      },
+      "PlanLimit": {
+        "type": "object",
+        "description": "O limite que impediu a mudança. O uso pode ser maior que ele, se o plano diminuiu.",
+        "required": [
+          "resource",
+          "plan",
+          "max",
+          "used",
+          "largest"
+        ],
+        "properties": {
+          "largest": {
+            "type": "boolean",
+            "description": "Já é o maior plano: trocar não ajuda."
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plan": {
+            "type": "string",
+            "description": "Nome do plano."
+          },
+          "resource": {
+            "$ref": "#/components/schemas/Resource"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PlanRequest": {
+        "type": "object",
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "description": "A `key` de um plano. A do atual desiste da troca marcada.",
+            "example": "professional"
+          }
+        },
+        "additionalProperties": false
       },
       "Point": {
         "type": "object",
@@ -8583,6 +8961,10 @@
           "existing": {
             "$ref": "#/components/schemas/Existing",
             "description": "O outro cadastro, quando o valor é repetido ou só cabe um."
+          },
+          "limit": {
+            "$ref": "#/components/schemas/PlanLimit",
+            "description": "O limite do plano, quando é ele que impede."
           },
           "status": {
             "type": "integer",
@@ -9225,6 +9607,15 @@
         },
         "additionalProperties": false
       },
+      "Resource": {
+        "type": "string",
+        "description": "O que o plano limita.",
+        "enum": [
+          "members",
+          "customers",
+          "proposals"
+        ]
+      },
       "Role": {
         "type": "string",
         "description": "Função de uma pessoa numa empresa.",
@@ -9371,6 +9762,41 @@
           "proposals"
         ]
       },
+      "Subscription": {
+        "type": "object",
+        "description": "O plano que vale hoje. Pode já ter passado de um limite: nada é apagado nem bloqueado, só não dá\npara acrescentar.",
+        "required": [
+          "plan",
+          "usage",
+          "next",
+          "next_month"
+        ],
+        "properties": {
+          "next": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NextPlan",
+                "description": "Troca marcada. Vazio se não há."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_month": {
+            "type": "string",
+            "format": "date",
+            "description": "O próximo dia 1º em São Paulo: a contagem das propostas recomeça, e uma troca para um plano\nmenor passaria a valer.",
+            "example": "2027-02-01"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        }
+      },
       "TargetKind": {
         "type": "string",
         "enum": [
@@ -9390,6 +9816,9 @@
           "tenant.profile_updated",
           "tenant.logo_updated",
           "tenant.logo_removed",
+          "subscription.changed",
+          "subscription.change_scheduled",
+          "subscription.change_canceled",
           "access.denied",
           "invitation.created",
           "invitation.resent",
@@ -9637,6 +10066,30 @@
           }
         },
         "additionalProperties": false
+      },
+      "Usage": {
+        "type": "object",
+        "description": "Quanto do plano já foi usado, contado como os limites contam.",
+        "required": [
+          "members",
+          "customers",
+          "proposals"
+        ],
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "members": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "proposals": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Orçamentos enviados pela primeira vez neste mês, em São Paulo."
+          }
+        }
       }
     }
   },
@@ -9656,6 +10109,10 @@
     {
       "name": "tenants",
       "description": "Empresas de que a pessoa participa"
+    },
+    {
+      "name": "billing",
+      "description": "Plano da empresa, uso e troca. Nada é cobrado"
     },
     {
       "name": "members",

@@ -1,4 +1,5 @@
 /** O que a pessoa lê em cada recusa da API. Vale no servidor do site e no navegador. */
+import { formatCount, formatWhole } from '#lib/utils/format.js';
 import {
 	FORBIDDEN_MESSAGE,
 	IN_USE_MESSAGE,
@@ -48,10 +49,21 @@ const KNOWN = new Map([
 			message: 'Já há 50 convites em aberto. Cancele algum antes de enviar outro.'
 		}
 	],
+	[
+		'no-seat',
+		{
+			status: 409,
+			message:
+				'A empresa está sem vagas. Fale com quem convidou você: este convite continua valendo até vencer.'
+		}
+	],
 	['invitation-other-email', { status: 409, message: 'Este convite é para outro e-mail.' }],
 	[
 		'customer-limit',
-		{ status: 409, message: 'A empresa já tem 10.000 clientes, o máximo por enquanto.' }
+		{
+			status: 409,
+			message: 'A empresa já tem 10.000 clientes, contando os arquivados, o máximo por enquanto.'
+		}
 	],
 	[
 		'catalog-limit',
@@ -110,6 +122,22 @@ const KNOWN = new Map([
 	]
 ]);
 
+type PlanLimit = NonNullable<Problem['limit']>;
+
+/** O limite, o uso de agora e a saída. Com um plano menor, o uso pode ser maior que o limite. */
+function describeLimit({ resource, plan, max, used, largest }: PlanLimit): string {
+	const upTo = `O plano ${plan} vai até `;
+	const now = formatWhole(used);
+	switch (resource) {
+		case 'members':
+			return `${upTo}${formatCount(max, 'pessoa', 'pessoas')}, contando os convites em aberto, e a empresa já tem ${now}. ${largest ? 'É o maior plano.' : 'Um Dono pode mudar de plano.'}`;
+		case 'customers':
+			return `${upTo}${formatCount(max, 'cliente ativo', 'clientes ativos')}, e a empresa já tem ${now}. Arquive algum${largest ? '.' : ', ou peça a um Dono para mudar de plano.'}`;
+		case 'proposals':
+			return `${upTo}${formatCount(max, 'proposta', 'propostas')} por mês, e a empresa já enviou ${now}. A contagem recomeça no dia 1º${largest ? '.' : ', ou um Dono pode mudar de plano.'}`;
+	}
+}
+
 export function describeProblem(response: Response, problem: Problem | undefined): FormProblem {
 	const { status } = response;
 	const ofField = status === 422 || (status === 409 && problem?.type === 'duplicate');
@@ -121,6 +149,9 @@ export function describeProblem(response: Response, problem: Problem | undefined
 	}
 	if (response.status === 429) {
 		return { status: 429, fields: {}, message: waitMessage(response.headers.get('retry-after')) };
+	}
+	if (status === 409 && problem?.type === 'plan-limit' && problem.limit) {
+		return { status, fields: {}, message: describeLimit(problem.limit) };
 	}
 	const known = KNOWN.get(problem?.type ?? '');
 	if (known && known.status === response.status) return { fields: {}, ...known };

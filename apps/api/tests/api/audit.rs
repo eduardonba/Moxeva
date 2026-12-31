@@ -262,6 +262,12 @@ async fn founded_by_api() -> Desk {
 }
 
 async fn company_and_team(desk: &Desk) {
+    // No Grátis não caberiam todos.
+    for plan in ["team", "free"] {
+        let body = Some(json!({ "plan": plan }));
+        desk.done(Method::PUT, "/subscription", body).await;
+    }
+    desk.done(Method::DELETE, "/subscription/next", None).await;
     let name = json!({ "name": "Ateliê Lume" });
     desk.done(Method::PATCH, "", Some(name)).await;
     let profile = with(blank(), "phone", "(11) 98765-4321");
@@ -429,6 +435,21 @@ async fn toda_acao_vira_registro() {
             json!({ "from": "Ateliê", "to": "Ateliê Lume" }),
         ),
         ("tenant.profile_updated", "fields", json!(["phone"])),
+        (
+            "subscription.changed",
+            "plan_change",
+            json!({ "from": "Grátis", "to": "Equipe" }),
+        ),
+        (
+            "subscription.change_scheduled",
+            "plan_change",
+            json!({ "from": "Equipe", "to": "Grátis" }),
+        ),
+        (
+            "subscription.change_canceled",
+            "plan_change",
+            json!({ "from": "Equipe", "to": "Grátis" }),
+        ),
         ("access.denied", "permission", json!("catalog.write")),
         ("invitation.created", "role", json!("viewer")),
         ("invitation.accepted", "role", json!("sales")),
@@ -868,7 +889,9 @@ async fn conta_que_nao_existe() {
 #[tokio::test]
 async fn acao_e_formato_desconhecidos() {
     let desk = Desk::new().await;
-    let strange = json!({ "fields": "senha", "total": 1, "ip": "203.0.113.10" });
+    let strange = json!({
+        "fields": "senha", "total": 1, "ip": "203.0.113.10", "plan": { "from": "x", "to": "free" },
+    });
     let odd = desk
         .plant_log(Planted {
             changes: strange,

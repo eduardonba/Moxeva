@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrency, formatDate, formatDateTime, formatDay } from './format';
+import { formatCount, formatCurrency, formatDate, formatDateTime, formatDay } from './format';
 
 // O Intl usa espaço não separável (U+00A0) entre o símbolo e o valor.
 const nbsp = '\u00a0';
@@ -13,6 +13,16 @@ describe('datas', () => {
 	it('um dia sem horário não muda com o fuso', () => {
 		expect(formatDay('2027-01-31')).toBe('31/01/2027');
 	});
+});
+
+it('formatCount concorda com a quantidade', () => {
+	const people = (count: number) => formatCount(count, 'pessoa', 'pessoas');
+	expect([0, 1, 2, 1000].map(people)).toEqual([
+		'0 pessoas',
+		'1 pessoa',
+		'2 pessoas',
+		'1.000 pessoas'
+	]);
 });
 
 describe('formatCurrency', () => {

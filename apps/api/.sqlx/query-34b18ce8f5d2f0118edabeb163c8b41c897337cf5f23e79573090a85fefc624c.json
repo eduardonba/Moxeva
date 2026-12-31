@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.name, p.max_members, p.max_customers, p.max_proposals_month,\n                  NOT EXISTS (SELECT 1 FROM plans WHERE position > p.position) AS \"largest!\"\n           FROM subscriptions s\n           JOIN plans p ON p.key = current_plan(s.plan_key, s.next_plan_key, s.next_plan_on)\n           WHERE s.tenant_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "max_members",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "max_members"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "max_customers",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "max_customers"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "max_proposals_month",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "max_proposals_month"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "largest!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "34b18ce8f5d2f0118edabeb163c8b41c897337cf5f23e79573090a85fefc624c"
+}

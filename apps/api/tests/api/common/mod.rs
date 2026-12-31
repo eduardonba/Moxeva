@@ -13,7 +13,7 @@ use std::{path::Path, time::Duration};
 use api::shared::token::Token;
 use serde_json::Value;
 use sqlx::{
-    Executor, PgConnection, PgPool, Postgres, Transaction,
+    AssertSqlSafe, Executor, PgConnection, PgPool, Postgres, Transaction,
     migrate::{MigrateDatabase, Migrator},
     postgres::{PgConnectOptions, PgPoolOptions},
 };
@@ -22,7 +22,7 @@ use uuid::Uuid;
 
 const TEST_DATABASE: &str = "app_test";
 /// Lidas ao rodar, e não na compilação: mudar uma migration não recompila os testes.
-pub const MIGRATIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../database/migrations");
+const MIGRATIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../database/migrations");
 
 static READY: OnceCell<()> = OnceCell::const_new();
 
@@ -41,6 +41,7 @@ pub const MATRIX: [(&str, &[&str]); 4] = [
             "budgets.write",
             "proposals.write",
             "audit.read",
+            "billing.manage",
         ],
     ),
     (
@@ -100,7 +101,8 @@ impl TestDb {
         (id, email)
     }
 
-    /// Empresa nova, com a pessoa como Dono.
+    /// Empresa nova, com a pessoa como Dono. No maior plano: os testes que não são sobre limites
+    /// não esbarram neles.
     pub async fn tenant(&self, owner: Uuid) -> TestTenant {
         self.tenant_named(owner, "Empresa de teste").await
     }
@@ -120,8 +122,23 @@ impl TestDb {
             .await
             .unwrap();
         tx.commit().await.unwrap();
+        self.set_plan(&tenant, "team").await;
         self.join(&tenant, owner, "owner").await;
         tenant
+    }
+
+    /// Põe a empresa neste plano, sem troca marcada.
+    pub async fn set_plan(&self, tenant: &TestTenant, plan: &str) {
+        let mut tx = self.context(Some(tenant.id), None).await;
+        let done = sqlx::query(
+            "UPDATE subscriptions SET plan_key = $1, next_plan_key = NULL, next_plan_on = NULL",
+        )
+        .bind(plan)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        assert_eq!(done.rows_affected(), 1);
+        tx.commit().await.unwrap();
     }
 
     /// Coloca a pessoa na empresa com esta função.
@@ -181,6 +198,21 @@ impl TestDb {
         (id, token)
     }
 
+    /// Muda convites já enviados (em SQL), o que a API não deixa fazer.
+    pub async fn change_invitations(&self, tenant: &TestTenant, change: &str) {
+        let mut tx = self.as_owner(tenant).await;
+        let sql = format!("UPDATE tenant_invitations SET {change}");
+        tx.execute(AssertSqlSafe(sql)).await.unwrap();
+        tx.commit().await.unwrap();
+    }
+
+    /// Todos os convites em aberto vencem, sem deixar de estar em aberto.
+    pub async fn expire_invitations(&self, tenant: &TestTenant) {
+        let old = "created_at = now() - interval '8 days', expires_at = now() - interval '1 day'
+                   WHERE accepted_at IS NULL AND revoked_at IS NULL";
+        self.change_invitations(tenant, old).await;
+    }
+
     /// Vínculo da pessoa com a empresa e a função dela. Vazio se ela não participa.
     pub async fn membership(&self, tenant: &TestTenant, user: Uuid) -> Option<(Uuid, String)> {
         let mut tx = self.context(Some(tenant.id), None).await;
@@ -229,10 +261,32 @@ impl TestDb {
         tx.commit().await.unwrap();
     }
 
+    /// Orçamentos de mentira, cada um com a versão 1 enviada neste instante (SQL).
+    pub async fn fill_proposals(&self, tenant: &TestTenant, count: i32, sent_at: &str) {
+        let mut tx = self.as_owner(tenant).await;
+        fill_proposals(&mut tx, tenant.id, count, sent_at).await;
+        tx.commit().await.unwrap();
+    }
+
     /// Transação que prende a empresa: toda mudança de membro ou convite dela espera esta acabar.
     pub async fn lock_tenant(&self, tenant: &TestTenant) -> Transaction<'static, Postgres> {
+        let sql = "SELECT 1 FROM tenants WHERE id = $1 FOR NO KEY UPDATE";
+        self.lock_row(tenant, sql).await
+    }
+
+    /// Transação que prende a assinatura: quem confere um limite ou troca o plano espera.
+    pub async fn lock_subscription(&self, tenant: &TestTenant) -> Transaction<'static, Postgres> {
+        let sql = "SELECT 1 FROM subscriptions WHERE tenant_id = $1 FOR NO KEY UPDATE";
+        self.lock_row(tenant, sql).await
+    }
+
+    async fn lock_row(
+        &self,
+        tenant: &TestTenant,
+        sql: &'static str,
+    ) -> Transaction<'static, Postgres> {
         let mut gate = self.as_owner(tenant).await;
-        let locked = sqlx::query("SELECT 1 FROM tenants WHERE id = $1 FOR NO KEY UPDATE")
+        let locked = sqlx::query(sql)
             .bind(tenant.id)
             .execute(&mut *gate)
             .await
@@ -269,15 +323,14 @@ impl TestDb {
             .expect("ninguém parou na trava");
     }
 
-    /// Dois pedidos ao mesmo tempo na empresa: só seguem depois que os dois pararem na trava dela,
-    /// para que corram de verdade.
+    /// Dois pedidos ao mesmo tempo na empresa: só seguem depois que os dois pararem na trava, para
+    /// que corram de verdade. A trava é a que o primeiro deles encontra.
     pub async fn race<A, B>(
         &self,
-        tenant: &TestTenant,
+        mut gate: Transaction<'static, Postgres>,
         first: impl Future<Output = A>,
         second: impl Future<Output = B>,
     ) -> (A, B) {
-        let mut gate = self.lock_tenant(tenant).await;
         let release = async {
             self.wait_blocked(&mut gate, 2).await;
             gate.commit().await.unwrap();
@@ -340,6 +393,77 @@ impl TestDb {
 pub struct TestTenant {
     pub id: Uuid,
     pub slug: String,
+}
+
+/// Um banco só de um teste, parado numa versão antiga, para ensaiar uma migration. O `app_test`
+/// não serve: já está migrado, e nele a dona lê a auditoria.
+pub struct OldDatabase {
+    url: String,
+    pub owner: PgPool,
+    pub app: PgPool,
+}
+
+impl OldDatabase {
+    pub async fn at(version: i64) -> Self {
+        let name = format!("app_migracao_{}", Uuid::now_v7().simple());
+        let url = database_url(&name);
+        Postgres::create_database(&url).await.unwrap();
+        let options = options().database(&name);
+        let owner = PgPoolOptions::new()
+            .max_connections(1)
+            .connect_lazy_with(options.clone());
+        migrator().await.run_to(version, &owner).await.unwrap();
+        Self {
+            url,
+            owner,
+            app: prepared_pool(options, 1, "SET ROLE app_user"),
+        }
+    }
+
+    pub async fn drop(self) {
+        self.app.close().await;
+        self.owner.close().await;
+        Postgres::drop_database(&self.url).await.unwrap();
+    }
+}
+
+/// Precisa da dona das tabelas, no contexto da empresa: pela API toda proposta nasce rascunho. O
+/// cliente delas está arquivado, para não entrar na conta dos ativos.
+pub async fn fill_proposals(conn: &mut PgConnection, tenant: Uuid, count: i32, sent_at: &str) {
+    let sql = format!(
+        r#"WITH customer AS (
+             INSERT INTO customers (id, tenant_id, kind, name, search_text, archived_at)
+             VALUES (gen_random_uuid(), '{tenant}', 'person', 'Antigo', 'antigo', now())
+             RETURNING id
+           ), counter AS (
+             INSERT INTO budget_counters AS c (tenant_id, last_number) VALUES ('{tenant}', {count})
+             ON CONFLICT (tenant_id) DO UPDATE SET last_number = c.last_number + {count}
+             RETURNING last_number - {count} AS first
+           ), budget AS (
+             INSERT INTO budgets (id, tenant_id, number, customer_id, title, search_text)
+             SELECT gen_random_uuid(), '{tenant}', first + n, customer.id, 'Antigo', 'antigo'
+             FROM counter, customer, generate_series(1, {count}) n
+             RETURNING id
+           )
+           INSERT INTO proposals (id, tenant_id, budget_id, version, status, title, valid_until,
+                                  document, total, link_id, link_hash, sent_at)
+           SELECT gen_random_uuid(), '{tenant}', id, 1, 'sent', 'Antigo', app_today() + 10,
+                  '{{"customer": {{"name": "Antigo"}}}}', 0, id, sha256(id::text::bytea), {sent_at}
+           FROM budget"#
+    );
+    conn.execute(AssertSqlSafe(sql)).await.unwrap();
+}
+
+pub async fn migrator() -> Migrator {
+    Migrator::new(Path::new(MIGRATIONS)).await.unwrap()
+}
+
+/// O texto desta migration com um trecho trocado. Ele precisa existir uma vez só: se a migration
+/// mudar, o teste avisa.
+pub fn altered(migration: &str, from: &str, to: &str) -> String {
+    let sql = std::fs::read_to_string(Path::new(MIGRATIONS).join(migration)).unwrap();
+    assert_eq!(sql.matches(from).count(), 1, "{from}");
+    sql.replace(from, to)
 }
 
 /// Conexões como as da API: sempre na role `app_user`.
@@ -455,12 +579,7 @@ async fn prepare_database() {
         .execute("ALTER DATABASE app_test SET synchronous_commit = off")
         .await
         .unwrap();
-    Migrator::new(Path::new(MIGRATIONS))
-        .await
-        .unwrap()
-        .run(&setup)
-        .await
-        .unwrap();
+    migrator().await.run(&setup).await.unwrap();
     // Com FORCE ROW LEVEL SECURITY nem a dona lê audit_logs. Esta policy existe só aqui,
     // para os testes conferirem o que foi gravado.
     setup

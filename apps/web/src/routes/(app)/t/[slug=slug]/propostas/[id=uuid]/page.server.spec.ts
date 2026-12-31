@@ -1,5 +1,6 @@
 import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FREE, subscriptionTo } from '#lib/features/billing/plan.fixture.js';
 import {
 	answer,
 	BUDGET_ID,
@@ -26,7 +27,9 @@ afterEach(() => vi.unstubAllGlobals());
 describe('abrir uma proposta', () => {
 	it('num rascunho, traz o formulário e não pede link', async () => {
 		const saved = proposal({ intro: 'Olá' });
-		const { event, sent } = at(() => Response.json(saved));
+		const { event, sent } = at((request) =>
+			Response.json(pathOf(request).endsWith('/subscription') ? subscriptionTo(FREE) : saved)
+		);
 		const data = await load(event);
 		expect(data).toMatchObject({
 			proposal: saved,
@@ -34,7 +37,10 @@ describe('abrir uma proposta', () => {
 			link: undefined,
 			next: undefined
 		});
-		expect(await sent()).toEqual([['GET', ROUTE, null]]);
+		expect(await sent()).toEqual([
+			['GET', ROUTE, null],
+			['GET', '/subscription', null]
+		]);
 	});
 
 	it.each(['sent', 'viewed', 'approved', 'rejected'] as const)(

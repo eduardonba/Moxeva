@@ -70,3 +70,12 @@ export const formatDateTime = (instant: string): string =>
 
 /** Dia sem horário, que não muda com o fuso. Ex.: "2027-01-31" → "31/01/2027". */
 export const formatDay = (day: string): string => day.split('-').reverse().join('/');
+
+const wholeFormatter = new Intl.NumberFormat('pt-BR');
+
+/** Quantidade inteira. Ex.: 1000 → "1.000". */
+export const formatWhole = (count: number): string => wholeFormatter.format(count);
+
+/** Quantidade com o nome do que se conta. Ex.: "1 pessoa", "1.000 pessoas". */
+export const formatCount = (count: number, one: string, many: string): string =>
+	`${formatWhole(count)} ${count === 1 ? one : many}`;

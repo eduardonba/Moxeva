@@ -31,6 +31,7 @@ interface Options {
 	permissions?: ('members.read' | 'members.manage')[];
 	invitations?: (typeof invitation)[];
 	total?: number;
+	planNotice?: string;
 	result?: { place: 'pessoas' | 'convites'; notice: { kind: 'error'; text: string } };
 }
 
@@ -38,6 +39,7 @@ const renderPage = ({
 	permissions = ['members.read', 'members.manage'],
 	invitations = [invitation],
 	total = 1,
+	planNotice,
 	result
 }: Options = {}) =>
 	render(Page, {
@@ -65,6 +67,7 @@ const renderPage = ({
 				assignable_roles: ['owner', 'admin', 'sales', 'viewer']
 			},
 			invitations,
+			planNotice,
 			now: Date.parse(NOW)
 		},
 		params: { slug: 'atelie-lume' },
@@ -81,6 +84,16 @@ describe('/t/[slug]/membros', () => {
 		await expect.element(region('Convidar').getByRole('textbox')).toBeVisible();
 		await expect.element(region('Convites em aberto').getByRole('listitem')).toBeVisible();
 		await expect.element(region('Pessoas').getByRole('listitem')).toBeVisible();
+	});
+
+	it('perto do limite do plano, avisa junto do convite', async () => {
+		await renderPage({ planNotice: 'Resta 1 vaga para convidar no plano Profissional.' });
+		const notice = region('Convidar').getByRole('note');
+		await expect.element(notice).toMatchTextContent(/^Resta 1 vaga/);
+		await expect
+			.element(notice.getByRole('link', { name: 'Ver plano e uso' }))
+			.toHaveAttribute('href', '/t/atelie-lume/configuracoes/plano');
+		await expect.element(page.getByRole('button', { name: 'Enviar convite' })).toBeEnabled();
 	});
 
 	it('quem só lê não tem o formulário', async () => {

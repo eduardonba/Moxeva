@@ -11,6 +11,7 @@ use super::{
 use crate::{
     app::AppState,
     modules::{
+        billing,
         members::authority::{self, Authority},
         tenants::{
             OpenInvitation, Permission, Role, TenantTx,
@@ -20,7 +21,7 @@ use crate::{
     shared::{
         audit::{self, AuditEvent, TenantAction},
         background::deliver,
-        error::{AppError, FieldError},
+        error::{AppError, FieldError, Resource},
         mail::templates,
         rate_limit::{
             INVITATION_EMAIL, INVITATION_RECIPIENT, INVITATION_SENDER, INVITATION_TENANT,
@@ -119,6 +120,8 @@ async fn send(
         }
         None => TenantAction::InvitationCreated,
     };
+    // O convite substituído já não conta. Se não couber, ele volta a valer.
+    billing::require_room(&mut tx, Resource::Members).await?;
     let tenant = tx.tenant_id().to_string();
     let sender = access.session.user.id.to_string();
     state.limiter.hit_all(&[

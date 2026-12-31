@@ -10,20 +10,22 @@ use super::{
 };
 use crate::{
     app::AppState,
-    modules::tenants::{
-        TenantTx,
-        access::{Authorized, CustomersWrite, Member},
+    modules::{
+        billing,
+        tenants::{
+            TenantTx,
+            access::{Authorized, CustomersWrite, Member},
+        },
     },
     shared::{
         audit::{self, AuditEvent, TenantAction},
-        error::{AppError, FieldError},
+        error::{AppError, FieldError, Resource},
         pagination::{ListQuery, Page},
         request::RequestContext,
     },
 };
 
-/// Clientes por empresa, contando os arquivados. Pedidos ao mesmo tempo podem passar disto por
-/// pouco.
+/// Clientes por empresa em qualquer plano, contando os arquivados.
 const MAX_CUSTOMERS: i64 = 10_000;
 
 pub async fn list(
@@ -57,9 +59,16 @@ pub async fn create(
     input: &CustomerInput,
 ) -> Result<CustomerDetails, AppError> {
     let mut tx = access.begin(&state.db).await?;
+    // Prende a assinatura, e por isso vem antes. Mas o teto fala primeiro: contra ele, trocar de
+    // plano não ajuda.
+    let room = match billing::require_room(&mut tx, Resource::Customers).await {
+        Err(error) if !matches!(error, AppError::PlanLimit(_)) => return Err(error),
+        room => room,
+    };
     if repo::total(&mut tx).await? >= MAX_CUSTOMERS {
         return Err(AppError::CustomerLimit);
     }
+    room?;
     let id = match repo::insert(&mut tx, input).await {
         Err(error) if error.violates(repo::DOCUMENT_INDEX) => {
             drop(tx);
@@ -125,6 +134,9 @@ pub async fn set_archived(
     let mut tx = access.begin(&state.db).await?;
     let current = repo::lock(&mut tx, id).await?.ok_or(AppError::NotFound)?;
     if current.archived != archived {
+        if !archived {
+            billing::require_room(&mut tx, Resource::Customers).await?;
+        }
         repo::set_archived(&mut tx, id, archived).await?;
         let action = if archived {
             TenantAction::CustomerArchived

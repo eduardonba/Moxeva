@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
-import { runSql } from './database.js';
+import { runTenantSql } from './database.js';
 import {
 	addBudget,
 	addCustomer,
@@ -16,7 +16,8 @@ import {
 	readMail,
 	sendProposal,
 	signUp,
-	test
+	test,
+	usePlan
 } from './helpers.js';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -320,17 +321,13 @@ test('vencida, só mostra a empresa, o número e a data', async ({ page, browser
 	await link(client, 'Aprovar').click();
 	await field(client, 'Seu nome').fill('Maria Souza');
 	const id = sent.address.split('/').at(-1);
-	const tenant = `(SELECT id FROM tenants WHERE slug = '${address.split('/').at(-1)}')`;
 	// O banco não deixa mudar a validade do que foi enviado, e a tela não envia o que já venceu.
-	runSql(`
-		SET LOCAL row_security = on;
-		ALTER TABLE tenants NO FORCE ROW LEVEL SECURITY;
-		SELECT set_config('app.tenant_id', ${tenant}::text, true);
-		ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
-		ALTER TABLE proposals DISABLE TRIGGER proposals_guard;
+	runTenantSql(
+		address,
+		`ALTER TABLE proposals DISABLE TRIGGER proposals_guard;
 		UPDATE proposals SET valid_until = '2026-01-31' WHERE id = '${id}';
-		ALTER TABLE proposals ENABLE TRIGGER proposals_guard;
-	`);
+		ALTER TABLE proposals ENABLE TRIGGER proposals_guard;`
+	);
 	await button(client, 'Confirmar aprovação').click();
 	await expect(client.getByText('O prazo acabou antes da sua resposta.')).toBeVisible();
 
@@ -408,6 +405,7 @@ test('alguém da empresa abre o link', async ({ page }) => {
 test('o que cada função pode fazer', async ({ page, browser }) => {
 	test.slow(); // Três pessoas criam conta.
 	const { address, budget } = await shop(page);
+	await usePlan(page, address, 'team');
 	const seller = await newPerson(browser);
 	await seller.goto(await invite(page, address, newEmail(), 'Vendas'));
 	await joinWithNewAccount(seller);

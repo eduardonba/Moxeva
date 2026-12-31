@@ -5,13 +5,18 @@ import { FORBIDDEN_MESSAGE } from '#lib/config/messages.js';
 import { customerSchema, toCustomerBody, type CustomerData } from '#lib/schemas/customer.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
+import { planNotice } from '#lib/server/api/plan.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ parent }) => {
-	const { tenant } = await parent();
+export const load: PageServerLoad = async (event) => {
+	const { tenant } = await event.parent();
 	if (!tenant.permissions.includes('customers.write')) error(403, FORBIDDEN_MESSAGE);
-	return { form: await superValidate<CustomerData, FormMessage>(zod4(customerSchema)) };
+	const [form, notice] = await Promise.all([
+		superValidate<CustomerData, FormMessage>(zod4(customerSchema)),
+		planNotice(event, 'customers')
+	]);
+	return { form, planNotice: notice };
 };
 
 export const actions: Actions = {

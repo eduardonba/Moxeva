@@ -84,6 +84,10 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | I | O Dono descobrir de onde um membro trabalha, ou quando entra na conta | IP e navegador não são lidos pela consulta; logins e trocas de senha são da pessoa, e não da empresa | **Impl.** (`audit.rs`) |
 | D | Encher a auditoria de uma empresa com recusas | No máximo um registro por minuto por pessoa, empresa e permissão; quem não participa não escreve nela | **Impl.** (`tenants.rs`) |
 | D | Criar empresas sem fim, ou furar o limite com pedidos simultâneos | Até 5 por Dono, contadas com a linha da pessoa presa. Risco aceito: quem passa a empresa a outra pessoa e sai abre uma vaga; os limites de convite por pessoa e por e-mail contêm o abuso | **Impl.** (`tenant_create.rs`) |
+| E | Passar do limite do plano chamando a API direto, ou com pedidos juntos pela última vaga | Conferido na API, com a assinatura da empresa travada: um pedido por vez | **Impl.** (`plan_limits.rs`) |
+| E | Quem não é Dono trocar o plano, ou trocar sem rastro | Permissão `billing.manage`, só do Dono; a troca e a auditoria são gravadas juntas, ou nenhuma | **Impl.** (`access.rs`, `subscription.rs`) |
+| D | Uma empresa cadastrar muito de uma vez e atrasar as outras, porque a trava faz os cadastros dela andarem um por vez | 300 pedidos por minuto por pessoa. Com 250 cadastros juntos, a consulta de outra empresa esperou até 1,2 s, e nenhuma falhou. **Risco aceito:** várias pessoas juntas podem passar dos 3 s de espera por uma conexão, e a outra empresa veria "tente de novo" | **Impl.**, em parte ([medidas](security-test-results.md)) |
+| I | Descobrir o plano ou o tamanho de uma empresa por um convite | Quem ainda não entrou só lê que não há vaga | **Impl.** (`plan_limits.rs`) |
 | D | Deixar a empresa sem Dono, também com dois saindo ao mesmo tempo | Donos contados com a linha da empresa presa | **Impl.** (`member_changes.rs`) |
 
 ### 3.4 Propostas públicas por link
@@ -151,3 +155,4 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | Quem administra uma empresa descobre se um e-mail participa **dela** ao convidá-lo | Essa pessoa já vê a lista de membros | Se surgir uma função que convida sem ver a lista |
 | Quem cria uma empresa com o nome de outra percebe, pelo sufixo do endereço, que o endereço simples já existe | Endereços únicos sempre revelam isso; não mostra de quem é, e cada pessoa só pode criar 5 | Se os endereços virarem públicos |
 | Senhas das roles do banco em variáveis de ambiente no ambiente local | Apenas desenvolvimento; produção usará Docker secrets | Etapa 7 |
+| Um Dono rebaixado no instante em que troca o plano ainda consegue trocar | A janela é de milissegundos, nada é cobrado e a troca fica na auditoria com o nome dele. Convites e membros, que dão poder a alguém, conferem a função de novo depois da trava | Quando houver cobrança de verdade |

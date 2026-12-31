@@ -1,5 +1,6 @@
 import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FREE, subscriptionTo } from '#lib/features/billing/plan.fixture.js';
 import { problem, RECORD_ID, serverEvent, thrown } from '../../../../../../test/server-event.js';
 import { actions, load } from './+page.server.js';
 
@@ -22,7 +23,7 @@ describe('novo cliente', () => {
 	});
 
 	it('quem pode recebe o formulário vazio, que começa em Pessoa', async () => {
-		const { event } = serverEvent('/clientes/novo', () => Response.json({}), {
+		const { event } = serverEvent('/clientes/novo', () => Response.json(subscriptionTo(FREE)), {
 			permissions: ['customers.write']
 		});
 		expect(await load(event)).toMatchObject({ form: { data: { kind: 'person', name: '' } } });

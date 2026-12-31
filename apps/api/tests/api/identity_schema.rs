@@ -121,9 +121,10 @@ async fn auditoria_de_conta_e_gravada_mas_nao_lida() {
 /// Uma tabela nova com dados de empresa não pode nascer sem RLS por esquecimento.
 #[tokio::test]
 async fn tabela_sem_rls_precisa_estar_na_lista() {
-    const WITHOUT_RLS: [&str; 6] = [
+    const WITHOUT_RLS: [&str; 7] = [
         "auth_tokens",
         "permissions",
+        "plans",
         "role_permissions",
         "roles",
         "user_sessions",

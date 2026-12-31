@@ -4,7 +4,7 @@ use serde_json::Value;
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
-use super::dto::{AuditDetails, AuditEntry, AuditPerson, AuditTarget, TargetKind};
+use super::dto::{AuditDetails, AuditEntry, AuditPerson, AuditTarget, NameChange, TargetKind};
 use crate::{
     modules::tenants::TenantTx,
     shared::{audit::TenantAction, error::AppError, pagination::PAGE_SIZE},
@@ -141,7 +141,8 @@ pub async fn entries(tx: &mut TenantTx, ids: &[Uuid]) -> Result<Vec<AuditEntry>,
                   c.id AS "customer_id?", c.name AS "customer?",
                   i.id AS "item_id?", i.name AS "item?",
                   b.id AS "budget_id?", b.number AS "budget_number?",
-                  p.id AS "proposal_id?", p.version AS "version?", pb.number AS "proposal_number?"
+                  p.id AS "proposal_id?", p.version AS "version?", pb.number AS "proposal_number?",
+                  old_plan.name AS "old_plan?", new_plan.name AS "new_plan?"
            FROM audit_logs a
            LEFT JOIN users who ON who.id = a.actor_user_id
            LEFT JOIN users person ON a.entity_type = 'user' AND person.id = a.entity_id
@@ -154,6 +155,8 @@ pub async fn entries(tx: &mut TenantTx, ids: &[Uuid]) -> Result<Vec<AuditEntry>,
            LEFT JOIN proposals p ON a.entity_type = 'proposal'
              AND p.tenant_id = a.tenant_id AND p.id = a.entity_id
            LEFT JOIN budgets pb ON pb.tenant_id = p.tenant_id AND pb.id = p.budget_id
+           LEFT JOIN plans old_plan ON old_plan.key = a.changes->'plan'->>'from'
+           LEFT JOIN plans new_plan ON new_plan.key = a.changes->'plan'->>'to'
            WHERE a.tenant_id = $1 AND a.id = ANY ($2)
            ORDER BY a.created_at DESC, a.id DESC"#,
         tenant_id,
@@ -166,7 +169,11 @@ pub async fn entries(tx: &mut TenantTx, ids: &[Uuid]) -> Result<Vec<AuditEntry>,
             .changes
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default();
-        let details = AuditDetails::from_stored(&changes);
+        let plans = row.old_plan.zip(row.new_plan);
+        let details = AuditDetails {
+            plan_change: plans.map(|(from, to)| NameChange { from, to }),
+            ..AuditDetails::from_stored(&changes)
+        };
         let kind = row.entity_type.as_deref().and_then(TargetKind::from_stored);
         let target = kind.map(|kind| AuditTarget {
             kind,

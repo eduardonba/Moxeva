@@ -43,12 +43,14 @@ describe('describeAudit', () => {
 		role_change: { from: 'sales', to: 'viewer' },
 		name_change: { from: 'X', to: 'Y' },
 		total_change: { from: '0.00', to: '74.03' },
-		price_change: { from: '10.00', to: '12.00' }
+		price_change: { from: '10.00', to: '12.00' },
+		plan_change: { from: 'Equipe', to: 'Grátis' },
+		starts_on: '2027-02-01'
 	};
 	const kinds: Kind[] = ['customer', 'catalog_item', 'budget', 'proposal', 'person'];
 
 	it('toda ação tem frase, com todos os detalhes e com nenhum', () => {
-		expect(ACTIONS).toHaveLength(40);
+		expect(ACTIONS).toHaveLength(43);
 		for (const action of ACTIONS) {
 			const phrases = [
 				say(action),
@@ -81,6 +83,22 @@ describe('describeAudit', () => {
 		],
 		['Ana trocou a logo da empresa.', 'tenant.logo_updated'],
 		['Ana removeu a logo da empresa.', 'tenant.logo_removed'],
+		[
+			'Ana trocou o plano da empresa de Grátis para Profissional.',
+			'subscription.changed',
+			{ details: { plan_change: { from: 'Grátis', to: 'Profissional' } } }
+		],
+		['Ana trocou o plano da empresa.', 'subscription.changed'],
+		[
+			'Ana marcou a troca do plano da empresa de Equipe para Grátis, a partir de 01/02/2027.',
+			'subscription.change_scheduled',
+			{ details: { plan_change: { from: 'Equipe', to: 'Grátis' }, starts_on: '2027-02-01' } }
+		],
+		[
+			'Ana desistiu da troca do plano da empresa de Equipe para Grátis.',
+			'subscription.change_canceled',
+			{ details: { plan_change: { from: 'Equipe', to: 'Grátis' } } }
+		],
 		[
 			'Ana tentou fazer algo sem permissão: mudar o catálogo.',
 			'access.denied',

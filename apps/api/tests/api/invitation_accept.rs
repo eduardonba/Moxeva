@@ -244,7 +244,7 @@ async fn aceitar_duas_vezes_ao_mesmo_tempo() {
     let (a, b) = app
         .db
         .race(
-            &tenant,
+            app.db.lock_tenant(&tenant).await,
             accept(&app, &session, token.expose()),
             accept(&app, &session, token.expose()),
         )

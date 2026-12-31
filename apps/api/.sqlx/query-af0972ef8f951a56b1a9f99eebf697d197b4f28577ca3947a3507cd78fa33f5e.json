@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE subscriptions SET plan_key = $2, next_plan_key = $3, next_plan_on = $4\n         WHERE tenant_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "af0972ef8f951a56b1a9f99eebf697d197b4f28577ca3947a3507cd78fa33f5e"
+}

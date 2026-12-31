@@ -5,6 +5,7 @@
 	import { Pagination } from '#lib/components/ui/pagination/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
+	import PlanNotice from '#lib/features/billing/PlanNotice.svelte';
 	import InvitationList from '#lib/features/members/InvitationList.svelte';
 	import InviteForm from '#lib/features/members/InviteForm.svelte';
 	import MemberList from '#lib/features/members/MemberList.svelte';
@@ -38,6 +39,7 @@
 {#if canManage}
 	<section aria-labelledby="convidar" class="flex flex-col gap-4">
 		<h2 id="convidar" class="font-semibold">Convidar</h2>
+		<PlanNotice text={data.planNotice} slug={data.tenant.slug} />
 		<!-- O que foi digitado para uma empresa não passa para a outra, ao trocar no seletor. -->
 		{#key data.tenant.slug}
 			<InviteForm data={data.form} roles={data.members.assignable_roles} />

@@ -31,6 +31,8 @@ export const auditEntry = ({ target, details, ...entry }: Changes = {}): AuditEn
 		name_change: null,
 		total_change: null,
 		price_change: null,
+		plan_change: null,
+		starts_on: null,
 		...details
 	},
 	...entry

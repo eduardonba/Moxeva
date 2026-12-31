@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.created_at, a.action, a.entity_type, a.changes::text AS changes,\n                  who.name AS \"by?\",\n                  person.name AS \"person?\",\n                  c.id AS \"customer_id?\", c.name AS \"customer?\",\n                  i.id AS \"item_id?\", i.name AS \"item?\",\n                  b.id AS \"budget_id?\", b.number AS \"budget_number?\",\n                  p.id AS \"proposal_id?\", p.version AS \"version?\", pb.number AS \"proposal_number?\"\n           FROM audit_logs a\n           LEFT JOIN users who ON who.id = a.actor_user_id\n           LEFT JOIN users person ON a.entity_type = 'user' AND person.id = a.entity_id\n           LEFT JOIN customers c ON a.entity_type = 'customer'\n             AND c.tenant_id = a.tenant_id AND c.id = a.entity_id\n           LEFT JOIN catalog_items i ON a.entity_type = 'catalog_item'\n             AND i.tenant_id = a.tenant_id AND i.id = a.entity_id\n           LEFT JOIN budgets b ON a.entity_type = 'budget'\n             AND b.tenant_id = a.tenant_id AND b.id = a.entity_id\n           LEFT JOIN proposals p ON a.entity_type = 'proposal'\n             AND p.tenant_id = a.tenant_id AND p.id = a.entity_id\n           LEFT JOIN budgets pb ON pb.tenant_id = p.tenant_id AND pb.id = p.budget_id\n           WHERE a.tenant_id = $1 AND a.id = ANY ($2)\n           ORDER BY a.created_at DESC, a.id DESC",
+  "query": "SELECT a.id, a.created_at, a.action, a.entity_type, a.changes::text AS changes,\n                  who.name AS \"by?\",\n                  person.name AS \"person?\",\n                  c.id AS \"customer_id?\", c.name AS \"customer?\",\n                  i.id AS \"item_id?\", i.name AS \"item?\",\n                  b.id AS \"budget_id?\", b.number AS \"budget_number?\",\n                  p.id AS \"proposal_id?\", p.version AS \"version?\", pb.number AS \"proposal_number?\",\n                  old_plan.name AS \"old_plan?\", new_plan.name AS \"new_plan?\"\n           FROM audit_logs a\n           LEFT JOIN users who ON who.id = a.actor_user_id\n           LEFT JOIN users person ON a.entity_type = 'user' AND person.id = a.entity_id\n           LEFT JOIN customers c ON a.entity_type = 'customer'\n             AND c.tenant_id = a.tenant_id AND c.id = a.entity_id\n           LEFT JOIN catalog_items i ON a.entity_type = 'catalog_item'\n             AND i.tenant_id = a.tenant_id AND i.id = a.entity_id\n           LEFT JOIN budgets b ON a.entity_type = 'budget'\n             AND b.tenant_id = a.tenant_id AND b.id = a.entity_id\n           LEFT JOIN proposals p ON a.entity_type = 'proposal'\n             AND p.tenant_id = a.tenant_id AND p.id = a.entity_id\n           LEFT JOIN budgets pb ON pb.tenant_id = p.tenant_id AND pb.id = p.budget_id\n           LEFT JOIN plans old_plan ON old_plan.key = a.changes->'plan'->>'from'\n           LEFT JOIN plans new_plan ON new_plan.key = a.changes->'plan'->>'to'\n           WHERE a.tenant_id = $1 AND a.id = ANY ($2)\n           ORDER BY a.created_at DESC, a.id DESC",
   "describe": {
     "columns": [
       {
@@ -173,6 +173,28 @@
             "name": "number"
           }
         }
+      },
+      {
+        "ordinal": 16,
+        "name": "old_plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "new_plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "name"
+          }
+        }
       }
     ],
     "parameters": {
@@ -197,8 +219,10 @@
       false,
       false,
       false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "6194007b6d9066c0e813b3a2abc7b1caef11df659655ddf55ebacba420b7d1d4"
+  "hash": "9e68e17835f39201cee274d7a59c7a33120b4a0faae54130f3c06e1fcf8b9f50"
 }

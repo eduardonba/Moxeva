@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Tabelas que existem hoje, depois do bloco 1 da Etapa 6 (auditoria consultável). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
+Tabelas que existem hoje, depois do bloco 2 da Etapa 6 (planos e limites). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
 
 ```mermaid
 erDiagram
@@ -16,6 +16,8 @@ erDiagram
     permissions ||--o{ role_permissions : "é dada por"
     tenants |o--o{ users : "foi a última aberta por"
     tenants ||--o| tenant_logos : "assina com"
+    tenants ||--|| subscriptions : "tem o plano em"
+    plans ||--o{ subscriptions : "vale, ou vai valer, em"
     tenants ||--o{ customers : "atende"
     customers ||--o{ customer_contacts : "fala por"
     tenants ||--o{ catalog_items : "vende"
@@ -205,6 +207,22 @@ erDiagram
         bytea image "PNG feito pela API"
         timestamptz updated_at
     }
+    plans {
+        text key PK "free, professional ou team"
+        text name
+        numeric price_monthly "mostrado, nunca cobrado"
+        integer max_members
+        integer max_customers "ativos"
+        integer max_proposals_month "vazio: sem limite"
+        smallint position "do menor para o maior"
+    }
+    subscriptions {
+        uuid tenant_id PK, FK
+        text plan_key FK
+        text next_plan_key FK "troca marcada"
+        date next_plan_on "dia 1º, em São Paulo"
+        text provider "só simulated"
+    }
     roles {
         text key PK
         text name
@@ -237,17 +255,17 @@ O diagrama omite `created_at` e `updated_at` onde só registram a data da linha.
 
 A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de três variáveis, nunca em duas ao mesmo tempo ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
 
-| Contexto da transação | `tenants` | `tenant_logos` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `budget_events` | `proposals` | `proposal_events` | `audit_logs` |
-|---|---|---|---|---|---|---|---|---|---|
-| Empresa (`app.tenant_id`) | só a própria | só a dela | só os dela | só os dela | só os dela | lê e grava só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela |
-| Pessoa (`app.user_id`) | lê as de que participa | nada | lê os próprios vínculos | nada | nada | nada | nada | nada | grava eventos sem empresa |
-| Link (`app.token_hash`) | nada | lê só a da empresa daquela proposta, se ela não venceu | nada | lê só o convite daquele link | nada | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa |
-| Nenhum | nada | nada | nada | nada | nada | nada | nada | nada | grava eventos sem empresa |
+| Contexto da transação | `tenants` | `tenant_logos` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `budget_events` | `proposals` | `proposal_events` | `audit_logs` | `subscriptions` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Empresa (`app.tenant_id`) | só a própria | só a dela | só os dela | só os dela | só os dela | lê e grava só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela | lê a dela e troca o plano |
+| Pessoa (`app.user_id`) | lê as de que participa | nada | lê os próprios vínculos | nada | nada | nada | nada | nada | grava eventos sem empresa | nada |
+| Link (`app.token_hash`) | nada | lê só a da empresa daquela proposta, se ela não venceu | nada | lê só o convite daquele link | nada | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa | nada |
+| Nenhum | nada | nada | nada | nada | nada | nada | nada | nada | grava eventos sem empresa | nada |
 
 Tabelas sem RLS, e por quê:
 
 - **`users`, `user_sessions` e `auth_tokens`** são da pessoa, e não de uma empresa. O login precisa delas antes de existir contexto. Toda consulta filtra pela pessoa ou pelo hash do token.
-- **`roles`, `permissions` e `role_permissions`** são catálogos iguais para todos, e `app_user` só pode lê-los.
+- **`roles`, `permissions`, `role_permissions` e `plans`** são catálogos iguais para todos, e `app_user` só pode lê-los.
 
 ## Decisões
 
@@ -272,3 +290,7 @@ Tabelas sem RLS, e por quê:
 - **A logo é a única parte do documento que não congela.** Fica no banco, numa tabela só dela, e trocá-la muda também as propostas antigas. O PDF não é guardado: sai de novo a cada pedido.
 - **O painel é calculado na hora**, sem tabela de resumo. Dois índices ajudam: o dos orçamentos por data e o das atividades recentes.
 - **A história da proposta não tem chave para pessoas**, só aceita inserção e dura tanto quanto ela.
+- **Toda empresa tem uma assinatura, e quem garante é o banco:** um gatilho a cria no Grátis junto com a empresa. A API não escolhe o plano ao criar, não exclui a assinatura nem muda o provedor.
+- **A troca marcada passa a valer sozinha.** A função `current_plan` compara o dia com o de hoje em São Paulo, e nenhuma tarefa agendada precisa rodar na virada.
+- **O uso é contado na hora**, sem coluna de total. As propostas do mês são as de versão 1 enviadas nele, com um índice próprio (`proposals_first_sent_idx`): só cabe um rascunho por orçamento, e uma proposta enviada não se exclui.
+- **Conferir um limite trava a assinatura, e ela é sempre a última trava.** Quem já prende empresa, orçamento, proposta ou cliente só depois prende a assinatura, e ninguém faz o contrário. São três consultas separadas: travar, ler o plano e contar. Juntas, contariam com os dados de antes da espera.

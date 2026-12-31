@@ -1,6 +1,6 @@
 # Etapa 6, bloco 1 — Auditoria consultável: plano de implementação
 
-> **Situação:** **aprovado em 2026-12-30**, com as [duas recomendações do fim](#escolhas). A programação começou em 2026-12-30, a partir da `main` em `28b0564`, já com o bloco 4 da Etapa 5. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)). 
+> **Situação:** **aprovado em 2026-12-30**, com as [duas recomendações do fim](#escolhas). A programação começou em 2026-12-30, a partir da `main` em `28b0564`, já com o bloco 4 da Etapa 5, e o resultado foi aprovado no mesmo dia. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
 **Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas).
 
@@ -581,7 +581,7 @@ FROM seen JOIN users u ON u.id = seen.person ORDER BY u.name, seen.id
 - Create: `apps/web/tests/accounts/audit.e2e.ts`
 - Modify: `apps/web/tests/accounts/a11y.e2e.ts`, `docs/security/security-test-results.md`
 
-- [ ] **Step 1, antes de aplicar no banco de desenvolvimento** (pendente, a fazer)**:**
+- [x] **Step 1, antes de aplicar no banco de desenvolvimento** (feito em 2026-12-30)**:**
   1. Parar a API e o site.
   2. Fazer uma cópia do banco com `pg_dump` e conferir que o arquivo não está vazio.
   3. Rodar a impressão digital de **antes**, como `postgres`, e guardar as três colunas. Zero eventos com orçamentos no sistema é sinal de usuário errado: parar.

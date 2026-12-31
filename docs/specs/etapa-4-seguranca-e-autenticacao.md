@@ -78,7 +78,7 @@ O repositório é portfólio. Autenticação e isolamento são as partes que um 
 
 - `/empresas/nova` pede só o nome. Quem cria vira **Dono**.
 - O endereço (`/t/atelie-lume`) nasce do nome, sem acentos. Se já existir ou for reservado, ganha um sufixo aleatório de 4 caracteres. Não muda quando a empresa é renomeada, para não quebrar links.
-- Cada pessoa pode ser Dono de até 5 empresas, para conter abuso. A Etapa 6 troca esse número pelo limite do plano.
+- Cada pessoa pode ser Dono de até 5 empresas, para conter abuso. ~~A Etapa 6 troca esse número pelo limite do plano.~~ **Corrigido em 2026-12-31:** o número não depende do plano, que é de cada empresa, e não da pessoa ([especificação da Etapa 6](etapa-6-administracao-e-assinaturas.md), seção 4).
 - O seletor no cabeçalho lista as empresas da pessoa e leva para "Criar empresa".
 
 ### 4.6 Convites
@@ -399,5 +399,5 @@ O limite de tentativas é código próprio: precisamos contar falhas, não requi
 2. **"Encerrar os outros dispositivos"** mantém o atual conectado; para sair dele também, usa-se Sair (4.4).
 3. **Vendas e Leitura não veem a lista de membros** (seção 5).
 4. **O endereço da empresa não muda** depois de criado (4.5).
-5. **Limite de 5 empresas por Dono** até existirem os planos (4.5).
+5. **Limite de 5 empresas por Dono**, também depois dos planos da Etapa 6 (4.5).
 6. **Remover ou rebaixar alguém cancela os convites pendentes** que essa pessoa criou (4.6).

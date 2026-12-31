@@ -2,7 +2,7 @@
 import { resolve } from '$app/paths';
 import type { components } from '#lib/api/schema.js';
 import { ROLE_LABEL } from '#lib/features/tenants/roles.js';
-import { formatCurrency } from '#lib/utils/format.js';
+import { formatCurrency, formatDay } from '#lib/utils/format.js';
 
 type Schemas = components['schemas'];
 
@@ -63,7 +63,8 @@ const ATTEMPT: Record<Schemas['Permission'], string> = {
 	'catalog.write': 'mudar o catálogo',
 	'budgets.write': 'mudar os orçamentos',
 	'proposals.write': 'mudar as propostas',
-	'audit.read': 'ver a auditoria'
+	'audit.read': 'ver a auditoria',
+	'billing.manage': 'trocar o plano'
 };
 
 const list = new Intl.ListFormat('pt-BR');
@@ -143,6 +144,9 @@ function revoked({ details: { invitations_revoked: count } }: AuditEntry): strin
 const amount = ({ details }: AuditEntry): string =>
 	details.amount ? `, de ${formatCurrency(details.amount)}` : '';
 
+const planChange = ({ details: { plan_change: plan } }: AuditEntry): string =>
+	plan ? ` de ${plan.from} para ${plan.to}` : '';
+
 const ANSWER: Record<Schemas['Decision'], string> = {
 	approved: 'a aprovação',
 	rejected: 'a recusa'
@@ -158,6 +162,19 @@ export const SENTENCES: Record<TenantAction, (entry: AuditEntry, slug: string) =
 	'tenant.profile_updated': (entry) => [`mudou ${changedFields(entry)} da empresa`],
 	'tenant.logo_updated': () => ['trocou a logo da empresa'],
 	'tenant.logo_removed': () => ['removeu a logo da empresa'],
+	'subscription.changed': (entry) => ['trocou o plano da empresa', planChange(entry)],
+	'subscription.change_scheduled': (entry) => {
+		const { starts_on: start } = entry.details;
+		return [
+			'marcou a troca do plano da empresa',
+			planChange(entry),
+			start ? `, a partir de ${formatDay(start)}` : ''
+		];
+	},
+	'subscription.change_canceled': (entry) => [
+		'desistiu da troca do plano da empresa',
+		planChange(entry)
+	],
 	'access.denied': ({ details: { permission } }) => [
 		'tentou fazer algo sem permissão',
 		permission ? `: ${ATTEMPT[permission]}` : ''
