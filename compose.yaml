@@ -18,7 +18,7 @@ x-hardening: &hardening
 
 services:
   db:
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?defina POSTGRES_SUPERUSER_PASSWORD no .env}
       POSTGRES_DB: ${POSTGRES_DB:-app}
