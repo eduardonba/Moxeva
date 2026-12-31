@@ -69,7 +69,8 @@ test('convidar quem não tem conta', async ({ page, browser }) => {
 		'Clientes',
 		'Catálogo',
 		'Orçamentos',
-		'Propostas'
+		'Propostas',
+		'Plano'
 	]);
 	await expect(guest.getByRole('link', { name: 'Convidar pessoas' })).toHaveCount(0);
 
@@ -181,7 +182,8 @@ test('função mudada com a página aberta', async ({ page, browser }) => {
 		'Clientes',
 		'Catálogo',
 		'Orçamentos',
-		'Propostas'
+		'Propostas',
+		'Plano'
 	]);
 	await changeRole(page, email, 'Administrador');
 	await expect(row(page, email)).toContainText('Administrador');
@@ -194,6 +196,7 @@ test('função mudada com a página aberta', async ({ page, browser }) => {
 		'Orçamentos',
 		'Propostas',
 		'Membros',
+		'Plano',
 		'Configurações'
 	]);
 	await expect(guest.getByText('Ateliê Lume · Administrador')).toBeVisible();
