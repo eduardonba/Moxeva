@@ -11,9 +11,25 @@ Decisões tomadas durante a implementação do [plano do bloco 3](etapa-6-bloco-
 - **Suspender e reativar.** Suspensa, a empresa lê e baixa tudo e não muda nada; os links de propostas param; e uma faixa explica, em todas as páginas. Reativar devolve tudo, inclusive os links e os convites.
 - **Quem também participa de outra empresa não é afetado:** continua gravando na outra e pode criar uma nova. Tem teste próprio.
 
+## Conferência manual
+
+Feita em 2026-12-31, no computador de desenvolvimento (Windows), com o site compilado e a API desta versão.
+
+- **Cópia de segurança** antes, restaurada num banco de teste: a contagem e a impressão digital de cada tabela bateram com as do original. Nesse banco, a migration e o `.down.sql` também foram ensaiados, e a volta deixou tudo idêntico.
+- **Banco atualizado:** só apareceram as três tabelas novas, vazias, e o registro da migration. As outras tabelas ficaram com a mesma impressão digital.
+- **Acesso dado à conta de demonstração,** a única usada neste computador.
+- **A empresa de demonstração foi suspensa e reativada** pela administração. Nenhuma empresa ficou suspensa.
+- **Entrou na `main`** no mesmo dia (PR 10, `5e3b82b`).
+
+## O que o CI achou
+
+Duas falhas, nenhuma no programa, corrigidas antes de entrar na `main`:
+
+- **Os metadados de uma consulta da auditoria estavam desatualizados.** O SQLx marca os campos opcionais pelo plano que o PostgreSQL escolhe, e a migration muda esse plano num banco vazio, como o do CI. Vale gerar os metadados sempre num banco vazio, só com as migrations.
+- **O teste que procura segredos nos logs falhou por acaso:** o número procurado apareceu nas frações de segundo de um horário. Agora os números procurados são mais longos.
+
 ## O que não foi verificado
 
-- **No computador de desenvolvimento, nada ainda.** Falta o passo 1 da Tarefa 8: copiar o banco, atualizar, ligar a administração e dar o acesso à conta. Os passos estão [no plano](etapa-6-bloco-3-plano.md#no-computador-de-desenvolvimento).
 - **Os testes automáticos no Windows.** Rodaram só em Linux.
 - **Um leitor de tela de verdade.** A acessibilidade foi conferida por programa e pelo teclado.
 - **A recusa em produção, pelo executável.** Ele parou antes, por faltar outra configuração obrigatória. A recusa passou no teste do código que lê a configuração.

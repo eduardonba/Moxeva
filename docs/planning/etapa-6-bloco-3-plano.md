@@ -639,7 +639,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 
 **Files:** Create: `apps/web/tests/accounts/platform.e2e.ts`; Modify: `apps/web/tests/accounts/a11y.e2e.ts`, `apps/web/scripts/e2e-api.ts`, `.github/workflows/ci.yml`, `docs/security/security-test-results.md`
 
-- [ ] **Step 1, antes de aplicar no banco de desenvolvimento:** [os passos abaixo](#no-computador-de-desenvolvimento).
+- [x] **Step 1, antes de aplicar no banco de desenvolvimento** (feito em 2026-12-31, [como foi](etapa-6-bloco-3-decisoes-e-pendencias.md#conferência-manual))**:** [os passos abaixo](#no-computador-de-desenvolvimento).
 - [x] **Step 2: Cenários que falham primeiro**
 
 | Cenário | Verificação |
