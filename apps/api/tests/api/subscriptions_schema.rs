@@ -273,7 +273,10 @@ async fn o_que_a_api_nao_pode() {
             denied,
         ),
         (
-            format!("INSERT INTO subscriptions (tenant_id, plan_key) VALUES ('{other}', 'team')"),
+            format!(
+                "INSERT INTO subscriptions (tenant_id, plan_key) VALUES ('{}', 'team')",
+                tenant.id
+            ),
             denied,
         ),
         (insert(other), denied),
@@ -305,6 +308,16 @@ async fn o_que_a_api_nao_pode() {
         let error = tx.execute(AssertSqlSafe(sql.clone())).await.unwrap_err();
         assert_eq!(sqlstate(&error).as_deref(), Some(code), "{sql}: {error}");
     }
+    // O RLS recusaria com o mesmo código: aqui, é o privilégio que não existe.
+    let mut tx = db.context(Some(tenant.id), None).await;
+    let granted: bool = sqlx::query_scalar(
+        "SELECT has_column_privilege('subscriptions', 'tenant_id', 'UPDATE')
+             OR has_column_privilege('subscriptions', 'plan_key', 'INSERT')",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert!(!granted);
 }
 
 #[tokio::test]

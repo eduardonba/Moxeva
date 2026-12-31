@@ -274,7 +274,7 @@ test.describe('sem JavaScript', () => {
 		}
 		await expect(page.getByText(/^Troca marcada: a empresa passa ao Grátis em 01\//)).toBeVisible();
 		await button(page, 'Continuar no Equipe').click();
-		await expect(page.getByText('Não há troca de plano marcada.')).toBeVisible();
+		await expect(page.getByText(/^Não há troca de plano marcada\./)).toBeVisible();
 		await expect(button(page, 'Continuar no Equipe')).toHaveCount(0);
 	});
 });

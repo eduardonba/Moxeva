@@ -201,6 +201,11 @@ async fn descer_nao_apaga_nada() {
     ] {
         assert_eq!(desk.get(rest).await.body["total"], total, "{rest}");
     }
+    // O limite que vale já é o do plano novo.
+    let body = Some(crate::customers::customer("Mais um"));
+    let reply = desk.call(Method::POST, "/customers", body).await;
+    assert_eq!(reply.status, StatusCode::CONFLICT, "{:?}", reply.body);
+    assert_eq!(reply.body["limit"]["plan"], "Grátis");
 }
 
 #[tokio::test]

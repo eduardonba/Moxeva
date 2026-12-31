@@ -56,7 +56,7 @@ describe('lowerQuestion', () => {
 	it('quando algo passa, diz quanto a empresa tem e o que deixa de dar', () => {
 		const question = lowerQuestion(subscriptionTo(TEAM, { members: 3, customers: 1200 }), FREE);
 		expect(question.description).toBe(
-			'Em 01/02/2027, a empresa passa ao Grátis. Ela tem 3 pessoas, contando os convites em aberto, e o Grátis vai até 2: ninguém sai e nada é apagado, mas não dará para convidar. Ela tem 1.200 clientes ativos, e o Grátis vai até 50: nenhum é apagado, mas não dará para cadastrar. Até lá, dá para desistir.'
+			'Em 01/02/2027, a empresa passa ao Grátis. Ela tem 3 pessoas, contando os convites em aberto, e o Grátis vai até 2: ninguém sai e nada é apagado, mas não dará para convidar, e quem ainda não aceitou o convite pode ficar sem vaga. Ela tem 1.200 clientes ativos, e o Grátis vai até 50: nenhum é apagado, mas não dará para cadastrar. Até lá, dá para desistir.'
 		);
 		const exact = lowerQuestion(
 			subscriptionTo(TEAM, { members: 5, customers: 1200 }),

@@ -77,7 +77,7 @@ export function lowerQuestion({ usage, next_month }: Subscription, plan: Plan) {
 	const { name } = plan;
 	const over = [
 		usage.members > plan.max_members &&
-			`Ela tem ${people(usage.members)}, contando os convites em aberto, e o ${name} vai até ${plan.max_members}: ninguém sai e nada é apagado, mas não dará para convidar.`,
+			`Ela tem ${people(usage.members)}, contando os convites em aberto, e o ${name} vai até ${plan.max_members}: ninguém sai e nada é apagado, mas não dará para convidar, e quem ainda não aceitou o convite pode ficar sem vaga.`,
 		usage.customers > plan.max_customers &&
 			`Ela tem ${customers(usage.customers)}, e o ${name} vai até ${formatWhole(plan.max_customers)}: nenhum é apagado, mas não dará para cadastrar.`
 	].filter(Boolean);

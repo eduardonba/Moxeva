@@ -109,11 +109,36 @@ it.each(['subir', 'descer'] as const)('%s sem dizer o plano nem chega à API', a
 	expect(send).not.toHaveBeenCalled();
 });
 
-it('desistir tira a troca marcada', async () => {
-	const { event, sent } = serverEvent(PATH, noContent);
-	expect(await actions.desistir(event)).toHaveProperty(
-		'notice.text',
-		'Não há troca de plano marcada.'
-	);
-	expect(await sent()).toEqual([['DELETE', '/subscription/next', null]]);
+describe('desistir', () => {
+	const giveUp = (read: () => Response) =>
+		serverEvent(PATH, (request) => (request.method === 'DELETE' ? noContent() : read()));
+
+	it.each([
+		['tira a troca marcada', TEAM, 'Equipe'],
+		['com a troca já valendo, diz o plano em que a empresa ficou', FREE, 'Grátis']
+	])('%s', async (_, plan, name) => {
+		const { event, sent } = giveUp(() => Response.json(subscriptionTo(plan)));
+		expect(await actions.desistir(event)).toHaveProperty(
+			'notice.text',
+			`Não há troca de plano marcada. A empresa está no plano ${name}.`
+		);
+		expect((await sent()).map(([method, path]) => [method, path])).toEqual([
+			['DELETE', '/subscription/next'],
+			['GET', '/subscription']
+		]);
+	});
+
+	it('sem conseguir ler o plano depois, não inventa um', async () => {
+		const { event } = giveUp(() => problem(503, 'overloaded'));
+		expect(await actions.desistir(event)).toHaveProperty(
+			'notice.text',
+			'Não há troca de plano marcada.'
+		);
+	});
+
+	it('quem não é Dono recebe a recusa da API', async () => {
+		const { event } = serverEvent(PATH, () => problem(403, 'forbidden'));
+		const result = await actions.desistir(event);
+		expect(isActionFailure(result) && result.status).toBe(403);
+	});
 });

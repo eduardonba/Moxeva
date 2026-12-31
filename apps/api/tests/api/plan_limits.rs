@@ -365,6 +365,11 @@ async fn o_mes_e_o_de_sao_paulo() {
     for (minute, status) in [
         ("- interval '1 minute'", StatusCode::OK),
         ("+ interval '0'", StatusCode::CONFLICT),
+        // Em Londres, a noite do último dia já é o mês seguinte.
+        (
+            "+ interval '1 month' - interval '1 minute'",
+            StatusCode::CONFLICT,
+        ),
         // O primeiro instante do mês seguinte já é de outro mês.
         ("+ interval '1 month'", StatusCode::OK),
     ] {
@@ -424,8 +429,11 @@ async fn acima_do_limite_so_nao_acrescenta() {
         "/dashboard",
     ] {
         ok(Method::GET, rest.to_owned(), None).await;
-        let reply = desk.call_as(&caio.session, Method::GET, "/customers", None);
-        assert_eq!(reply.await.status, StatusCode::OK);
+        // Leitura não abre os membros, com ou sem limite.
+        if rest != "/members" {
+            let reply = desk.call_as(&caio.session, Method::GET, rest, None).await;
+            assert_eq!(reply.status, StatusCode::OK, "{rest}");
+        }
     }
     let one = format!("/customers/{}", id(&extra));
     let changed = with(customer("Sobra"), "phone", "(11) 3333-4444");

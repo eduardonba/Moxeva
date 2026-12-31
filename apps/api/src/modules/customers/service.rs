@@ -61,7 +61,10 @@ pub async fn create(
     let mut tx = access.begin(&state.db).await?;
     // Prende a assinatura, e por isso vem antes. Mas o teto fala primeiro: contra ele, trocar de
     // plano não ajuda.
-    let room = billing::require_room(&mut tx, Resource::Customers).await;
+    let room = match billing::require_room(&mut tx, Resource::Customers).await {
+        Err(error) if !matches!(error, AppError::PlanLimit(_)) => return Err(error),
+        room => room,
+    };
     if repo::total(&mut tx).await? >= MAX_CUSTOMERS {
         return Err(AppError::CustomerLimit);
     }

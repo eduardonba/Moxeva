@@ -42,9 +42,13 @@ export const actions: Actions = {
 		return hasConfirmed(data) ? change(event, plan) : { place: 'plano' as const, confirming: plan };
 	},
 	desistir: async (event) => {
-		const result = await apiFor(event).DELETE('/v1/t/{slug}/subscription/next', {
-			params: { path: { slug: event.params.slug } }
-		});
-		return notice(event, result, 'plano', 'Não há troca de plano marcada.');
+		const api = apiFor(event);
+		const params = { path: { slug: event.params.slug } };
+		const result = await api.DELETE('/v1/t/{slug}/subscription/next', { params });
+		if (result.error) return notice(event, result, 'plano', '');
+		// A troca pode ter acabado de valer: quem diz em que plano a empresa ficou é a API.
+		const { data } = await api.GET('/v1/t/{slug}/subscription', { params });
+		const plan = data ? ` A empresa está no plano ${data.plan.name}.` : '';
+		return notice(event, result, 'plano', `Não há troca de plano marcada.${plan}`);
 	}
 };
