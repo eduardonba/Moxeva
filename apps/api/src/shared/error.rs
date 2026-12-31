@@ -33,6 +33,9 @@ pub enum AppError {
     InvalidCredentials,
     #[error("sessão ausente ou vencida")]
     Unauthenticated,
+    /// Só para quem administra o Moxeva. Os outros recebem `NotFound`.
+    #[error("sessão administrativa ausente ou vencida")]
+    AdminSessionRequired,
     #[error("origem não permitida")]
     OriginMismatch,
     /// Participa da empresa, mas a função não permite. Quem não participa recebe `NotFound`.
@@ -250,6 +253,11 @@ impl AppError {
                 StatusCode::UNAUTHORIZED,
                 "unauthenticated",
                 "Entre na sua conta para continuar",
+            ),
+            Self::AdminSessionRequired => (
+                StatusCode::UNAUTHORIZED,
+                "admin-session-required",
+                "Digite sua senha para abrir a administração",
             ),
             Self::OriginMismatch => (
                 StatusCode::FORBIDDEN,

@@ -389,7 +389,7 @@ fn notify_password_changed(state: &AppState, email: String) {
 /// Busca a conta e confere a senha, dentro dos limites de tentativas. A tentativa é contada
 /// **antes** da conferência, senão várias ao mesmo tempo passariam do limite, e devolvida se não
 /// foi um erro de senha.
-async fn verify_password(
+pub(crate) async fn verify_password(
     state: &AppState,
     context: &RequestContext,
     email: &str,

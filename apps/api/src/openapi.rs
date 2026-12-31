@@ -30,7 +30,8 @@ use crate::{app::AppState, modules, shared};
         (name = "budgets", description = "Orçamentos, com itens, descontos e histórico"),
         (name = "proposals", description = "Propostas enviadas ao cliente por link"),
         (name = "dashboard", description = "Indicadores, gráfico e atividades da empresa"),
-        (name = "audit", description = "O que foi feito na empresa no último ano")
+        (name = "audit", description = "O que foi feito na empresa no último ano"),
+        (name = "platform", description = "Administração do Moxeva. Para quem não administra, nada aqui existe")
     )
 )]
 pub struct ApiDoc;
@@ -51,6 +52,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .merge(modules::proposals::router())
         .merge(modules::dashboard::router())
         .merge(modules::audit::router())
+        .merge(modules::platform::router())
 }
 
 /// Especificação OpenAPI completa, sem precisar de banco nem de estado.

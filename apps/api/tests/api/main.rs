@@ -30,6 +30,7 @@ mod migrations;
 mod password;
 mod pdf;
 mod plan_limits;
+mod platform_access;
 mod platform_command;
 mod platform_schema;
 mod proposal_changes;

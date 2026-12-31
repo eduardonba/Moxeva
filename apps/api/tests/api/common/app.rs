@@ -16,6 +16,7 @@ use api::{
         rate_limit::RateLimiter,
         request::RequestContext,
         secret::Secret,
+        token::Token,
     },
 };
 use axum::{
@@ -34,6 +35,7 @@ use super::{TestDb, TestTenant};
 pub const ORIGIN: &str = "https://app.teste.example";
 pub const PASSWORD: &str = "uma frase bem longa";
 pub const COOKIE: &str = "__Host-sid";
+pub const ADMIN_COOKIE: &str = "__Host-admin";
 pub const AUDIT_IP_KEY: &str = "chave de auditoria dos testes";
 pub const SHARE_LINK_KEY: &str = "chave dos links nos testes, com 32";
 
@@ -43,6 +45,14 @@ pub struct Person {
     pub email: String,
     pub member: Uuid,
     pub session: String,
+}
+
+/// Quem administra o Moxeva, com as duas sessões abertas.
+pub struct Admin {
+    pub user: Uuid,
+    pub email: String,
+    pub session: String,
+    pub admin: String,
 }
 
 pub struct TestApp {
@@ -99,7 +109,7 @@ impl TestApp {
             method,
             path: path.to_owned(),
             body: body.map(|body| ("application/json", body.to_string().into_bytes())),
-            cookie: None,
+            cookies: Vec::new(),
             ip: "203.0.113.10".to_owned(),
             origin: ORIGIN.to_owned(),
         }
@@ -148,6 +158,36 @@ impl TestApp {
         let mut conn = self.db.app.acquire().await.unwrap();
         let token = session::create(&mut conn, user, &context).await.unwrap();
         token.expose().to_owned()
+    }
+
+    /// Pessoa nova que administra o Moxeva, já com a senha conferida.
+    pub async fn platform_admin(&self) -> Admin {
+        let (user, email) = self.db.person("Dona do Moxeva").await;
+        self.db.grant_admin(user).await;
+        let session = self.session_for(user).await;
+        let token = Token::generate().unwrap();
+        sqlx::query(
+            "INSERT INTO platform_sessions (token_hash, user_id, session_id)
+             VALUES ($1, $2, (SELECT id FROM user_sessions WHERE user_id = $2))",
+        )
+        .bind(token.hash().as_slice())
+        .bind(user)
+        .execute(&self.db.owner)
+        .await
+        .unwrap();
+        Admin {
+            user,
+            email,
+            session,
+            admin: token.expose().to_owned(),
+        }
+    }
+
+    /// Pedido de quem administra, com os dois cookies.
+    pub fn as_admin(&self, method: Method, path: &str, body: Option<Value>, who: &Admin) -> Call {
+        self.call(method, path, body)
+            .session(&who.session)
+            .admin(&who.admin)
     }
 
     /// Pessoa nova com esta função numa empresa nova: a sessão dela e a empresa.
@@ -223,7 +263,7 @@ pub struct Call {
     path: String,
     /// Tipo e conteúdo.
     body: Option<(&'static str, Vec<u8>)>,
-    cookie: Option<String>,
+    cookies: Vec<String>,
     ip: String,
     origin: String,
 }
@@ -231,7 +271,13 @@ pub struct Call {
 impl Call {
     /// Token da sessão que vai no cookie.
     pub fn session(mut self, token: &str) -> Self {
-        self.cookie = Some(format!("{COOKIE}={token}"));
+        self.cookies.push(format!("{COOKIE}={token}"));
+        self
+    }
+
+    /// Token da sessão administrativa, no cookie dela.
+    pub fn admin(mut self, token: &str) -> Self {
+        self.cookies.push(format!("{ADMIN_COOKIE}={token}"));
         self
     }
 
@@ -265,8 +311,8 @@ impl IntoFuture for Call {
                 .header(header::ORIGIN, &self.origin)
                 .header(header::USER_AGENT, "Navegador de teste")
                 .header("x-forwarded-for", &self.ip);
-            if let Some(cookie) = &self.cookie {
-                request = request.header(header::COOKIE, cookie);
+            if !self.cookies.is_empty() {
+                request = request.header(header::COOKIE, self.cookies.join("; "));
             }
             let request = match self.body {
                 Some((content_type, bytes)) => request

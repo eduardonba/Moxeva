@@ -515,7 +515,7 @@ Usa `MIGRATION_DATABASE_URL` (`app_owner`). A gravação do acesso é da dona; o
 
 **Interfaces:** `GET`, `POST {password}` e `DELETE /v1/admin/session`; `x-access: platform` no OpenAPI.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -529,7 +529,7 @@ Usa `MIGRATION_DATABASE_URL` (`app_owner`). A gravação do acesso é da dona; o
 | `cinco_senhas_erradas` | A sexta é recusada; o registro tem `login_failed`; a certa devolve o limite |
 | `entrar_e_registrado_ou_nao_entra` | Com a auditoria quebrada, nenhuma sessão nasce |
 
-- [ ] **Step 2 a 4.** **Step 5: Commit** `feat(api): sessão própria da administração`
+- [x] **Step 2 a 4.** **Step 5: Commit** `feat(api): sessão própria da administração`
 
 ### Task 4: Ver as empresas e trocar o plano
 

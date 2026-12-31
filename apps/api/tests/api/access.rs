@@ -5,7 +5,7 @@ use axum::http::Method;
 use serde_json::Value;
 
 /// Método, caminho e o que a rota declara em `x-access`.
-fn declared_routes() -> Vec<(Method, String, Option<String>)> {
+pub fn declared_routes() -> Vec<(Method, String, Option<String>)> {
     let spec: Value = serde_json::to_value(api::openapi::spec()).unwrap();
     let mut routes = Vec::new();
     for (path, operations) in spec["paths"].as_object().unwrap() {
@@ -25,13 +25,13 @@ fn tenant_routes() -> Vec<(Method, String, String)> {
     let routes: Vec<_> = declared_routes()
         .into_iter()
         .filter_map(|(method, path, access)| Some((method, path, access?)))
-        .filter(|(_, _, access)| !matches!(access.as_str(), "public" | "session"))
+        .filter(|(_, _, access)| !matches!(access.as_str(), "public" | "session" | "platform"))
         .collect();
     assert!(routes.len() >= 59, "{}", routes.len());
     routes
 }
 
-fn concrete(path: &str, slug: &str) -> String {
+pub fn concrete(path: &str, slug: &str) -> String {
     let unknown = "0190a5b0-0000-7000-8000-000000000000";
     path.replace("{id}", unknown)
         .replace("{contact_id}", unknown)
@@ -72,8 +72,14 @@ fn toda_rota_v1_declara_o_acesso() {
         let access = access.unwrap_or_default();
         let inside_tenant = access == "member" || MATRIX[0].1.contains(&access.as_str());
         assert!(
-            inside_tenant || matches!(access.as_str(), "public" | "session"),
+            inside_tenant || matches!(access.as_str(), "public" | "session" | "platform"),
             "{method} {path}: declare x-access"
+        );
+        // As da administração do Moxeva, e só elas: o site bloqueia o acesso pelo caminho.
+        assert_eq!(
+            path == "/v1/admin" || path.starts_with("/v1/admin/"),
+            access == "platform",
+            "{method} {path}: {access}"
         );
         // Os dois andam juntos: rota de empresa sem vínculo conferido seria uma porta aberta.
         assert_eq!(
@@ -89,7 +95,8 @@ async fn rota_com_sessao_recusa_quem_nao_entrou() {
     let app = TestApp::new().await;
     let mut checked = 0;
     for (method, path, access) in declared_routes() {
-        if access.is_none_or(|access| access == "public") {
+        // As da administração respondem 404: `platform_access`.
+        if access.is_none_or(|access| matches!(access.as_str(), "public" | "platform")) {
             continue;
         }
         let reply = app

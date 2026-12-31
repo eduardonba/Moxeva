@@ -61,6 +61,140 @@
         }
       }
     },
+    "/v1/admin/session": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Quem administra, e se já digitou a senha.",
+        "operationId": "read_session",
+        "responses": {
+          "200": {
+            "description": "Quem administra",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSession"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Abre a administração com a senha da conta. Vence com 30 minutos sem uso ou 8 horas.",
+        "operationId": "open_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Administração aberta",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Cookie da administração"
+              }
+            }
+          },
+          "401": {
+            "description": "Senha errada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sem a senha",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      },
+      "delete": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Sai da administração, sem sair da conta.",
+        "operationId": "close_session",
+        "responses": {
+          "204": {
+            "description": "Administração fechada",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Cookie apagado"
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      }
+    },
     "/v1/auth/login": {
       "post": {
         "tags": [
@@ -6263,6 +6397,39 @@
         },
         "additionalProperties": false
       },
+      "AdminPasswordRequest": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "$ref": "#/components/schemas/Secret"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminSession": {
+        "type": "object",
+        "description": "Quem administra e se a senha já foi conferida.",
+        "required": [
+          "name",
+          "email",
+          "open"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Falso: falta digitar a senha."
+          }
+        }
+      },
       "Amount": {
         "type": "object",
         "required": [
@@ -10148,6 +10315,10 @@
     {
       "name": "audit",
       "description": "O que foi feito na empresa no último ano"
+    },
+    {
+      "name": "platform",
+      "description": "Administração do Moxeva. Para quem não administra, nada aqui existe"
     }
   ]
 }

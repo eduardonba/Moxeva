@@ -121,12 +121,16 @@ fn set_cookie(value: &str, max_age: u32) -> Result<HeaderValue, AppError> {
 
 /// Token do cookie de sessão. Um valor fora do formato é ignorado.
 pub fn token_from(headers: &HeaderMap) -> Option<Token> {
+    token_in(headers, COOKIE)
+}
+
+pub(crate) fn token_in(headers: &HeaderMap, cookie: &str) -> Option<Token> {
     headers
         .get_all(header::COOKIE)
         .iter()
         .filter_map(|value| value.to_str().ok())
         .flat_map(|value| value.split(';'))
         .filter_map(|pair| pair.trim().split_once('='))
-        .find(|(name, _)| *name == COOKIE)
+        .find(|(name, _)| *name == cookie)
         .and_then(|(_, value)| Token::parse(value))
 }

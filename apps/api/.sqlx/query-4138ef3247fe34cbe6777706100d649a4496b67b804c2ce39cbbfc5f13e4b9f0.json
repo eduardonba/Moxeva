@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO platform_sessions (token_hash, user_id, session_id) VALUES ($1, $2, $3)\n         ON CONFLICT (session_id) DO UPDATE\n         SET token_hash = excluded.token_hash, created_at = now(), last_seen_at = now(),\n             expires_at = now() + interval '8 hours'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4138ef3247fe34cbe6777706100d649a4496b67b804c2ce39cbbfc5f13e4b9f0"
+}

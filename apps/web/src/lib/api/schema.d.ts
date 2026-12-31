@@ -38,6 +38,25 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/admin/session': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Quem administra, e se já digitou a senha. */
+		get: operations['read_session'];
+		put?: never;
+		/** Abre a administração com a senha da conta. Vence com 30 minutos sem uso ou 8 horas. */
+		post: operations['open_session'];
+		/** Sai da administração, sem sair da conta. */
+		delete: operations['close_session'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/auth/login': {
 		parameters: {
 			query?: never;
@@ -1181,6 +1200,16 @@ export interface components {
 			/** @description Sigla do estado, como `SP`. */
 			state: string | null;
 			street: string | null;
+		};
+		AdminPasswordRequest: {
+			password: components['schemas']['Secret'];
+		};
+		/** @description Quem administra e se a senha já foi conferida. */
+		AdminSession: {
+			email: string;
+			name: string;
+			/** @description Falso: falta digitar a senha. */
+			open: boolean;
 		};
 		Amount: {
 			/** Format: int64 */
@@ -2685,6 +2714,124 @@ export interface operations {
 			};
 			/** @description Dependência indisponível */
 			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_session: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Quem administra */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AdminSession'];
+				};
+			};
+			/** @description Não administra */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	open_session: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AdminPasswordRequest'];
+			};
+		};
+		responses: {
+			/** @description Administração aberta */
+			204: {
+				headers: {
+					/** @description Cookie da administração */
+					'Set-Cookie'?: string;
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Senha errada */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Sem a senha */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	close_session: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Administração fechada */
+			204: {
+				headers: {
+					/** @description Cookie apagado */
+					'Set-Cookie'?: string;
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Não administra */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
