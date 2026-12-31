@@ -465,7 +465,7 @@ Usa `MIGRATION_DATABASE_URL` (`app_owner`). A gravação do acesso é da dona; o
 - Create: as duas migrations; `apps/api/tests/api/platform_schema.rs`
 - Modify: `apps/api/tests/api/{main,tenant_isolation,identity_schema}.rs`, `tests/api/common/mod.rs` (uma conexão como `app_admin`, igual a `app_pool`)
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -478,9 +478,10 @@ Usa `MIGRATION_DATABASE_URL` (`app_owner`). A gravação do acesso é da dona; o
 | `toda_tabela_de_empresa_recusa_quando_suspensa` | Lista pelo catálogo as tabelas com `tenant_id` em que `app_user` grava: cada uma tem o gatilho, fora `audit_logs`, `tenant_blocks` |
 | `suspensa_recusa_cada_gravacao`, `suspensa_deixa_sair`, `a_outra_empresa_nao_sente` | O ensaio da suspensão |
 | `sessao_some_com_a_comum_e_com_o_acesso` | As duas cascatas |
-| `CASES` | O caso de `tenant_blocks` |
+| `empresa_so_le_a_propria_suspensao` | O isolamento de `tenant_blocks`. Fica fora de `CASES`: quem grava é só a administração, e uma empresa suspensa faria os outros casos falharem por outro motivo |
+| `link_so_mostra_a_suspensao_da_propria_proposta` | A regra que serve à consulta do link |
 
-- [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar,** e a suíte inteira. **Step 5: Commit** `feat(db): administração da plataforma e suspensão`
+- [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar,** e a suíte inteira. **Step 5: Commit** `feat(db): administração da plataforma e suspensão`
 
 ### Task 2: A configuração, as ações e o comando
 

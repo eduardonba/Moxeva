@@ -16,6 +16,10 @@ struct Case {
     update: &'static str,
 }
 
+/// Só a administração grava, então os casos abaixo não servem:
+/// `empresa_so_le_a_propria_suspensao`.
+const ADMIN_ONLY: &str = "tenant_blocks";
+
 /// Toda tabela nova com dados de empresa entra aqui, na ordem em que as linhas podem ser criadas.
 const CASES: [Case; 15] = [
     Case {
@@ -151,7 +155,7 @@ const CASES: [Case; 15] = [
 ];
 
 /// Empresa nova com uma linha em cada tabela.
-async fn company(db: &TestDb) -> Uuid {
+pub async fn company(db: &TestDb) -> Uuid {
     let (id, user) = (Uuid::now_v7(), db.user().await);
     let mut tx = db.context(Some(id), None).await;
     for case in &CASES {
@@ -207,9 +211,48 @@ async fn toda_tabela_de_empresa_tem_caso_de_isolamento() {
     .fetch_all(&db.owner)
     .await
     .unwrap();
-    let mut covered = CASES.map(|case| case.table);
+    let mut covered = CASES.map(|case| case.table).to_vec();
+    covered.push(ADMIN_ONLY);
     covered.sort_unstable();
     assert_eq!(found, covered);
+}
+
+/// De dentro da empresa e na lista de quem participa. Mudar ou tirar, ninguém daqui consegue.
+#[tokio::test]
+async fn empresa_so_le_a_propria_suspensao() {
+    let db = TestDb::new().await;
+    let (ana, bia) = (db.user().await, db.user().await);
+    let (own, other) = (db.tenant(ana).await, db.tenant(bia).await);
+    for tenant in [&own, &other] {
+        db.suspend(tenant.id, "abuse").await;
+    }
+    for (context, expected) in [
+        ((Some(own.id), None), vec![own.id]),
+        ((Some(other.id), None), vec![other.id]),
+        ((None, Some(ana)), vec![own.id]),
+        ((None, None), vec![]),
+    ] {
+        let mut tx = db.context(context.0, context.1).await;
+        let seen: Vec<Uuid> = sqlx::query_scalar("SELECT tenant_id FROM tenant_blocks")
+            .fetch_all(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(seen, expected, "{context:?}");
+        drop(tx);
+        for sql in [
+            "INSERT INTO tenant_blocks (tenant_id, kind, reason) VALUES ($1, 'suspended', 'other')",
+            "UPDATE tenant_blocks SET reason = 'other' WHERE tenant_id = $1",
+            "DELETE FROM tenant_blocks WHERE tenant_id = $1",
+        ] {
+            let mut tx = db.context(context.0, context.1).await;
+            let error = sqlx::query(sql)
+                .bind(own.id)
+                .execute(&mut *tx)
+                .await
+                .unwrap_err();
+            assert_eq!(sqlstate(&error).as_deref(), DENIED, "{context:?} {sql}");
+        }
+    }
 }
 
 #[tokio::test]

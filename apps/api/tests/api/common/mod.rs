@@ -67,6 +67,8 @@ pub const MATRIX: [(&str, &[&str]); 4] = [
 pub struct TestDb {
     /// Role de runtime da API: é ela que prova que o RLS e os privilégios funcionam.
     pub app: PgPool,
+    /// Role da administração do Moxeva, com só as colunas dela.
+    pub admin: PgPool,
     /// Dona das tabelas: só para preparar dados e mudar datas.
     pub owner: PgPool,
 }
@@ -79,8 +81,39 @@ impl TestDb {
             .connect_lazy_with(options());
         Self {
             app: app_pool(3),
+            admin: admin_pool(2),
             owner,
         }
+    }
+
+    /// Suspende a empresa direto no banco, como a administração faria.
+    pub async fn suspend(&self, tenant: Uuid, reason: &str) {
+        sqlx::query(
+            "INSERT INTO tenant_blocks (tenant_id, kind, reason) VALUES ($1, 'suspended', $2)",
+        )
+        .bind(tenant)
+        .bind(reason)
+        .execute(&self.admin)
+        .await
+        .unwrap();
+    }
+
+    pub async fn reactivate(&self, tenant: Uuid) {
+        let done = sqlx::query("DELETE FROM tenant_blocks WHERE tenant_id = $1")
+            .bind(tenant)
+            .execute(&self.admin)
+            .await
+            .unwrap();
+        assert_eq!(done.rows_affected(), 1);
+    }
+
+    /// Dá à pessoa o acesso à administração, sem passar pelo comando.
+    pub async fn grant_admin(&self, user: Uuid) {
+        sqlx::query("INSERT INTO platform_admins (user_id) VALUES ($1)")
+            .bind(user)
+            .execute(&self.owner)
+            .await
+            .unwrap();
     }
 
     /// Pessoa nova, para os testes que não passam pelo login.
@@ -469,6 +502,11 @@ pub fn altered(migration: &str, from: &str, to: &str) -> String {
 /// Conexões como as da API: sempre na role `app_user`.
 pub fn app_pool(max_connections: u32) -> PgPool {
     prepared_pool(options(), max_connections, "SET ROLE app_user")
+}
+
+/// Conexões como as da administração: sempre na role `app_admin`.
+pub fn admin_pool(max_connections: u32) -> PgPool {
+    prepared_pool(options(), max_connections, "SET ROLE app_admin")
 }
 
 /// Como as da API, mas toda escrita na auditoria falha: o banco acha antes uma tabela com o mesmo
