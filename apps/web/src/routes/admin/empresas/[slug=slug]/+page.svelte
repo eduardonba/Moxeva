@@ -11,7 +11,7 @@
 	import { pageTitle } from '#lib/config/brand.js';
 	import FormAlert from '#lib/features/auth/FormAlert.svelte';
 	import PlanUsage from '#lib/features/billing/PlanUsage.svelte';
-	import { REASON_LABEL } from '#lib/features/platform/platform.js';
+	import { REASON_LABEL } from '#lib/features/tenants/suspension.js';
 	import SuspensionForm from '#lib/features/platform/SuspensionForm.svelte';
 	import { announce } from '#lib/utils/announce.js';
 	import { formatDate, formatDay } from '#lib/utils/format.js';

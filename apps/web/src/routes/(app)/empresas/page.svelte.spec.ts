@@ -34,6 +34,14 @@ describe('/empresas', () => {
 			.toHaveAttribute('href', '/empresas/nova');
 	});
 
+	it('diz por escrito qual está suspensa', async () => {
+		await renderPage([TENANTS[0], { ...TENANTS[1], suspended: true }]);
+		await expect
+			.element(page.getByRole('link', { name: /^Oficina Beta/ }).getByText('Suspensa'))
+			.toBeVisible();
+		expect(page.getByText('Suspensa').elements()).toHaveLength(1);
+	});
+
 	// Carregar o link já conta como abrir a empresa, e o próximo login iria para ela.
 	it('passar o mouse não carrega a empresa', async () => {
 		await renderPage();

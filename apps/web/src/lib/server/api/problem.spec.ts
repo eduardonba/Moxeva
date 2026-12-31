@@ -45,6 +45,12 @@ describe('readProblem', () => {
 
 	it.each([
 		[403, 'forbidden', 'Sua função nesta empresa não permite fazer isso.'],
+		[403, 'tenant-suspended', 'A empresa está suspensa. Dá para ler e baixar, mas não para mudar.'],
+		[
+			409,
+			'tenant-unavailable',
+			'Não é possível entrar nesta empresa agora. Fale com quem convidou você: este convite continua valendo até vencer.'
+		],
 		[404, 'not-found', 'Isto não existe mais ou você não tem mais acesso.'],
 		[409, 'tenant-limit', 'Você já é Dono de 5 empresas, o máximo por enquanto.'],
 		[409, 'last-owner', 'Você é o único Dono. Torne outra pessoa Dono antes de sair.'],

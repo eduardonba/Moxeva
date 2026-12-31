@@ -1,7 +1,6 @@
-import { error, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
-import { FORBIDDEN_MESSAGE } from '#lib/config/messages.js';
 import { newBudgetSchema, type NewBudgetData } from '#lib/schemas/budget.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse } from '#lib/server/api/form.js';
@@ -9,11 +8,12 @@ import { planNotice } from '#lib/server/api/plan.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
 import { isUuid } from '#lib/utils/uuid.js';
+import { requirePermission } from '#lib/server/auth/require.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { tenant } = await event.parent();
-	if (!tenant.permissions.includes('budgets.write')) error(403, FORBIDDEN_MESSAGE);
+	requirePermission(tenant, 'budgets.write');
 	const id = event.url.searchParams.get('cliente') ?? '';
 	const [found, limit] = await Promise.all([
 		isUuid(id)

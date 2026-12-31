@@ -8,7 +8,12 @@ const members = { items: [], page: 1, page_size: 25, total: 0, assignable_roles:
 
 function eventWith(
 	respond: (path: string) => Response,
-	options: { search?: string; permissions?: string[]; body?: Record<string, string> } = {}
+	options: {
+		search?: string;
+		permissions?: string[];
+		suspension?: object;
+		body?: Record<string, string>;
+	} = {}
 ) {
 	const url = new URL(`https://app.exemplo/t/atelie-lume/membros${options.search ?? ''}`);
 	const send = vi.fn((request: Request) => {
@@ -20,7 +25,12 @@ function eventWith(
 		url,
 		params: { slug: 'atelie-lume' },
 		parent: () =>
-			Promise.resolve({ tenant: { permissions: options.permissions ?? ['members.read'] } }),
+			Promise.resolve({
+				tenant: {
+					permissions: options.permissions ?? ['members.read'],
+					suspension: options.suspension ?? null
+				}
+			}),
 		cookies: { get: () => 'a1'.repeat(32) } as unknown as Cookies,
 		getClientAddress: () => '203.0.113.9',
 		request: new Request(url, { method: 'POST', body: new URLSearchParams(options.body) })
@@ -58,6 +68,20 @@ describe('carga', () => {
 			invitations: [],
 			form: { data: { email: '', role: 'viewer' } }
 		});
+	});
+
+	it('com a empresa suspensa, ninguém é gerenciável', async () => {
+		const respond = (path: string) => {
+			const item = { id: ID, manageable: true };
+			return Response.json(path.includes('/members') ? { ...members, items: [item] } : [item]);
+		};
+		for (const suspension of [undefined, { since: '2027-01-12T15:00:00Z', reason: null }]) {
+			const manageable = !suspension;
+			expect(await load(eventWith(respond, { suspension }).event)).toMatchObject({
+				members: { items: [{ manageable }] },
+				invitations: [{ manageable }]
+			});
+		}
 	});
 
 	it.each([

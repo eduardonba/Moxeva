@@ -623,7 +623,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 - Na lista de empresas, a palavra "Suspensa" ao lado do nome, e não só uma cor.
 - Na auditoria da empresa: "Moxeva mudou o plano de Grátis para Equipe", "Moxeva suspendeu a empresa", "Moxeva reativou a empresa".
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -633,7 +633,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 | `toda ação tem frase` | O teste que já existe cobre as ações novas |
 | Convite e link | Os textos da tabela do começo deste plano |
 
-- [ ] **Step 2 a 4.** **Step 5: Commit** `feat(web): aviso de empresa suspensa`
+- [x] **Step 2 a 4.** **Step 5: Commit** `feat(web): aviso de empresa suspensa`
 
 ### Task 8: Ponta a ponta, medidas e o computador de desenvolvimento
 

@@ -2,6 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import type { Suspension } from '#lib/features/tenants/suspension.js';
 import Layout from './+layout.svelte';
 
 vi.mock('$app/state', () => ({
@@ -10,7 +11,11 @@ vi.mock('$app/state', () => ({
 
 const children = createRawSnippet(() => ({ render: () => '<p>Conteúdo da página</p>' }));
 
-const renderLayout = (company = 'Ateliê Lume', person = 'Ana') =>
+const renderLayout = (
+	company = 'Ateliê Lume',
+	person = 'Ana',
+	suspension: Suspension | null = null
+) =>
 	render(Layout, {
 		data: {
 			me: {
@@ -26,7 +31,7 @@ const renderLayout = (company = 'Ateliê Lume', person = 'Ana') =>
 				role: 'owner',
 				permissions: ['tenant.update'],
 				logo_updated_at: null,
-				suspension: null
+				suspension
 			}
 		},
 		params: { slug: 'atelie-lume' },
@@ -54,6 +59,19 @@ describe('área da empresa', () => {
 		await expect.element(switcher()).toHaveTextContent('Ateliê Lume');
 		await expect.element(userMenu()).toHaveTextContent('Ana');
 		await expect.element(page.getByRole('main').getByText('Conteúdo da página')).toBeVisible();
+	});
+
+	it('a faixa de suspensa fica acima da página, e só quando ela está', async () => {
+		const notice = page.getByRole('main').getByRole('note', { name: 'Empresa suspensa' });
+		const { unmount } = await renderLayout();
+		await expect.element(notice).not.toBeInTheDocument();
+		await unmount();
+		await renderLayout('Ateliê Lume', 'Ana', { since: '2027-01-12T15:00:00Z', reason: 'abuse' });
+		await expect.element(notice).toBeVisible();
+		const content = page.getByText('Conteúdo da página').element();
+		expect(
+			notice.element().compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	});
 
 	it('a 375px, com nomes longos, ainda dá para ler a empresa e abrir os dois menus', async () => {

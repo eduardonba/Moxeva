@@ -1,18 +1,18 @@
-import { error, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
-import { FORBIDDEN_MESSAGE } from '#lib/config/messages.js';
 import { describeCustomer, toCustomerForm } from '#lib/features/customers/customer.js';
 import { customerSchema, toCustomerBody, type CustomerData } from '#lib/schemas/customer.js';
 import { apiFor } from '#lib/server/api/client.js';
 import { applyProblem, refuse, refuseStale } from '#lib/server/api/form.js';
 import { failLoad } from '#lib/server/api/problem.js';
 import type { FormMessage } from '#lib/utils/api-form.js';
+import { requirePermission } from '#lib/server/auth/require.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { tenant } = await event.parent();
-	if (!tenant.permissions.includes('customers.write')) error(403, FORBIDDEN_MESSAGE);
+	requirePermission(tenant, 'customers.write');
 	const result = await apiFor(event).GET('/v1/t/{slug}/customers/{id}', {
 		params: { path: event.params }
 	});

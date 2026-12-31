@@ -2,6 +2,7 @@
 import { resolve } from '$app/paths';
 import type { components } from '#lib/api/schema.js';
 import { ROLE_LABEL } from '#lib/features/tenants/roles.js';
+import { REASON_LABEL } from '#lib/features/tenants/suspension.js';
 import { formatCurrency, formatDay } from '#lib/utils/format.js';
 
 type Schemas = components['schemas'];
@@ -176,7 +177,10 @@ export const SENTENCES: Record<TenantAction, (entry: AuditEntry, slug: string) =
 		planChange(entry)
 	],
 	'platform.plan_changed': (entry) => ['mudou o plano da empresa', planChange(entry)],
-	'platform.tenant_suspended': () => ['suspendeu a empresa'],
+	'platform.tenant_suspended': ({ details: { suspension_reason: reason } }) => [
+		'suspendeu a empresa',
+		reason ? ` (${REASON_LABEL[reason]})` : ''
+	],
 	'platform.tenant_reactivated': () => ['reativou a empresa'],
 	'access.denied': ({ details: { permission } }) => [
 		'tentou fazer algo sem permissão',

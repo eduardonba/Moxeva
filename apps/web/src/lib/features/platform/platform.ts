@@ -1,18 +1,11 @@
 /** O que a administração do Moxeva mostra: os motivos, as situações e as frases dos registros. */
 import type { components } from '#lib/api/schema.js';
+import { REASON_LABEL, type SuspensionReason } from '#lib/features/tenants/suspension.js';
 
 type Schemas = components['schemas'];
 
 export type PlatformTenant = Schemas['PlatformTenant'];
 export type PlatformAuditEntry = Schemas['PlatformAuditEntry'];
-export type SuspensionReason = Schemas['SuspensionReason'];
-
-export const REASON_LABEL: Record<SuspensionReason, string> = {
-	abuse: 'uso indevido',
-	security: 'segurança',
-	court_order: 'pedido judicial',
-	other: 'outro motivo'
-};
 
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

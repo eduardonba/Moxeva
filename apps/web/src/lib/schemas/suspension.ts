@@ -1,4 +1,5 @@
-import { REASONS, type SuspensionReason } from '#lib/features/platform/platform.js';
+import { REASONS } from '#lib/features/platform/platform.js';
+import type { SuspensionReason } from '#lib/features/tenants/suspension.js';
 import { z } from './zod.js';
 
 export type SuspensionData = { reason: SuspensionReason | ''; address: string };

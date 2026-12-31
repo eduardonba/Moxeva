@@ -37,6 +37,7 @@ describe('describeAudit', () => {
 		replaced: 1,
 		role: 'sales',
 		permission: 'catalog.write',
+		suspension_reason: 'abuse',
 		decision: 'approved',
 		amount: '74.03',
 		invitations_revoked: 2,
@@ -96,6 +97,13 @@ describe('describeAudit', () => {
 			'platform.plan_changed',
 			{ details: { plan_change: { from: 'Grátis', to: 'Equipe' } } }
 		],
+		[
+			'Moxeva suspendeu a empresa (uso indevido).',
+			'platform.tenant_suspended',
+			{ details: { suspension_reason: 'abuse' } }
+		],
+		// O motivo que a empresa não vê chega vazio.
+		['Moxeva suspendeu a empresa.', 'platform.tenant_suspended'],
 		['Moxeva reativou a empresa.', 'platform.tenant_reactivated'],
 		[
 			'Ana marcou a troca do plano da empresa de Equipe para Grátis, a partir de 01/02/2027.',

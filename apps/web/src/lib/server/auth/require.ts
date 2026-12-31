@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
+import type { components } from '#lib/api/schema.js';
+import { FORBIDDEN_MESSAGE, SUSPENDED_MESSAGE, UNAVAILABLE_MESSAGE } from '#lib/config/messages.js';
 import type { Account } from './session.js';
 
 /**
@@ -10,4 +11,12 @@ import type { Account } from './session.js';
 export function requireMe(locals: App.Locals): Account {
 	if (locals.session.kind !== 'active') error(503, UNAVAILABLE_MESSAGE);
 	return locals.session.me;
+}
+
+type Tenant = Pick<components['schemas']['TenantDetails'], 'permissions' | 'suspension'>;
+
+/** Barra a página de quem não pode usá-la, e diz se é pela função ou porque a empresa parou. */
+export function requirePermission(tenant: Tenant, permission: Tenant['permissions'][number]): void {
+	if (tenant.permissions.includes(permission)) return;
+	error(403, tenant.suspension ? SUSPENDED_MESSAGE : FORBIDDEN_MESSAGE);
 }

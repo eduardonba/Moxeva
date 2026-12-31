@@ -29,11 +29,14 @@ export const load: PageServerLoad = async (event) => {
 	]);
 	if (!members.data) failLoad(event, members);
 	if (!invitations.data) failLoad(event, invitations);
+	// A API diz quem a pessoa poderia gerenciar. Com a empresa suspensa, ninguém.
+	const readable = <T extends { manageable: boolean }>(items: T[]): T[] =>
+		tenant.suspension ? items.map((item) => ({ ...item, manageable: false })) : items;
 	return {
 		form,
 		planNotice: limit,
-		members: members.data,
-		invitations: invitations.data,
+		members: { ...members.data, items: readable(members.data.items) },
+		invitations: readable(invitations.data),
 		/** O mesmo instante no servidor e no navegador, para o texto não mudar ao carregar. */
 		now: Date.now()
 	};
