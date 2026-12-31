@@ -227,6 +227,8 @@ describe('proxyRequest', () => {
 				});
 				const response = await proxyRequest(input(request, path), options(fetchMock));
 				expect(response.status, path).toBe(404);
+				// O 404 da API tem o id. A falta dele diria que este não passou por ela.
+				expect(response.headers.get('x-request-id')).toBe('req-1');
 				expect(await response.json()).toEqual({
 					type: 'not-found',
 					title: 'Recurso não encontrado',

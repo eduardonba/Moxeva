@@ -1345,6 +1345,8 @@ export interface components {
 			permission: components['schemas']['Permission'] | null;
 			plan_change: components['schemas']['NameChange'] | null;
 			price_change: components['schemas']['AmountChange'] | null;
+			/** @description Já estava suspensa: só o motivo mudou. */
+			reason_changed: boolean;
 			/**
 			 * Format: int32
 			 * @description Versão da proposta que esta substituiu.

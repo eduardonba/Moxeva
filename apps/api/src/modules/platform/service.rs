@@ -139,7 +139,8 @@ pub async fn suspend(
     let mut tx = admin.db.begin().await?;
     let id = repo::find(&mut tx, slug).await?;
     repo::lock(&mut tx, id).await?;
-    let changes = match repo::suspended_for(&mut tx, id).await? {
+    let current = repo::suspended_for(&mut tx, id).await?;
+    let changes = match current {
         Some(current) if current == reason => return Ok(()),
         Some(current) => json!({ "reason": { "from": current, "to": reason } }),
         None => json!({ "reason": reason }),
@@ -147,7 +148,15 @@ pub async fn suspend(
     repo::suspend(&mut tx, id, reason).await?;
     let action = PlatformAction::TenantSuspended;
     record(&mut tx, state, admin, action, id, Some(changes)).await?;
-    let shown = reason.shown().map(|reason| json!({ "reason": reason }));
+    // A empresa vê que o motivo mudou, e não de qual para qual: um dos dois pode ser sigiloso.
+    let mut shown = serde_json::Map::new();
+    if let Some(reason) = reason.shown() {
+        shown.insert("reason".into(), json!(reason));
+    }
+    if current.is_some() {
+        shown.insert("changed".into(), true.into());
+    }
+    let shown = (!shown.is_empty()).then_some(Value::Object(shown));
     audit::record_for_tenant(&mut tx, id, action, shown).await?;
     Ok(tx.commit().await?)
 }

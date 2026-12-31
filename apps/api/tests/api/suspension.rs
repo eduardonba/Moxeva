@@ -519,7 +519,11 @@ async fn suspender_trocar_o_motivo_e_reativar() {
         left_for(&app, &tenant).await,
         [
             (suspended.to_owned(), None, json!({ "reason": "abuse" })),
-            (suspended.to_owned(), None, json!({ "reason": "other" })),
+            (
+                suspended.to_owned(),
+                None,
+                json!({ "reason": "other", "changed": true })
+            ),
             (reactivated.to_owned(), None, Value::Null),
         ]
     );
@@ -586,6 +590,9 @@ async fn pedido_judicial_nao_e_mostrado() {
     assert_eq!(item["action"], "platform.tenant_suspended");
     assert_eq!(item["by"], Value::Null);
     assert_eq!(item["details"]["suspension_reason"], Value::Null);
+    // Mudar o motivo não é suspender de novo, e a trilha diz qual dos dois foi.
+    assert_eq!(item["details"]["reason_changed"], true);
+    assert_eq!(audit.body["items"][1]["details"]["reason_changed"], false);
     assert_eq!(
         audit.body["items"][1]["details"]["suspension_reason"],
         "abuse"
@@ -593,7 +600,7 @@ async fn pedido_judicial_nao_e_mostrado() {
     for reply in [&details, &audit] {
         assert!(!reply.text.contains("court"), "{}", reply.text);
     }
-    assert_eq!(left_for(app, tenant).await[1].2, Value::Null);
+    assert_eq!(left_for(app, tenant).await[1].2, json!({ "changed": true }));
     // A administração guarda e vê.
     assert_eq!(
         office.log().await[1].2,

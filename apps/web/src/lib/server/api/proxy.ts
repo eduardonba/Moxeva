@@ -134,9 +134,14 @@ export async function proxyRequest(input: ProxyInput, options: ProxyOptions): Pr
 	}
 
 	const target = buildUpstreamUrl(options.baseUrl, input.path, input.search);
-	if (reachesAdmin(target)) return problem(404, 'not-found', 'Recurso não encontrado');
-
 	const requestId = (options.requestId ?? (() => crypto.randomUUID()))();
+	if (reachesAdmin(target)) {
+		const missing = problem(404, 'not-found', 'Recurso não encontrado');
+		// Como o da API: sem o id, daria para saber que este não passou por ela.
+		missing.headers.set('x-request-id', requestId);
+		return missing;
+	}
+
 	const doFetch = options.fetch ?? fetch;
 	const hasBody = method !== 'GET' && method !== 'HEAD';
 

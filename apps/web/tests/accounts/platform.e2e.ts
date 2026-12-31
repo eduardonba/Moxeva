@@ -55,15 +55,16 @@ async function suspend(page: Page, address: string, reason = 'Uso indevido') {
 
 test('quem não administra vê a página de um endereço que não existe', async ({ page }) => {
 	/** Tudo o que a resposta diz, sem o que muda a cada pedido. */
-	const answer = async (path: string, method = 'GET') => {
+	const answer = async (path: string, method = 'GET', accept = 'text/html') => {
 		const response = await page.request.fetch(path, {
 			method,
-			headers: { accept: 'text/html', origin: new URL(page.url()).origin },
+			maxRedirects: 0,
+			headers: { accept, origin: new URL(page.url()).origin },
 			...(method === 'POST' && { form: { password: PASSWORD, plan: 'team' } })
 		});
 		const headers = { ...response.headers() };
 		const nonce = /'nonce-([^']+)'/.exec(headers['content-security-policy'])?.[1] ?? 'sem nonce';
-		for (const name of ['date', 'etag', 'content-length']) delete headers[name];
+		for (const name of ['date', 'etag', 'content-length', 'x-request-id']) delete headers[name];
 		const clean = (text: string) =>
 			text
 				.replaceAll(nonce, 'NONCE')
@@ -82,15 +83,28 @@ test('quem não administra vê a página de um endereço que não existe', async
 			expect(unknown[0]).toBe(404);
 			expect(await answer(path), path).toEqual(unknown);
 		}
-		for (const path of ['/admin/entrar?/entrar', '/admin/empresas/atelie-lume?/plano']) {
-			const [status, , body] = await answer(path, 'POST');
-			const [, , unknown] = await answer(path.replace('admin', 'inventado').split('?')[0]);
-			expect(status, path).toBe(404);
-			expect(body, path).toEqual(unknown);
+		// O SvelteKit responde a estes por outros caminhos, alguns antes de abrir a página.
+		const others = [
+			['/admin/'],
+			['/%61dmin'],
+			['/admin/__data.json'],
+			['/admin/__data.json?x-sveltekit-invalidated=1'],
+			['/admin/entrar/__data.json?x-sveltekit-invalidated=001'],
+			['/admin', 'POST'],
+			['/admin/registros', 'PUT'],
+			['/admin/entrar', 'OPTIONS'],
+			['/admin/entrar?/entrar', 'POST'],
+			['/admin/entrar?/entrar', 'POST', 'application/json'],
+			['/admin/empresas/atelie-lume?/plano', 'POST'],
+			['/api/v1/admin/tenants']
+		] as const;
+		for (const [path, method, accept] of others) {
+			const unknown = path.replace(/admin|%61dmin/, 'inventado');
+			expect(await answer(path, method, accept), `${method} ${path}`).toEqual(
+				await answer(unknown, method, accept)
+			);
 		}
-		for (const path of ['/api/v1/admin/tenants', '/api/v1/x/%2e%2e/admin/session']) {
-			expect((await answer(path))[0], path).toBe(404);
-		}
+		expect((await answer('/api/v1/x/%2e%2e/admin/session'))[0]).toBe(404);
 	};
 	await page.goto('/');
 	await compare();

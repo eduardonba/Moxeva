@@ -1,7 +1,9 @@
 import { redirect } from '@sveltejs/kit';
 // No SvelteKit 3 os tipos de hooks ficam em '@sveltejs/kit/hooks'.
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { ADMIN_GATE } from '#lib/config/admin-gate.js';
 import { loginPath } from '#lib/server/api/problem.js';
+import { mayOpenAdmin } from '#lib/server/auth/admin.js';
 import { loadSession } from '#lib/server/auth/session.js';
 import { checkAddressHeader } from '#lib/server/client-address.js';
 import { applyThemePlaceholder, THEME_COOKIE } from '#lib/theme/theme.js';
@@ -33,6 +35,10 @@ const inGroup = (routeId: string | null, group: string) =>
 export const init: ServerInit = () => checkAddressHeader(process.env);
 
 export const handle: Handle = async ({ event, resolve }) => {
+	// A pergunta de `reroute`. De fora, o pedido nunca é interno, e segue até o 404 de todo endereço.
+	if (event.isSubRequest && event.url.pathname === ADMIN_GATE) {
+		return new Response(null, { status: (await mayOpenAdmin(event)) ? 204 : 404 });
+	}
 	const routeId = event.route.id;
 	const isPrivate = inGroup(routeId, '(app)');
 	const mayHaveToken = inGroup(routeId, '(auth)');

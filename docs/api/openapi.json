@@ -6909,7 +6909,8 @@
           "price_change",
           "plan_change",
           "starts_on",
-          "suspension_reason"
+          "suspension_reason",
+          "reason_changed"
         ],
         "properties": {
           "amount": {
@@ -6999,6 +7000,10 @@
                 "type": "null"
               }
             ]
+          },
+          "reason_changed": {
+            "type": "boolean",
+            "description": "Já estava suspensa: só o motivo mudou."
           },
           "replaced": {
             "type": [

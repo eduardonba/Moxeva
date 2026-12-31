@@ -918,10 +918,10 @@ async fn acao_e_formato_desconhecidos() {
     assert_eq!(odd["action"], "customer.created");
     for item in [new, odd] {
         for (key, value) in item["details"].as_object().unwrap() {
-            let empty = if key == "fields" {
-                json!([])
-            } else {
-                json!(null)
+            let empty = match key.as_str() {
+                "fields" => json!([]),
+                "reason_changed" => json!(false),
+                _ => json!(null),
             };
             assert_eq!(value, &empty, "{key}");
         }

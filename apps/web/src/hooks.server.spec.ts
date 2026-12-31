@@ -1,6 +1,7 @@
 import { isRedirect, type RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Handle } from '@sveltejs/kit/hooks';
+import { ADMIN_GATE } from '#lib/config/admin-gate.js';
 import { handle } from './hooks.server.js';
 
 type Resolve = Parameters<Handle>[0]['resolve'];
@@ -18,17 +19,27 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function run(
 	routeId: string | null,
-	options: { path?: string; signedIn?: boolean; theme?: string; status?: number } = {}
+	options: {
+		path?: string;
+		signedIn?: boolean;
+		admin?: boolean;
+		internal?: boolean;
+		theme?: string;
+		status?: number;
+	} = {}
 ) {
 	const locals = {} as App.Locals;
 	const url = new URL(`https://app.exemplo${options.path ?? '/conta'}`);
 	const event = {
 		cookies: {
-			get: (name: string) =>
-				name === 'moxeva-theme' ? options.theme : options.signedIn ? TOKEN : undefined,
+			get: (name: string) => {
+				if (name === 'moxeva-theme') return options.theme;
+				return (name === '__Host-admin' ? options.admin : options.signedIn) ? TOKEN : undefined;
+			},
 			delete: vi.fn()
 		},
 		getClientAddress: () => '203.0.113.9',
+		isSubRequest: options.internal ?? false,
 		locals,
 		request: new Request(url),
 		route: { id: routeId },
@@ -157,5 +168,39 @@ describe('headers', () => {
 		const { response } = await run('/', { theme: 'dark' });
 		expect(await response?.text()).toContain('data-theme="dark"');
 		expect(response?.headers.has('x-robots-tag')).toBe(false);
+	});
+});
+
+describe('se a administração existe para quem pede', () => {
+	const gate = { path: ADMIN_GATE, internal: true, signedIn: true };
+	const answer = (status: number) => stubApi(() => Promise.resolve(Response.json({}, { status })));
+
+	it.each([
+		['administra', 200, false, 204],
+		['administra, sem a senha', 200, true, 204],
+		['não administra', 404, false, 404],
+		['perdeu o acesso', 404, true, 404],
+		['a API falhou, e a senha nunca foi digitada', 503, false, 404],
+		['passou do limite, e a senha nunca foi digitada', 429, false, 404],
+		['a API falhou no meio do trabalho', 503, true, 204]
+	])('%s', async (_, status, admin, expected) => {
+		answer(status);
+		const { response, resolve } = await run(null, { ...gate, admin });
+		expect(response?.status).toBe(expected);
+		expect(resolve).not.toHaveBeenCalled();
+	});
+
+	it('sem conta, não gasta um pedido à API', async () => {
+		const fetchFn = answer(200);
+		const { response } = await run(null, { ...gate, signedIn: false, admin: true });
+		expect(response?.status).toBe(404);
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
+	it('de fora, a pergunta é um endereço como outro qualquer', async () => {
+		const fetchFn = answer(200);
+		const { resolve } = await run(null, { ...gate, internal: false, status: 404 });
+		expect(resolve).toHaveBeenCalled();
+		expect(fetchFn).not.toHaveBeenCalled();
 	});
 });
