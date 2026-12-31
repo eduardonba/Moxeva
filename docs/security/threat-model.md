@@ -108,9 +108,15 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 ### 3.5 Área administrativa
 | STRIDE | Ameaça | Mitigação | Status |
 |---|---|---|---|
-| E | Usuário comum acessa rotas admin | `platform_admins` concedido só via CLI; sub-router separado; pool `app_admin` | Plan. (6) |
-| S | Sessão admin roubada | Sessões curtas (30 min inatividade), MFA prioritário | Plan. (6+) |
-| R | Ação admin sem rastro | Auditoria obrigatória de toda ação | Plan. (6) |
+| E | Usuário comum chega à administração | Acesso só por comando no servidor; 404 para todos os outros; rotas, sessão e conexão ao banco separadas; o proxy do navegador não chega a ela | **Impl.** (`platform_access.rs`, `platform_command.rs`, `proxy.spec.ts`) |
+| I | Descobrir quem administra, ou que a administração está ligada | A resposta é a de um endereço que não existe, em qualquer pedido, também no limite de pedidos e com a API ou o banco fora do ar; a empresa só lê "Moxeva". O endereço `/admin` aparece no JavaScript público do site: o que se esconde é o conteúdo e quem o usa | **Impl.** (`platform_access.rs`, `platform_tenants.rs`, `hooks.spec.ts`, `hooks.server.spec.ts`, `platform.e2e.ts`) |
+| S | Sessão da administração roubada | Senha de novo, 30 minutos e 8 horas; cookie próprio, que não vale sem a sessão comum que o abriu. **Falta na Etapa 7:** o segundo fator. Até lá, a API se recusa a iniciar com a administração em produção | **Impl.**, menos o segundo fator (`platform_access.rs`, `shared/config.rs`) |
+| S | Adivinhar a senha a partir de uma sessão comum roubada | Cinco erros em 15 minutos por pessoa, cada um registrado | **Impl.** (`platform_access.rs`) |
+| I | Uma falha na administração expor clientes, valores ou propostas | O banco não dá essas colunas à role `app_admin`, e um teste percorre todas | **Impl.** (`platform_schema.rs`) |
+| R | Ação sem rastro | Registro na mesma transação: sem ele, nada acontece. Abrir a página de uma empresa também é registrado | **Impl.** (`platform_tenants.rs`, `suspension.rs`) |
+| E | Uma empresa suspensa mudar algo por uma rota esquecida, um pedido já em andamento, um convite ou um link | Recusa pelo método, no ponto que confere a permissão, e de novo por gatilho em cada tabela | **Impl.** (`suspension.rs`, `platform_schema.rs`) |
+| I | O cliente ou o convidado descobrir que a empresa está suspensa | O link responde como um inventado; o convite só diz que não é possível entrar agora | **Impl.** (`suspension.rs`, `platform.e2e.ts`) |
+| I | A empresa saber de um pedido judicial pela tela | Suspensa por esse motivo, ela vê a suspensão sem o motivo, na faixa, na auditoria e na API. O que o Moxeva pode ou deve contar é pergunta para um advogado | **Impl.** (`suspension.rs`) |
 
 ### 3.6 Exportação de documentos (PDF), logo e painel
 | STRIDE | Ameaça | Mitigação | Status |
@@ -155,4 +161,5 @@ A API e o banco **não** são superfícies diretas: ficam na rede interna.
 | Quem administra uma empresa descobre se um e-mail participa **dela** ao convidá-lo | Essa pessoa já vê a lista de membros | Se surgir uma função que convida sem ver a lista |
 | Quem cria uma empresa com o nome de outra percebe, pelo sufixo do endereço, que o endereço simples já existe | Endereços únicos sempre revelam isso; não mostra de quem é, e cada pessoa só pode criar 5 | Se os endereços virarem públicos |
 | Senhas das roles do banco em variáveis de ambiente no ambiente local | Apenas desenvolvimento; produção usará Docker secrets | Etapa 7 |
+| A administração alcança, no banco, nome e e-mail de qualquer conta | `users` não tem RLS, e a busca pelo e-mail do Dono precisa dela. A API só devolve os dos Donos | Se a administração for usada por mais gente |
 | Um Dono rebaixado no instante em que troca o plano ainda consegue trocar | A janela é de milissegundos, nada é cobrado e a troca fica na auditoria com o nome dele. Convites e membros, que dão poder a alguém, conferem a função de novo depois da trava | Quando houver cobrança de verdade |

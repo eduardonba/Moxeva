@@ -1,6 +1,6 @@
 # Etapa 6, bloco 3 — Administração do Moxeva: plano de implementação
 
-> **Situação:** **aprovado em 2026-12-31**, com as [cinco recomendações do fim](#escolhas). A programação começou no mesmo dia, a partir de `56dc930`. A migration, os privilégios e as recusas foram ensaiados num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
+> **Situação:** **aprovado em 2026-12-31**, com as [cinco recomendações do fim](#escolhas). A programação foi feita no mesmo dia, a partir de `56dc930` ([relatório](etapa-6-bloco-3-decisoes-e-pendencias.md)). **Falta o passo 1 da Tarefa 8**, no computador de desenvolvimento. A migration, os privilégios e as recusas foram ensaiados num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
 **Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas) e ao [que acontece com uma empresa suspensa](#o-que-acontece-com-uma-empresa-suspensa).
 
@@ -753,12 +753,12 @@ A cópia só é apagada depois da conferência.
 
 ### Task 9: Documentação, revisão e fechamento
 
-- [ ] **Step 1:** Marcar os critérios do bloco 3 na especificação, cada um com o arquivo que o prova.
-- [ ] **Step 2:** Atualizar `modelo-de-dados.md` (três tabelas, o gatilho e o que `app_admin` alcança), `security-architecture.md`, `threat-model.md` (3.5, link e convite de empresa suspensa), `security-checklist.md`, `security-test-results.md`, `docs/api/openapi.json` e o README. A ADR-0008 não se edita: a 0020 já diz o que muda nela. A ADR-0020 passa a "aceita" quando este plano for aprovado.
-- [ ] **Step 3:** Pôr na lista da Etapa 7: segundo fator para a administração, e só então tirar a recusa de `API_ENV=production`.
-- [ ] **Step 4:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
-- [ ] **Step 5:** Relatório em português simples: o que foi feito, o que não foi verificado e cada decisão com o custo de mudar.
-- [ ] **Step 6: Commit** `docs: administração do Moxeva`
+- [x] **Step 1:** Marcar os critérios do bloco 3 na especificação, cada um com o arquivo que o prova.
+- [x] **Step 2:** Atualizar `modelo-de-dados.md` (três tabelas, o gatilho e o que `app_admin` alcança), `security-architecture.md`, `threat-model.md` (3.5, link e convite de empresa suspensa), `security-checklist.md`, `security-test-results.md`, `docs/api/openapi.json` e o README. A ADR-0008 não se edita: a 0020 já diz o que muda nela. A ADR-0020 passa a "aceita" quando este plano for aprovado.
+- [x] **Step 3:** Pôr na lista da Etapa 7: segundo fator para a administração, e só então tirar a recusa de `API_ENV=production`.
+- [x] **Step 4:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
+- [x] **Step 5:** Relatório em português simples: o que foi feito, o que não foi verificado e cada decisão com o custo de mudar.
+- [x] **Step 6: Commit** `docs: administração do Moxeva`
 
 ## Critérios de pronto e onde cada um é provado
 

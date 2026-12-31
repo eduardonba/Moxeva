@@ -17,8 +17,9 @@ Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 2
 | Quem está numa suspensa e noutra normal | Continua gravando na normal e cria uma empresa nova | `suspension.rs` (`quem_tambem_esta_numa_suspensa_segue_na_outra`), `platform.e2e.ts` | Passou |
 | Proxy do navegador | Não chega à administração, com o endereço escrito de qualquer jeito, nem repassa o cookie dela | `proxy.spec.ts`, `platform.e2e.ts` | Passou |
 | Ponta a ponta | Do comando à tela; suspender e reativar com administração, Dono, cliente e convidado de páginas abertas; tirar o acesso; só com o teclado; sem JavaScript; acessibilidade de 12 telas nos dois temas, a 375 px e no computador | Playwright, `tests/accounts` | Passou |
-| Testes dos testes | 42 quebras de propósito, uma por vez, numa cópia do repositório | Scripts temporários | 42 percebidas, duas delas só pela ponta a ponta (abaixo) |
-| Suítes | 654 testes da API, 1.542 do Vitest, 117 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+| Testes dos testes | 50 quebras de propósito, uma por vez | Scripts temporários | 50 percebidas, duas delas só pela ponta a ponta (abaixo) |
+| `/admin` e um endereço inventado | 1.176 pedidos comparados, sem conta e com conta comum: 21 endereços, 7 métodos e 4 tipos de resposta. Inclui a barra no fim e os dados de uma página | Script temporário com `curl`; parte deles em `platform.e2e.ts` | Iguais, fora o que muda a cada pedido |
+| Suítes | 654 testes da API, 1.565 do Vitest, 117 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos. Rodadas depois das correções da revisão | `cargo test`, `vitest`, Playwright | Passou |
 
 **O que foi quebrado de propósito, na API e no banco (28):** `current_user` numa regra; uma coluna a mais para a administração; o gatilho de uma tabela; a suspensão no ponto que confere a permissão, no link e ao sair; a tradução do erro do banco, no geral, no link e no convite; 401 no lugar do 404; os 30 minutos; as 8 horas; a sessão valendo com outra sessão comum; as duas cascatas; o registro da abertura; o motivo judicial na trilha e na tela da empresa; o nome de quem fez na linha da empresa; a API comum gravando `platform.*`; a recusa em produção; outra role na conexão; todos administrando; a senha sem limite; a trava com o Dono; a troca marcada; o cliente arquivado no uso; e a data ao suspender de novo.
 
@@ -26,8 +27,12 @@ Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 2
 
 **Defeitos que a ponta a ponta achou, já corrigidos:**
 
-1. **Dava para separar `/admin` de um endereço inventado:** o texto do erro, escrito dentro da página, era outro. Agora as respostas são idênticas, fora o que muda a cada pedido.
+1. **Dava para separar `/admin` de um endereço inventado:** o texto do erro, escrito dentro da página, era outro. As páginas ficaram idênticas, fora o que muda a cada pedido.
 2. **Depois de suspender pelo teclado, o foco se perdia.** Agora vai para o título da empresa.
+
+**O que a revisão independente achou de importante, já corrigido:** pedidos menos comuns ainda separavam `/admin` de um endereço inventado: a barra no fim (308), os dados de uma página (200) e os métodos que ela não aceita (405 e 204). Agora `reroute` (`src/hooks.ts`) decide antes de o SvelteKit escolher a página. O teste de ponta a ponta ganhou esses casos e foi visto falhar antes. As menores estão no [relatório](../planning/etapa-6-bloco-3-decisoes-e-pendencias.md#o-que-a-revisão-independente-achou). **Oito quebras novas, todas percebidas:** as duas partes de `reroute`; a pergunta interna atendida para quem vem de fora; as duas condições com a API fora do ar; o id no 404 do proxy; o texto do motivo; e a mudança do motivo na trilha da empresa.
+
+**Um cenário do bloco 2 falhou uma vez na suíte inteira** (`plan.e2e.ts`, o limite de propostas). Era do teste, e não do produto: ele procurava um botão enquanto a janela com outro do mesmo nome ainda se fechava. Agora espera a janela fechar, e a suíte inteira passou de novo.
 
 **Tempo de resposta da administração**, da API compilada para uso real, com mil empresas, 109.700 clientes, 139.800 propostas e 310.000 registros. 21 pedidos de cada, também com `plan_cache_mode = force_generic_plan`. A meta da lista é 100 ms:
 

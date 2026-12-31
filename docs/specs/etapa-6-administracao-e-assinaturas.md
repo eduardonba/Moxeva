@@ -1,6 +1,6 @@
 # Etapa 6 — Planos, administração da plataforma, auditoria e dados pessoais
 
-- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Bloco 1: programado, conferido e aprovado em 2026-12-30 ([plano](../planning/etapa-6-bloco-1-plano.md)). Bloco 2: programado, conferido e aprovado em 2026-12-31 ([plano](../planning/etapa-6-bloco-2-plano.md), [relatório](../planning/etapa-6-bloco-2-decisoes-e-pendencias.md)). Bloco 3: [plano](../planning/etapa-6-bloco-3-plano.md) aprovado em 2026-12-31, com as cinco recomendações; programação iniciada no mesmo dia
+- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Bloco 1: programado, conferido e aprovado em 2026-12-30 ([plano](../planning/etapa-6-bloco-1-plano.md)). Bloco 2: programado, conferido e aprovado em 2026-12-31 ([plano](../planning/etapa-6-bloco-2-plano.md), [relatório](../planning/etapa-6-bloco-2-decisoes-e-pendencias.md)). Bloco 3: [plano](../planning/etapa-6-bloco-3-plano.md) aprovado em 2026-12-31, com as cinco recomendações, e programado no mesmo dia; falta aplicar no computador de desenvolvimento e a conferência ([relatório](../planning/etapa-6-bloco-3-decisoes-e-pendencias.md))
 - **Base:** relatório da Etapa 1, seções 5, 7 e 9 ([etapa-1-relatorio-de-planejamento.md](../planning/etapa-1-relatorio-de-planejamento.md)); especificações da [Etapa 4](etapa-4-seguranca-e-autenticacao.md) e da [Etapa 5](etapa-5-modulos-comerciais.md); [modelo de ameaças](../security/threat-model.md), seção 3.5; ADR-0008, ADR-0009, ADR-0018 e ADR-0019
 - **Depende de:** bloco 4 da Etapa 5 concluído. Conferido em 2026-12-30: PDF, logo e painel já foram enviados, com os testes deles, na API (`ae057db`) e no site (`5228ff2`). Faltam as Tarefas 9 (demonstração, ponta a ponta e medições) e 10 (documentação e revisão) do [plano dele](../planning/etapa-5-bloco-4-plano.md)
 - **Muda decisões anteriores:** pede uma ADR nova, a 0020, sobre o acesso da administração e a exclusão de dados. As contradições estão na seção 4
@@ -362,12 +362,12 @@ Primeiro porque os blocos seguintes gravam ações novas, e porque o histórico 
 
 ### Bloco 3 — Administração do Moxeva
 **Pronto quando**
-- [ ] Nenhuma rota concede o acesso; só o comando
-- [ ] Todas as rotas `/v1/admin` dão 404 a quem não é administrador, e o proxy do navegador não chega a elas
-- [ ] A sessão comum não abre a administração, e a administrativa vence em 30 min e 8 h
-- [ ] Direto no banco, `app_admin` não lê cliente, valor, proposta nem senha, e um teste percorre todas as tabelas
-- [ ] Com a auditoria quebrada, nenhuma ação da administração acontece
-- [ ] Empresa suspensa não muda nada por rota nenhuma, e os links dela param
+- [x] Nenhuma rota concede o acesso; só o comando (`tests/api/platform_access.rs`, `platform_command.rs`; no banco, `platform_schema.rs`)
+- [x] Todas as rotas `/v1/admin` dão 404 a quem não é administrador, e o proxy do navegador não chega a elas (`tests/api/platform_access.rs`, `lib/server/api/proxy.spec.ts`, `tests/accounts/platform.e2e.ts`)
+- [x] A sessão comum não abre a administração, e a administrativa vence em 30 min e 8 h (`tests/api/platform_access.rs`)
+- [x] Direto no banco, `app_admin` não lê cliente, valor, proposta nem senha, e um teste percorre todas as tabelas (`tests/api/platform_schema.rs`)
+- [x] Com a auditoria quebrada, nenhuma ação da administração acontece (`tests/api/platform_tenants.rs`, `platform_access.rs`, `platform_command.rs`, `suspension.rs`)
+- [x] Empresa suspensa não muda nada por rota nenhuma, e os links dela param (`tests/api/suspension.rs`, `platform_schema.rs`, `tests/accounts/platform.e2e.ts`)
 
 ### Bloco 4 — Prazos de guarda e exclusão de empresa
 **Pronto quando**
@@ -408,7 +408,7 @@ Nenhuma biblioteca. A configuração ganha `ADMIN_DATABASE_URL`, opcional.
 
 ## 15. O que fica para a Etapa 7
 
-Envio real de e-mail (sem ele, avisos e troca de e-mail só funcionam em desenvolvimento), hospedagem, cópias de segurança e seus prazos, e MFA para a administração. **A administração não deve ser ligada na internet sem MFA.**
+Envio real de e-mail (sem ele, avisos e troca de e-mail só funcionam em desenvolvimento), hospedagem, cópias de segurança e seus prazos, e MFA para a administração. **A administração não deve ser ligada na internet sem MFA:** hoje a API se recusa a iniciar com `ADMIN_DATABASE_URL` em produção, e essa recusa só sai quando o segundo fator existir ([ADR-0020](../decisions/0020-administracao-com-acesso-minimo.md)).
 
 ## 16. Documentos a atualizar
 

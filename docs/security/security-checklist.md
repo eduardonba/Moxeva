@@ -117,7 +117,11 @@ Uma funcionalidade só é considerada concluída quando todos os itens aplicáve
 - [ ] PDF e logo: bibliotecas novas conferidas por `cargo-deny`, `cargo audit` e Trivy no GitHub
 
 ### Administração, planos e auditoria (Etapa 6)
-- [ ] `platform_admins` só via CLI; sub-router e pool separados
+- [x] Administração: acesso só por comando, rotas, sessão e conexão ao banco separadas, e 404 para os outros — `platform_command.rs`, `platform_access.rs`, `proxy.spec.ts`
+- [x] Administração: no banco, só uma lista fechada de colunas, sem cliente, valor, proposta nem senha — `platform_schema.rs`
+- [x] Administração: toda ação registrada, ou não acontece — `platform_tenants.rs`, `suspension.rs`
+- [ ] Administração: segundo fator, e só então tirar a recusa de `API_ENV=production` (Etapa 7)
+- [x] Empresa suspensa: nenhuma rota muda nada, também direto no banco, e os links param — `suspension.rs`, `platform_schema.rs`
 - [x] Auditoria append-only, separada dos logs operacionais — `identity_schema.rs`
 - [x] Auditoria: só Dono e Administrador consultam, só a própria empresa — `audit.rs`, `access.rs`, `audit.e2e.ts`
 - [x] Auditoria: IP, navegador e identificador de pessoa fora de qualquer resposta — `audit.rs`
