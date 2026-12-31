@@ -62,6 +62,8 @@ Seis situações que machucam quem usa e que um teste comum deixaria passar:
 - **`next_plan_at` vira `next_plan_on`, do tipo `date`.** A troca é sempre à meia-noite do dia 1º em São Paulo, e um dia não deixa dúvida de fuso. Se errado: uma coluna.
 - **`started_at` fica de fora**, e entra `created_at`, como nas outras tabelas. Nada o usaria, e a data de cada troca está na auditoria. Se errado: uma coluna.
 - **Um erro a mais, `no-seat`,** para quem aceita um convite sem vaga. `plan-limit` traria o plano e os números de uma empresa em que a pessoa ainda não entrou. Se errado: um tipo de erro.
+- **`limit` ganhou `largest`,** acrescentado durante a programação: diz que não há plano maior. Sem ele, a tela mandaria quem já está no Equipe "mudar de plano", o que não ajudaria. Se errado: um campo do contrato.
+- **A página do plano não tem a trilha "Configurações > Plano",** e a pergunta de descer não fala das propostas. A página é um item do menu, e nem todos abrem Configurações; e a contagem de propostas recomeça no mesmo dia 1º em que a descida vale. Se errado: um texto e um componente.
 - **Preço, nome e limites moram só no banco.** O código não repete a lista de planos: mudar um é uma migration. Se errado: uma lista no Rust, como a das funções.
 
 **Decisões que a especificação deixa em aberto**
@@ -322,7 +324,7 @@ São três consultas, nesta ordem, e **nunca juntas**: travar a assinatura (`FOR
   - `tenants::access::BillingManage`, que a Tarefa 2 usa
   - Nos testes: `TestDb::tenant_named` cria a empresa no **Equipe**, e `TestDb::set_plan(&tenant, "free")` a põe em outro. Sem isso, os testes que já existem com três pessoas ou mais falhariam por um motivo que não é o deles. Empresas criadas pela própria API continuam nascendo no Grátis
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -338,10 +340,10 @@ São três consultas, nesta ordem, e **nunca juntas**: travar a assinatura (`FOR
 | `WITHOUT_RLS` de `identity_schema.rs` | Ganha `plans`, e a lista passa a 7. Um teste novo confere que `app_user` só lê `plans` |
 | `MATRIX` de `common/mod.rs` | `billing.manage` só em `owner` |
 
-- [ ] **Step 2: Ver falhar** `subscriptions_schema::`, com a API de desenvolvimento parada.
-- [ ] **Step 3: Implementar.** `scripts/api.ps1 migrate` no banco de desenvolvimento **só depois** do Step 1 da Tarefa 6, se ele já tiver dados; na nuvem, num banco descartável. Depois, `scripts/api.ps1 prepare`.
-- [ ] **Step 4: Ver passar** `cargo test --workspace` inteiro, porque a base dos testes mudou.
-- [ ] **Step 5: Commit** `feat(api): planos e assinatura no banco`
+- [x] **Step 2: Ver falhar** `subscriptions_schema::`, com a API de desenvolvimento parada.
+- [x] **Step 3: Implementar.** `scripts/api.ps1 migrate` no banco de desenvolvimento **só depois** do Step 1 da Tarefa 6, se ele já tiver dados; na nuvem, num banco descartável. Depois, `scripts/api.ps1 prepare`.
+- [x] **Step 4: Ver passar** `cargo test --workspace` inteiro, porque a base dos testes mudou.
+- [x] **Step 5: Commit** `feat(api): planos e assinatura no banco`
 
 ### Task 2: Ver e trocar o plano
 
@@ -390,7 +392,7 @@ NextPlan     { plan: chave, name, on: dia }
 
 `AuditDetails` ganha `plan_change: { from, to } | null`, com os **nomes** atuais, lidos de `plans`, e `starts_on: dia | null`. Uma chave que não existe mais deixa `plan_change` nulo, e a frase vira "Ana trocou o plano da empresa."
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -408,8 +410,8 @@ NextPlan     { plan: chave, name, on: dia }
 | `chaves_como_no_banco`, `todo_assunto_tem_acoes` | 50 chaves; Empresa passa de 5 a 8 |
 | `as frases da tabela` (site) | As três frases, com e sem detalhes |
 
-- [ ] **Step 2: Ver falhar** `subscription::`. **Step 3: Implementar. Step 4: Ver passar** `subscription::`, `audit::`, `access::` e `action::`; regerar o contrato e os tipos; `pnpm --filter web test:unit`, `check` e `lint`.
-- [ ] **Step 5: Commit** `feat(api): ver e trocar o plano`
+- [x] **Step 2: Ver falhar** `subscription::`. **Step 3: Implementar. Step 4: Ver passar** `subscription::`, `audit::`, `access::` e `action::`; regerar o contrato e os tipos; `pnpm --filter web test:unit`, `check` e `lint`.
+- [x] **Step 5: Commit** `feat(api): ver e trocar o plano`
 
 ### Task 3: Os limites
 
@@ -426,7 +428,7 @@ NextPlan     { plan: chave, name, on: dia }
 - Nos testes da API: `TestDb::race` passa a receber a linha que segura os dois pedidos. Os de membros continuam na da empresa; clientes e propostas param na da assinatura.
 - Nos testes de ponta a ponta: `usePlan(page, address, 'team')`, pela API, para os cenários com três pessoas ou mais, em `a11y`, `budgets`, `customers`, `members` e `proposals`.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -448,8 +450,8 @@ NextPlan     { plan: chave, name, on: dia }
 | `seed_demo.rs` (já existe) | Continua passando, e ganha uma conferência: a empresa está no Grátis e abaixo dos três limites |
 | `problem.spec.ts` | Os quatro textos, no limite e acima dele |
 
-- [ ] **Step 2: Ver falhar** `plan_limits::`. **Step 3: Implementar. Step 4: Ver passar** `cargo test --workspace` inteiro, Vitest e `tests/accounts`.
-- [ ] **Step 5: Commit** `feat(api): limites dos planos`
+- [x] **Step 2: Ver falhar** `plan_limits::`. **Step 3: Implementar. Step 4: Ver passar** `cargo test --workspace` inteiro, Vitest e `tests/accounts`.
+- [x] **Step 5: Commit** `feat(api): limites dos planos`
 
 ### Task 4: A página do plano
 
@@ -474,7 +476,7 @@ NextPlan     { plan: chave, name, on: dia }
 - A mensagem depois de trocar sai da **resposta da API**, e não do botão apertado: outro Dono pode ter mudado o plano nesse meio-tempo.
 - Rodapé: "Os preços são provisórios", e o texto sobre os clientes arquivados, conforme a [escolha 1](#escolhas).
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -485,8 +487,8 @@ NextPlan     { plan: chave, name, on: dia }
 | `todo preço tem o aviso` | Percorre os componentes que usam `price_monthly` e falha se a tela não tiver o texto de demonstração |
 | Menu | Conforme a escolha 2, com o item certo marcado como atual |
 
-- [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** com `pnpm --filter web test:unit`, `check` e `lint`.
-- [ ] **Step 5: Commit** `feat(web): página do plano`
+- [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar** com `pnpm --filter web test:unit`, `check` e `lint`.
+- [x] **Step 5: Commit** `feat(web): página do plano`
 
 ### Task 5: O aviso onde se cria
 
@@ -501,7 +503,7 @@ NextPlan     { plan: chave, name, on: dia }
 - Não abre janela, não tira o botão e não impede de tentar: entre abrir a tela e enviar, uma vaga pode surgir.
 - Só para quem pode criar aquilo. Quem só lê não o vê.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -511,7 +513,7 @@ NextPlan     { plan: chave, name, on: dia }
 | Cadastro rápido de cliente em `orcamentos/novo` | O mesmo, pelo caminho do navegador (`lib/api/browser.ts`) |
 | `/convite` | `no-seat` com a conta aberta e ao criar a conta: o nome continua, a senha não volta |
 
-- [ ] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar. Step 5: Commit** `feat(web): aviso perto do limite do plano`
+- [x] **Step 2: Ver falhar. Step 3: Implementar. Step 4: Ver passar. Step 5: Commit** `feat(web): aviso perto do limite do plano`
 
 ### Task 6: Ponta a ponta, medidas e o banco de desenvolvimento
 
@@ -528,7 +530,7 @@ NextPlan     { plan: chave, name, on: dia }
   5. Contar de novo: iguais. Rodar a [consulta do uso](#a-consulta-do-uso), também como `postgres`, e conferir: toda empresa no Grátis, e quais já passam de um limite.
   6. Diferença ou erro: parar, aplicar o `.down.sql` e avisar. A cópia de segurança fica guardada.
   7. Abrir o site na conta de demonstração, ver o plano e o uso, subir e descer de plano.
-- [ ] **Step 2: Cenários que falham primeiro**
+- [x] **Step 2: Cenários que falham primeiro**
 
 | Cenário | Verificação |
 |---|---|
@@ -540,10 +542,10 @@ NextPlan     { plan: chave, name, on: dia }
 | "Sem JavaScript" | Subir, descer com a pergunta na página, desistir e ser recusado no limite |
 | Acessibilidade | Página do plano nas três situações de uso e com a pergunta aberta, e o aviso nas telas de cadastro: dois temas, 375 px e computador, só com o teclado |
 
-- [ ] **Step 3: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
-- [ ] **Step 4: Medir**, num banco descartável com 10 mil clientes e 20 mil orçamentos: cada contagem, a consulta da tela e 20 cadastros simultâneos na mesma empresa, antes e depois da trava. Repetir com `plan_cache_mode = force_generic_plan`. **Se conferir um limite passar de 10 ms, parar e reavaliar.**
-- [ ] **Step 5: Quebrar de propósito, uma por vez,** e ver um teste falhar: o `NO FORCE`; a conferência da migration; o gatilho; a trava, em cada limite; as duas consultas juntas; `>=` por `>`; o fuso; o filtro da versão 1; o convite vencido; a permissão da rota; o plano que vale agora no `PUT`; o aviso de demonstração.
-- [ ] **Step 6: Commit** `test: planos e limites de ponta a ponta`
+- [x] **Step 3: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
+- [x] **Step 4: Medir**, num banco descartável com 10 mil clientes e 20 mil orçamentos: cada contagem, a consulta da tela e 20 cadastros simultâneos na mesma empresa, antes e depois da trava. Repetir com `plan_cache_mode = force_generic_plan`. **Se conferir um limite passar de 10 ms, parar e reavaliar.**
+- [x] **Step 5: Quebrar de propósito, uma por vez,** e ver um teste falhar: o `NO FORCE`; a conferência da migration; o gatilho; a trava, em cada limite; as duas consultas juntas; `>=` por `>`; o fuso; o filtro da versão 1; o convite vencido; a permissão da rota; o plano que vale agora no `PUT`; o aviso de demonstração.
+- [x] **Step 6: Commit** `test: planos e limites de ponta a ponta`
 
 #### A consulta do uso
 
@@ -573,11 +575,11 @@ ORDER BY t.slug;
 
 ### Task 7: Documentação, revisão e fechamento
 
-- [ ] **Step 1:** Marcar os critérios do bloco 2 na especificação, cada um com o arquivo que o prova.
-- [ ] **Step 2:** Atualizar `modelo-de-dados.md` (as duas tabelas, a ordem das travas, o índice), `security-architecture.md`, `threat-model.md` (limite burlado pela API ou com pedidos juntos), `security-checklist.md` ("Limites de plano verificados no backend"), `security-test-results.md`, `docs/api/openapi.json` e o README. Na especificação da Etapa 4, seções 4.5 e 14, uma nota: as 5 empresas por pessoa **não** passam a depender do plano. Nenhuma ADR neste bloco.
-- [ ] **Step 3:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
-- [ ] **Step 4:** Relatório em português simples: o que foi feito, o que não foi verificado e cada decisão com o custo de mudar.
-- [ ] **Step 5: Commit** `docs: planos, assinatura simulada e limites`
+- [x] **Step 1:** Marcar os critérios do bloco 2 na especificação, cada um com o arquivo que o prova.
+- [x] **Step 2:** Atualizar `modelo-de-dados.md` (as duas tabelas, a ordem das travas, o índice), `security-architecture.md`, `threat-model.md` (limite burlado pela API ou com pedidos juntos), `security-checklist.md` ("Limites de plano verificados no backend"), `security-test-results.md`, `docs/api/openapi.json` e o README. Na especificação da Etapa 4, seções 4.5 e 14, uma nota: as 5 empresas por pessoa **não** passam a depender do plano. Nenhuma ADR neste bloco.
+- [x] **Step 3:** Revisão independente da ramificação inteira, com o [foco da revisão](#foco-da-revisão). Corrigir o que for importante, cada item com um teste que falhava antes.
+- [x] **Step 4:** Relatório em português simples: o que foi feito, o que não foi verificado e cada decisão com o custo de mudar.
+- [x] **Step 5: Commit** `docs: planos, assinatura simulada e limites`
 
 ## Critérios de pronto e onde cada um é provado
 

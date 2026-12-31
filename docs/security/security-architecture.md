@@ -149,6 +149,16 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | O histórico do orçamento não muda, nem direto no banco, e só sai com o orçamento | migration `audit` | `budget_events.rs` |
 | Nome com marcação aparece como texto | `lib/features/audit/AuditList.svelte` | `auditoria/page.svelte.spec.ts` |
 
+### Planos e limites (Etapa 6, bloco 2)
+| Controle | Onde | Verificação |
+|---|---|---|
+| Os limites são conferidos só na API, num lugar só, na transação que grava | `modules/billing/limits.rs` | `plan_limits.rs` |
+| Pedidos simultâneos passam um por vez, com a assinatura da empresa travada; a contagem vem depois da trava, em outra consulta | `modules/billing/limits.rs`, `repo.rs` | `plan_limits.rs` |
+| Só o Dono troca o plano (`billing.manage`); a troca e a auditoria são gravadas juntas, ou nenhuma | `modules/billing/routes.rs`, `service.rs` | `access.rs`, `subscription.rs` |
+| Quem aceita um convite sem vaga não recebe o plano nem os números da empresa | `shared/error.rs` (`NoSeat`) | `plan_limits.rs` |
+| Toda empresa nasce com assinatura, por gatilho; a API não escolhe o plano ao criar, não exclui e não muda o provedor; os planos são só leitura | migration `subscriptions` | `subscriptions_schema.rs` |
+| A migration para e desfaz tudo se não enxergar as empresas ou se alguma ficar sem assinatura | migration `subscriptions` | `subscriptions_schema.rs` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|

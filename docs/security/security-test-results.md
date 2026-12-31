@@ -2,6 +2,53 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-31 — Etapa 6, bloco 2 (planos e limites), ambiente Linux na nuvem
+
+Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 26.4.0 e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. **A migration ainda não foi aplicada no banco de desenvolvimento:** é o único passo do plano que falta, e é feito com uma cópia de segurança antes.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Migration | Toda empresa antiga ganha o Grátis; sem enxergar as empresas, ou com uma de fora, para e desfaz tudo; desfazer e refazer | `subscriptions_schema.rs`, bancos descartáveis | Passou |
+| Assinatura — banco | A API não escolhe o plano ao criar, não exclui, não muda o provedor nem os planos; uma empresa não alcança a de outra | `subscriptions_schema.rs`, `tenant_isolation.rs` | Passou |
+| Limites — valor exato | O último cabe e o seguinte não, chamando a API direto, nos três limites | `plan_limits.rs` | Passou |
+| Limites — concorrência | Dois pela última vaga, nos três limites; mais convites aceitos que vagas; plano trocado no meio de um cadastro | `plan_limits.rs` | Passou |
+| Limites — o que não acrescenta | Acima do limite, ler, editar, arquivar, excluir, cancelar, responder e enviar a versão 2 continuam | `plan_limits.rs` | Passou |
+| Troca de plano | Só o Dono; subir na hora, descer no dia 1º em São Paulo; dois Donos juntos; sem auditoria, nada troca | `subscription.rs`, `access.rs` | Passou |
+| Exposição | Quem aceita um convite sem vaga não recebe o plano nem os números da empresa | `plan_limits.rs` | Passou |
+| Ponta a ponta | Os três limites pela tela, com o aviso antes e sem perder o que foi digitado; descer e desistir; quem não é Dono; convite sem vaga; sem JavaScript; acessibilidade nos dois temas, a 375 px e no computador | Playwright, `tests/accounts` | Passou |
+| Testes dos testes | 26 quebras de propósito, uma por vez, numa cópia do repositório | Script temporário | 26 percebidas, duas só depois de corrigir os testes (abaixo) |
+| Suítes | 595 testes da API, 1.469 do Vitest, 109 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos. Rodadas depois das correções da revisão | `cargo test`, `vitest`, Playwright | Passou |
+
+**O que foi quebrado de propósito:** o `NO FORCE` e as conferências da migration; o gatilho; o RLS; a permissão de gravar em outras colunas (de dois jeitos); a trava, em cada limite, ao aceitar um convite e na troca de plano; a trava e o plano numa consulta só; `<` por `<=`, nos limites e na vaga; o fuso, no começo e no fim do mês; as versões da proposta (de dois jeitos); o convite vencido; o cliente arquivado; a conferência ao desarquivar; o teto de 10.000; a permissão da rota; o plano que vale hoje, na troca e nos limites; e o aviso de demonstração.
+
+**Duas passaram despercebidas na primeira vez, e o código já estava certo nas duas.** Faltava testar a noite do último dia do mês, que em Londres já é o mês seguinte, e o limite novo valendo depois de uma descida. Os testes ganharam os dois casos. As duas quebras da permissão de gravar só foram tentadas depois de a revisão apontar que o teste antigo não as perceberia, e com ele já corrigido.
+
+**Conferir um limite**, como `app_user`, com 9.900 clientes ativos e 19.995 propostas, 1.679 delas no mês. Mediana de 10 rodadas, planejar e executar, no maior dos dois modos (`plan_cache_mode` automático e `force_generic_plan`). A meta é 10 ms:
+
+| Consulta | Mediana | Pior rodada |
+|---|---:|---:|
+| Travar a assinatura | 0,09 ms | 0,65 ms |
+| Ler o plano | 0,18 ms | 1,43 ms |
+| Contar pessoas e convites | 0,40 ms | 2,08 ms |
+| Contar clientes ativos | 2,94 ms | 4,59 ms |
+| Contar propostas do mês | 1,26 ms | 6,38 ms |
+| Contar propostas, com as 19.995 no mesmo mês | 6,21 ms | 7,44 ms |
+
+**A última linha levava 39 ms antes de um ajuste**, porque o começo do mês era calculado de novo a cada proposta. Agora é calculado uma vez, e o resultado é o mesmo. A tela do plano, que conta tudo, responde em 9 ms.
+
+**Cadastros simultâneos na mesma empresa**, com a API compilada para uso real:
+
+| | Sem a trava | Com a trava |
+|---|---:|---:|
+| Um cadastro sozinho | 8,6 ms | 10,8 ms |
+| 20 de uma vez, até o último responder | 44 ms | 153 ms |
+| 250 de uma vez, até o último responder | 0,4 s | 1,5 s |
+| A consulta mais lenta de outra empresa durante os 250 | 0,2 s | 1,2 s |
+
+**A trava tem um preço:** os cadastros de uma empresa andam um por vez. Uma pessoa não passa de 300 pedidos por minuto, e nenhuma consulta de outra empresa falhou. Várias pessoas ao mesmo tempo poderiam passar da espera máxima de 3 s, e isso está nos [riscos](threat-model.md). **E tem um ganho:** sem ela, 250 pedidos juntos puseram até 109 clientes nas 100 vagas que faltavam para o teto de 10.000. Com ela, entraram 100.
+
+**O que não foi testado:** a migration no banco de desenvolvimento; o Windows; e um leitor de tela de verdade.
+
 ## 2026-12-30 — Etapa 6, bloco 1 (auditoria consultável), ambiente Linux na nuvem
 
 Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 26.4.0 e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. **A migration ainda não foi aplicada no banco de desenvolvimento:** é o único passo do plano que falta, e é feito com uma cópia de segurança antes.
