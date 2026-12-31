@@ -17,7 +17,7 @@ Feita em 2026-12-31, no computador de desenvolvimento (Windows), com o site comp
 - **Banco atualizado** (Tarefa 6, passo 1 do plano): só mudaram as duas tabelas novas, a permissão nova e o registro das migrations. As outras tabelas ficaram com a mesma impressão digital.
 - **Uso:** as 2 empresas começaram no Grátis, e nenhuma passa de um limite.
 - **Troca de plano pelo site**, numa cópia do banco, já apagada: subir, marcar a descida, desistir e as três frases na auditoria. No banco de desenvolvimento, a página foi só aberta.
-- **Entrou na `main`** no mesmo dia (PR 9, `6de5a49`).
+- **Entrou na `main`** no mesmo dia (`06e161e`).
 
 ## O que não foi verificado
 

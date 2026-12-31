@@ -19,7 +19,7 @@ Feita em 2026-12-31, no computador de desenvolvimento (Windows), com o site comp
 - **Banco atualizado:** só apareceram as três tabelas novas, vazias, e o registro da migration. As outras tabelas ficaram com a mesma impressão digital.
 - **Acesso dado à conta de demonstração,** a única usada neste computador.
 - **A empresa de demonstração foi suspensa e reativada** pela administração. Nenhuma empresa ficou suspensa.
-- **Entrou na `main`** no mesmo dia (PR 10, `5e3b82b`).
+- **Entrou na `main`** no mesmo dia (`5297156`).
 
 ## O que o CI achou
 

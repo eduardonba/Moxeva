@@ -1,6 +1,6 @@
 # Etapa 6, bloco 3 — Administração do Moxeva: plano de implementação
 
-> **Situação:** **aprovado em 2026-12-31**, com as [cinco recomendações do fim](#escolhas). A programação foi feita no mesmo dia, a partir de `56dc930` ([relatório](etapa-6-bloco-3-decisoes-e-pendencias.md)). **Falta o passo 1 da Tarefa 8**, no computador de desenvolvimento. A migration, os privilégios e as recusas foram ensaiados num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
+> **Situação:** **aprovado em 2026-12-31**, com as [cinco recomendações do fim](#escolhas). A programação foi feita no mesmo dia, a partir de `7cc9849` ([relatório](etapa-6-bloco-3-decisoes-e-pendencias.md)). **Falta o passo 1 da Tarefa 8**, no computador de desenvolvimento. A migration, os privilégios e as recusas foram ensaiados num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
 **Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas) e ao [que acontece com uma empresa suspensa](#o-que-acontece-com-uma-empresa-suspensa).
 
@@ -12,7 +12,7 @@
 
 **Especificação:** [etapa-6-administracao-e-assinaturas.md](../specs/etapa-6-administracao-e-assinaturas.md), seções 3, 4 (itens 3 a 5), 5.2, 7.1, 7.2, 8, 9, 10.1 a 10.4, 11, 12 (**bloco 3**), 13 e 15, e as decisões 4, 5 e 10. Decisão de arquitetura: [ADR-0020](../decisions/0020-administracao-com-acesso-minimo.md), aceita junto com este plano.
 
-**Depende de:** bloco 2, na `main` desde `6de5a49`. Os nomes de arquivos, tabelas e funções foram conferidos em `121d274`.
+**Depende de:** bloco 2, na `main` desde `06e161e`. Os nomes de arquivos, tabelas e funções foram conferidos em `7570eac`.
 
 > **A administração não vai para a internet sem o segundo fator de login, que é da Etapa 7.** Neste bloco, a API se recusa a iniciar se `ADMIN_DATABASE_URL` estiver definida com `API_ENV=production`. Até lá, ela só funciona no computador de desenvolvimento.
 
@@ -104,7 +104,7 @@ Oito situações que um teste comum deixaria passar:
 
 ## Ensaio no banco
 
-Feito em 2026-12-31, num PostgreSQL 18.7 temporário, já apagado, com todas as migrations de `121d274`. Os dados foram inventados: **o banco de desenvolvimento não foi tocado nem lido**.
+Feito em 2026-12-31, num PostgreSQL 18.7 temporário, já apagado, com todas as migrations de `7570eac`. Os dados foram inventados: **o banco de desenvolvimento não foi tocado nem lido**.
 
 **A migration**
 

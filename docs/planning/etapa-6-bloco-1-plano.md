@@ -1,6 +1,6 @@
 # Etapa 6, bloco 1 — Auditoria consultável: plano de implementação
 
-> **Situação:** **aprovado em 2026-12-30**, com as [duas recomendações do fim](#escolhas). A programação começou em 2026-12-30, a partir da `main` em `28b0564`, já com o bloco 4 da Etapa 5, e o resultado foi aprovado no mesmo dia. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
+> **Situação:** **aprovado em 2026-12-30**, com as [duas recomendações do fim](#escolhas). A programação começou em 2026-12-30, a partir da `main` em `35672b7`, já com o bloco 4 da Etapa 5, e o resultado foi aprovado no mesmo dia. A migration e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
 **Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas).
 
@@ -12,7 +12,7 @@
 
 **Especificação:** [etapa-6-administracao-e-assinaturas.md](../specs/etapa-6-administracao-e-assinaturas.md), seções 3, 4 (item 8), 5.3, 6 (`audit.read`), 7.1 (`budget_events`), 8, 9, 11, 12 (**bloco 1**) e 13, e a decisão 9.
 
-**Depende de:** bloco 4 da Etapa 5 terminado e na ramificação de onde este sair. Os nomes de arquivos, tabelas e funções foram conferidos em `5228ff2` e de novo em `28b0564`. A única diferença: a conta de demonstração saiu de `cli.rs` para `demo.rs`. A numeração da migration continua livre.
+**Depende de:** bloco 4 da Etapa 5 terminado e na ramificação de onde este sair. Os nomes de arquivos, tabelas e funções foram conferidos em `1ee7b47` e de novo em `35672b7`. A única diferença: a conta de demonstração saiu de `cli.rs` para `demo.rs`. A numeração da migration continua livre.
 
 ## Restrições globais
 
@@ -386,7 +386,7 @@ As duas listas saem de **uma macro interna**, com uma linha por ação (nome, ch
 **Files:**
 
 - Create: `apps/api/src/modules/audit/{mod,routes,service,repo,dto}.rs`, `apps/api/tests/api/audit.rs`
-- Modify: `modules/mod.rs`, `openapi.rs` (rota, etiqueta e tipos), `tests/api/{main.rs,access.rs}` (os mínimos de rotas passam a 56 de empresa e 79 `v1`: em `5228ff2` são 55 e 78), `.sqlx`, `docs/api/openapi.json`, `apps/web/src/lib/api/schema.d.ts`
+- Modify: `modules/mod.rs`, `openapi.rs` (rota, etiqueta e tipos), `tests/api/{main.rs,access.rs}` (os mínimos de rotas passam a 56 de empresa e 79 `v1`: em `1ee7b47` são 55 e 78), `.sqlx`, `docs/api/openapi.json`, `apps/web/src/lib/api/schema.d.ts`
 
 **Interfaces:**
 

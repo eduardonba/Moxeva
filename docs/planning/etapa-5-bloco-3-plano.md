@@ -10,7 +10,7 @@
 
 **Especificação:** [etapa-5-modulos-comerciais.md](../specs/etapa-5-modulos-comerciais.md), seções 4.3 (itens 5, 6 e 8), 4.4, 4.5, 4.6 (sem a logo), 5, 6, 9, 10, 11, 12, 13 (**bloco 3**), 14 e 15. ADRs: 0001, 0006, 0018 e 0019.
 
-**Depende de:** bloco 2 terminado, com o commit `76279e2` (API) e as Tarefas 6 a 8 do [plano dele](etapa-5-bloco-2-plano.md) (telas). Os arquivos do site citados aqui foram conferidos com as telas prontas.
+**Depende de:** bloco 2 terminado, com o commit `f8e9916` (API) e as Tarefas 6 a 8 do [plano dele](etapa-5-bloco-2-plano.md) (telas). Os arquivos do site citados aqui foram conferidos com as telas prontas.
 
 ## Restrições globais
 

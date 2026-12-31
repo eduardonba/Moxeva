@@ -132,7 +132,7 @@ Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 2
 
 ## 2026-12-30 — Etapa 5, bloco 4 (PDF, logo e painel), conferência no Windows
 
-O código que veio da nuvem (`5da6504`), testado de novo no computador de desenvolvimento.
+O código que veio da nuvem (`3a0b4e4`), testado de novo no computador de desenvolvimento.
 
 | Área | Teste | Ferramenta | Resultado |
 |---|---|---|---|
@@ -239,7 +239,7 @@ O primeiro era um defeito, corrigido com um teste que falhava antes. Os outros d
 
 ### Ainda não executado
 
-- `cargo-deny`, `cargo audit` e Semgrep depois dos ajustes de 2026-12-30. Na `main`, em `1703e67`, já com as bibliotecas novas, passaram `pnpm audit`, Gitleaks e Trivy. Os três falharam: os dois primeiros pelo `quick-xml`, que vem com o Typst ([exceção](vulnerability-management.md#4-exceções-ativas)), e o Semgrep por um alarme falso no programa que mede o PDF. O resultado novo sai no próximo push.
+- `cargo-deny`, `cargo audit` e Semgrep depois dos ajustes de 2026-12-30. Na `main`, em `cbbe0a2`, já com as bibliotecas novas, passaram `pnpm audit`, Gitleaks e Trivy. Os três falharam: os dois primeiros pelo `quick-xml`, que vem com o Typst ([exceção](vulnerability-management.md#4-exceções-ativas)), e o Semgrep por um alarme falso no programa que mede o PDF. O resultado novo sai no próximo push.
 - Os scripts do Windows e o envio real de e-mail.
 
 ## 2026-12-29 — Etapa 5, bloco 4 (PDF, logo e painel), ambiente local Windows
@@ -456,7 +456,7 @@ As páginas públicas continuam abaixo de 100 KB, com pouca folga na do convite.
 
 ### Verificações de segurança do GitHub
 
-As ferramentas do CI passaram a rodar no GitHub. Na `main`, em `f48fcae`, `cargo audit`, `pnpm audit`, Trivy e Gitleaks passaram. O CI falhava pelos dois achados acima. **`cargo-deny`, Semgrep e CodeQL ainda falham** e não foram mexidos neste bloco:
+As ferramentas do CI passaram a rodar no GitHub. Na `main`, em `9ec2897`, `cargo audit`, `pnpm audit`, Trivy e Gitleaks passaram. O CI falhava pelos dois achados acima. **`cargo-deny`, Semgrep e CodeQL ainda falham** e não foram mexidos neste bloco:
 
 - `cargo-deny` recusa licenças de bibliotecas que faltam na lista de permitidas.
 - O Semgrep aponta 13 itens: espera mínima antes de atualizar bibliotecas (Dependabot e pnpm), leitura dos argumentos do comando em `main.rs`, pasta temporária num teste de e-mail e uma expressão regular montada num teste. Nenhum foi analisado a fundo.

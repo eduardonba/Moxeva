@@ -14,7 +14,7 @@ Feita em 2026-12-30, no computador de desenvolvimento (Windows), com o site comp
 - **Cópia de segurança** antes, restaurada num banco de teste: as contagens de todas as tabelas e a impressão digital do histórico bateram com as do original.
 - **Banco atualizado** (Tarefa 5, passo 1 do plano): 14 eventos em 7 orçamentos, com a mesma impressão digital antes e depois.
 - **Tela conferida pelo site**, na conta de demonstração: lista, filtro por assunto, "Mais antigas", aviso de datas trocadas e o histórico de um orçamento antigo.
-- **Entrou na `main`** no mesmo dia (PR 8).
+- **Entrou na `main`** no mesmo dia.
 
 ## O que não foi verificado
 

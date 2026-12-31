@@ -10,7 +10,7 @@
 
 **Especificação:** [etapa-5-modulos-comerciais.md](../specs/etapa-5-modulos-comerciais.md), seções 4.5 a 4.7, 5, 6, 8, 9, 10, 11, 12, 13 (**bloco 4**), 14 e 15. ADRs: 0001, 0007, 0018 e 0019.
 
-**Depende de:** bloco 3 na `main` (PR 5).
+**Depende de:** bloco 3 na `main`.
 
 ## Bibliotecas novas, aprovadas
 

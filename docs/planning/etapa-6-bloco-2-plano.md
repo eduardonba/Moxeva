@@ -1,6 +1,6 @@
 # Etapa 6, bloco 2 — Planos, assinatura simulada e limites: plano de implementação
 
-> **Situação:** **aprovado em 2026-12-30**, com as [quatro recomendações do fim](#escolhas). A programação começou no mesmo dia, a partir de `6ba65fa`, e o resultado foi aprovado em 2026-12-31. A migration, as disputas pela última vaga e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
+> **Situação:** **aprovado em 2026-12-30**, com as [quatro recomendações do fim](#escolhas). A programação começou no mesmo dia, a partir de `6597b41`, e o resultado foi aprovado em 2026-12-31. A migration, as disputas pela última vaga e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
 **Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas) e ao [que acontece com quem já usa](#o-que-acontece-com-quem-já-usa).
 
@@ -12,7 +12,7 @@
 
 **Especificação:** [etapa-6-administracao-e-assinaturas.md](../specs/etapa-6-administracao-e-assinaturas.md), seções 3, 4 (itens 1, 2 e 11), 5.1, 6 (`billing.manage`), 7.1 (`plans` e `subscriptions`), 8, 9, 10.3, 10.4, 11, 12 (**bloco 2**) e 13, e as decisões 1 a 3.
 
-**Depende de:** bloco 1, na `main` desde `b28d83c`. Os nomes de arquivos, tabelas e funções foram conferidos em `51b880e`.
+**Depende de:** bloco 1, na `main` desde `a414e31`. Os nomes de arquivos, tabelas e funções foram conferidos em `d7a694c`.
 
 ## O que acontece com quem já usa
 
@@ -84,7 +84,7 @@ Seis situações que machucam quem usa e que um teste comum deixaria passar:
 
 ## Ensaio no banco
 
-Feito em 2026-12-30, num PostgreSQL 18.7 temporário, já apagado, com todas as migrations de `51b880e`. Os dados foram inventados: **o banco de desenvolvimento não foi tocado nem lido**.
+Feito em 2026-12-30, num PostgreSQL 18.7 temporário, já apagado, com todas as migrations de `d7a694c`. Os dados foram inventados: **o banco de desenvolvimento não foi tocado nem lido**.
 
 **A migration**
 
