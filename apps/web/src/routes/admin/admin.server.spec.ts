@@ -51,7 +51,11 @@ afterEach(() => vi.unstubAllGlobals());
 describe('quem não administra', () => {
 	it('não passa do layout: a página não existe', async () => {
 		const { event } = serverEvent('', () => problem(404, 'not-found'), { base: '/admin' });
-		expect(isHttpError(await thrown(layout.load(event)), 404)).toBe(true);
+		// O texto vai escrito na página: outro a deixaria diferente da de um endereço inventado.
+		expect(await thrown(layout.load(event))).toMatchObject({
+			status: 404,
+			body: { message: 'Not Found' }
+		});
 	});
 
 	it.each(PAGES)('%s: 404', async (_, path, load) => {

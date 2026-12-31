@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { runTenantSql } from './database.js';
+import { runAdminCommand, runTenantSql } from './database.js';
 import {
 	addBudget,
 	addCustomer,
@@ -15,6 +15,7 @@ import {
 	looseItem,
 	newEmail,
 	newPerson,
+	PASSWORD,
 	png,
 	readLink,
 	readyBudget,
@@ -595,4 +596,52 @@ test('proposta: o cliente', async ({ page, browser }) => {
 	await page.goto(budget);
 	await expect(page.getByText(/Este é o conteúdo que o cliente aprovou/)).toBeVisible();
 	await check(page, 'orçamento aprovado');
+});
+
+test('administração e empresa suspensa', async ({ page, browser }) => {
+	test.slow(); // São 48 análises do axe: 12 telas, 2 temas e 2 larguras.
+	await signUp(page);
+	const address = await createTenant(
+		page,
+		'Marcenaria e Reformas do Bairro Alto '.repeat(3).slice(0, 80)
+	);
+	const slug = address.split('/').at(-1)!;
+	const customer = await addCustomer(page, address, { Nome: 'W'.repeat(120) });
+	const budget = await readyBudget(page, customer, 'W'.repeat(120));
+	const proposal = await sendProposal(page, budget);
+
+	const boss = await newPerson(browser);
+	runAdminCommand('grant', await signUp(boss));
+	await boss.goto('/admin');
+	await check(boss, 'entrar na administração');
+	await boss.getByLabel('Senha', { exact: true }).fill('não é esta senha');
+	await boss.getByRole('button', { name: 'Entrar', exact: true }).click();
+	await expect(boss.getByRole('alert')).toHaveText('Senha incorreta.');
+	await check(boss, 'entrar na administração com erro');
+	await boss.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+	await boss.getByRole('button', { name: 'Entrar', exact: true }).click();
+	await expect(boss.getByRole('heading', { level: 1, name: 'Empresas' })).toBeVisible();
+	await check(boss, 'empresas');
+	await boss.goto('/admin?busca=nenhuma+empresa+tem+este+nome');
+	await check(boss, 'empresas, nenhuma encontrada');
+	await boss.goto(`/admin/empresas/${slug}`);
+	await boss.getByRole('button', { name: 'Suspender empresa' }).click();
+	await expect(boss.locator('[aria-invalid="true"]').first()).toBeFocused();
+	await check(boss, 'suspender com erro');
+	await boss.getByLabel('Motivo', { exact: true }).selectOption({ label: 'Uso indevido' });
+	await boss.getByLabel('Endereço da empresa').fill(slug);
+	await boss.getByRole('button', { name: 'Suspender empresa' }).click();
+	await expect(boss.getByText(/^Suspensa desde/)).toBeVisible();
+	await check(boss, 'empresa suspensa, na administração');
+	await boss.goto('/admin/registros');
+	await check(boss, 'registros');
+	await boss.context().close();
+
+	for (const path of ['/empresas', address, `${address}/configuracoes`, proposal.address]) {
+		await page.goto(path);
+		await check(page, `${path}, suspensa`);
+	}
+	await page.goto(`${address}/clientes/novo`);
+	await expect(page.getByRole('heading', { name: 'A empresa está suspensa' })).toBeVisible();
+	await check(page, 'cadastro numa empresa suspensa');
 });

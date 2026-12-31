@@ -15,13 +15,21 @@
 	let {
 		data,
 		slug,
-		suspended
-	}: { data: SuperValidated<SuspensionData, FormMessage>; slug: string; suspended: boolean } =
-		$props();
+		suspended,
+		onsaved
+	}: {
+		data: SuperValidated<SuspensionData, FormMessage>;
+		slug: string;
+		suspended: boolean;
+		/** A página já foi carregada de novo. */
+		onsaved: () => void;
+	} = $props();
 
 	// O formulário nasce com os dados da carga e depois se atualiza sozinho.
 	// svelte-ignore state_referenced_locally
-	const { form, errors, message, submitting, enhance } = apiForm(data, suspensionSchema(slug));
+	const { form, errors, message, submitting, enhance } = apiForm(data, suspensionSchema(slug), {
+		onsaved: () => onsaved()
+	});
 </script>
 
 <form

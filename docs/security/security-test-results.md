@@ -2,6 +2,48 @@
 
 Registro cronológico do que foi executado, onde e com qual resultado. Só entra aqui o que **de fato rodou**; o que está apenas configurado aparece como pendente.
 
+## 2026-12-31 — Etapa 6, bloco 3 (administração do Moxeva e suspensão), ambiente Linux na nuvem
+
+Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 26.4.0 e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. **A migration ainda não foi aplicada no banco de desenvolvimento:** é o passo 1 da Tarefa 8 do plano, feito com uma cópia de segurança antes.
+
+| Área | Teste | Ferramenta | Resultado |
+|---|---|---|---|
+| Banco — alcance da administração | Todas as tabelas e colunas contra uma lista fechada; nome de cliente, valor, proposta, link, senha e IP recusados; grava só o plano, a suspensão, a própria sessão e a auditoria | `platform_schema.rs` | Passou |
+| Banco — dona das tabelas | Participa da role `app_admin` e continua sem ver as empresas | `platform_schema.rs` | Passou |
+| Acesso | Só o comando concede; toda rota responde 404 igual a um endereço inventado para quem não administra; método errado também | `platform_command.rs`, `platform_access.rs` | Passou |
+| Sessão da administração | A comum não abre; vence em 30 minutos sem uso e em 8 horas; o cookie não serve a outra conta; some ao sair, trocar a senha ou perder o acesso; cinco senhas erradas | `platform_access.rs`, `platform.e2e.ts` | Passou |
+| Registro | Sem auditoria, não entra, não abre empresa, não troca plano, não suspende nem reativa | `platform_access.rs`, `platform_tenants.rs`, `suspension.rs`, `platform_command.rs` | Passou |
+| Suspensão | Toda rota que muda algo, lida do contrato, é recusada ao Dono; toda leitura continua; um pedido no meio do caminho não grava; links param e voltam; convite espera; sair da empresa funciona | `suspension.rs` | Passou |
+| Quem está numa suspensa e noutra normal | Continua gravando na normal e cria uma empresa nova | `suspension.rs` (`quem_tambem_esta_numa_suspensa_segue_na_outra`), `platform.e2e.ts` | Passou |
+| Proxy do navegador | Não chega à administração, com o endereço escrito de qualquer jeito, nem repassa o cookie dela | `proxy.spec.ts`, `platform.e2e.ts` | Passou |
+| Ponta a ponta | Do comando à tela; suspender e reativar com administração, Dono, cliente e convidado de páginas abertas; tirar o acesso; só com o teclado; sem JavaScript; acessibilidade de 12 telas nos dois temas, a 375 px e no computador | Playwright, `tests/accounts` | Passou |
+| Testes dos testes | 42 quebras de propósito, uma por vez, numa cópia do repositório | Scripts temporários | 42 percebidas, duas delas só pela ponta a ponta (abaixo) |
+| Suítes | 654 testes da API, 1.542 do Vitest, 117 cenários com API e banco e 17 sem a API; Rustfmt, Clippy, `svelte-check`, Prettier e ESLint sem avisos | `cargo test`, `vitest`, Playwright | Passou |
+
+**O que foi quebrado de propósito, na API e no banco (28):** `current_user` numa regra; uma coluna a mais para a administração; o gatilho de uma tabela; a suspensão no ponto que confere a permissão, no link e ao sair; a tradução do erro do banco, no geral, no link e no convite; 401 no lugar do 404; os 30 minutos; as 8 horas; a sessão valendo com outra sessão comum; as duas cascatas; o registro da abertura; o motivo judicial na trilha e na tela da empresa; o nome de quem fez na linha da empresa; a API comum gravando `platform.*`; a recusa em produção; outra role na conexão; todos administrando; a senha sem limite; a trava com o Dono; a troca marcada; o cliente arquivado no uso; e a data ao suspender de novo.
+
+**No site (14):** a recusa do proxy, de dois jeitos; o repasse de cookies; o cliente comum com o cookie da administração; `SameSite`; o carregamento antes do clique; a conferência no começo de uma ação; o texto do 404; o cache; os botões de membros; o formulário de configurações; a faixa; a mensagem de quem não pode; e o foco depois de suspender. **O texto do 404 e o foco só foram percebidos pela ponta a ponta.** O primeiro ganhou depois um teste rápido.
+
+**Defeitos que a ponta a ponta achou, já corrigidos:**
+
+1. **Dava para separar `/admin` de um endereço inventado:** o texto do erro, escrito dentro da página, era outro. Agora as respostas são idênticas, fora o que muda a cada pedido.
+2. **Depois de suspender pelo teclado, o foco se perdia.** Agora vai para o título da empresa.
+
+**Tempo de resposta da administração**, da API compilada para uso real, com mil empresas, 109.700 clientes, 139.800 propostas e 310.000 registros. 21 pedidos de cada, também com `plan_cache_mode = force_generic_plan`. A meta da lista é 100 ms:
+
+| Pedido | Mediana, o maior dos dois modos | Pior |
+|---|---:|---:|
+| Lista, primeira página | 13 ms | 41 ms |
+| Lista, última página | 19 ms | 22 ms |
+| Busca por nome ou e-mail | 31 ms | 37 ms |
+| Filtro por plano ou situação | 14 ms | 17 ms |
+| Uma empresa, com o registro da abertura | 11 ms | 14 ms |
+| Registros, primeira página e página 400 | 13 ms | 16 ms |
+
+**O gatilho acrescenta 0,04 ms a cada gravação de uma empresa** (de 0,12 para 0,16 ms ao mudar um cliente, mediana de 5 rodadas de 5.000), igual nos dois modos.
+
+**O que não foi testado:** a migration no banco de desenvolvimento; o Windows; um leitor de tela de verdade; e a recusa em produção pelo executável, que parou antes, por faltar outra configuração obrigatória (a recusa passou no teste do código de configuração).
+
 ## 2026-12-31 — Etapa 6, bloco 2 (planos e limites), ambiente Linux na nuvem
 
 Máquina temporária com 4 processadores, PostgreSQL 18.7 instalado nela, Node 26.4.0 e Chromium. **Os tempos abaixo são da nuvem**, e não do computador de desenvolvimento. **A migration ainda não foi aplicada no banco de desenvolvimento:** é o único passo do plano que falta, e é feito com uma cópia de segurança antes.

@@ -23,8 +23,11 @@
 	const suspension = $derived(tenant.suspension);
 
 	let heading = $state<HTMLElement>();
-	/** O botão de reativar some, e o foco precisa ir para um lugar que existe. */
+	/** Suspender e reativar trocam os botões, e o foco precisa ir para um lugar que existe. */
 	const onresult = (outcome: ActionResult) => announce(outcome, heading);
+	const onsaved = () => {
+		if (document.activeElement === document.body) heading?.focus();
+	};
 </script>
 
 <svelte:head>
@@ -106,8 +109,10 @@
 	<h2 id="suspensao" class="font-semibold">
 		{suspension ? 'Motivo da suspensão' : 'Suspender'}
 	</h2>
-	<!-- Refeito quando a situação muda: o motivo e o endereço digitados eram da anterior. -->
-	{#key suspension?.since}
-		<SuspensionForm data={data.suspensionForm} slug={tenant.slug} suspended={Boolean(suspension)} />
-	{/key}
+	<SuspensionForm
+		data={data.suspensionForm}
+		slug={tenant.slug}
+		suspended={Boolean(suspension)}
+		{onsaved}
+	/>
 </section>

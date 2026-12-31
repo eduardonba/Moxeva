@@ -30,7 +30,9 @@ export function failLoad(
 	const problem = result.error as Problem | undefined;
 	// A API responde o mesmo para o que não existe e para o que é de outra empresa.
 	if (result.response.status === 404 && problem?.type === 'not-found') {
-		error(404, 'Página não encontrada');
+		// O texto do SvelteKit para um endereço que não existe. Ele vai escrito na página, e outro
+		// deixaria separar a administração do Moxeva de um endereço inventado.
+		error(404, 'Not Found');
 	}
 	const { status, message } = readProblem(event, result.response, problem);
 	if (status === 403) error(403, message);

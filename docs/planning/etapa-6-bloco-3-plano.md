@@ -640,7 +640,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 **Files:** Create: `apps/web/tests/accounts/platform.e2e.ts`; Modify: `apps/web/tests/accounts/a11y.e2e.ts`, `apps/web/scripts/e2e-api.ts`, `.github/workflows/ci.yml`, `docs/security/security-test-results.md`
 
 - [ ] **Step 1, antes de aplicar no banco de desenvolvimento:** [os passos abaixo](#no-computador-de-desenvolvimento).
-- [ ] **Step 2: Cenários que falham primeiro**
+- [x] **Step 2: Cenários que falham primeiro**
 
 | Cenário | Verificação |
 |---|---|
@@ -651,10 +651,10 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 | "Sem JavaScript" | Entrar, trocar o plano, suspender e reativar |
 | Acessibilidade | As quatro telas e a faixa: dois temas, 375 px e computador, só com o teclado |
 
-- [ ] **Step 3: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
-- [ ] **Step 4: Medir**, num banco descartável com mil empresas: a lista, a busca, os registros e o custo do gatilho, também com `force_generic_plan`. **Se a lista passar de 100 ms, parar e reavaliar.**
-- [ ] **Step 5: Quebrar de propósito, uma por vez,** e ver um teste falhar: `current_user` numa regra; uma coluna a mais no `GRANT`; o gatilho de uma tabela; a conferência no `Authorized`; a do link; a tradução de `MX001`; o 404 trocado por 401; os 30 minutos; as 8 horas; a cascata da sessão; o registro da abertura; o nome na linha da empresa; a recusa em produção; a recusa do proxy; o carregamento antes do clique.
-- [ ] **Step 6: Commit** `test: administração e suspensão de ponta a ponta`
+- [x] **Step 3: Ver passar** as suítes inteiras: `cargo test --workspace`, Vitest, `tests/accounts` e `tests/e2e`.
+- [x] **Step 4: Medir**, num banco descartável com mil empresas: a lista, a busca, os registros e o custo do gatilho, também com `force_generic_plan`. **Se a lista passar de 100 ms, parar e reavaliar.**
+- [x] **Step 5: Quebrar de propósito, uma por vez,** e ver um teste falhar: `current_user` numa regra; uma coluna a mais no `GRANT`; o gatilho de uma tabela; a conferência no `Authorized`; a do link; a tradução de `MX001`; o 404 trocado por 401; os 30 minutos; as 8 horas; a cascata da sessão; o registro da abertura; o nome na linha da empresa; a recusa em produção; a recusa do proxy; o carregamento antes do clique.
+- [x] **Step 6: Commit** `test: administração e suspensão de ponta a ponta`
 
 #### No computador de desenvolvimento
 

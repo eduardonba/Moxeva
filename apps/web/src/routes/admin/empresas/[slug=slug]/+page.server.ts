@@ -1,4 +1,3 @@
-import { error } from '@sveltejs/kit';
 import { superValidate } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { suspensionSchema, type SuspensionData } from '#lib/schemas/suspension.js';
@@ -56,7 +55,7 @@ export const actions: Actions = {
 			params: { path: { slug } },
 			body: { reason }
 		});
-		if (result.response.status === 404) error(404, 'Página não encontrada');
+		if (result.response.status === 404) failLoad(event, result);
 		if (!result.response.ok) return applyProblem(event, form, result);
 		form.data.address = '';
 		form.message = { kind: 'success', text: 'Suspensão salva' };
