@@ -174,16 +174,17 @@ pub async fn customers(tx: &mut TenantTx) -> Result<i64, AppError> {
 }
 
 /// Orçamentos enviados pela primeira vez neste mês, em São Paulo. O primeiro envio é sempre o da
-/// versão 1: só cabe um rascunho por orçamento, e uma proposta enviada não se exclui.
+/// versão 1: só cabe um rascunho por orçamento, e uma proposta enviada não se exclui. As datas ficam
+/// em `SELECT` à parte para serem calculadas uma vez, e não a cada linha.
 pub async fn proposals(tx: &mut TenantTx) -> Result<i64, AppError> {
     let tenant_id = tx.tenant_id();
     let count = sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM proposals
            WHERE tenant_id = $1 AND version = 1
-             AND sent_at >= date_trunc('month', app_today()::timestamp)
-                            AT TIME ZONE 'America/Sao_Paulo'
-             AND sent_at < (date_trunc('month', app_today()::timestamp) + interval '1 month')
-                           AT TIME ZONE 'America/Sao_Paulo'"#,
+             AND sent_at >= (SELECT date_trunc('month', app_today()::timestamp)
+                                    AT TIME ZONE 'America/Sao_Paulo')
+             AND sent_at < (SELECT (date_trunc('month', app_today()::timestamp)
+                                    + interval '1 month') AT TIME ZONE 'America/Sao_Paulo')"#,
         tenant_id,
     )
     .fetch_one(tx.conn())

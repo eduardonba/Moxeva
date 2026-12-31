@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM proposals\n           WHERE tenant_id = $1 AND version = 1\n             AND sent_at >= (SELECT date_trunc('month', app_today()::timestamp)\n                                    AT TIME ZONE 'America/Sao_Paulo')\n             AND sent_at < (SELECT (date_trunc('month', app_today()::timestamp)\n                                    + interval '1 month') AT TIME ZONE 'America/Sao_Paulo')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5beab84a6cd24c1d0a1d4f5a4df8443d4b7dba1eaa24cc6f5d88e24a0f8e3469"
+}
