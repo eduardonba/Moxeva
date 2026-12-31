@@ -6,7 +6,7 @@ export type { FormProblem, Problem };
 
 /**
  * Traduz um erro da API para o que o formulário mostra. Sessão encerrada não volta: manda a
- * pessoa entrar e depois a devolve para a mesma página.
+ * pessoa entrar e depois a devolve para a mesma página. Vale também para a da administração.
  */
 export function readProblem(
 	event: Pick<RequestEvent, 'url'>,
@@ -15,6 +15,9 @@ export function readProblem(
 ): FormProblem {
 	if (response.status === 401 && problem?.type === 'unauthenticated') {
 		redirect(303, loginPath(event.url));
+	}
+	if (response.status === 401 && problem?.type === 'admin-session-required') {
+		redirect(303, adminLoginPath(event.url));
 	}
 	return describeProblem(response, problem);
 }
@@ -40,6 +43,10 @@ export function loginPath(url: URL): string {
 	const path = url.pathname.replace(/^(\/t\/[^/]+\/[^/]+\/[^/]+)\/pdf$/, '$1');
 	return `/entrar?${new URLSearchParams({ voltar: path + cleanSearch(url) })}`;
 }
+
+/** O mesmo, na administração do Moxeva: a conta continua aberta, e falta só a senha. */
+const adminLoginPath = (url: URL): string =>
+	`/admin/entrar?${new URLSearchParams({ voltar: url.pathname + cleanSearch(url) })}`;
 
 /** Sem o parâmetro da action (`?/salvar`), que não faz sentido repetir depois de entrar. */
 function cleanSearch(url: URL): string {

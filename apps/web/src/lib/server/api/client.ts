@@ -2,7 +2,12 @@ import type { RequestEvent } from '@sveltejs/kit';
 import createClient from 'openapi-fetch';
 import { API_INTERNAL_URL, BFF_API_TIMEOUT_MS } from '$app/env/private';
 import type { paths } from '#lib/api/schema.js';
-import { readSessionToken, SESSION_COOKIE } from '#lib/server/auth/cookie.js';
+import {
+	ADMIN_COOKIE,
+	readAdminToken,
+	readSessionToken,
+	SESSION_COOKIE
+} from '#lib/server/auth/cookie.js';
 import { problem } from './proxy.js';
 
 /**
@@ -43,6 +48,18 @@ type ClientEvent = Pick<RequestEvent, 'cookies' | 'getClientAddress' | 'request'
  * a sessão, o navegador e a origem, que a API confere de novo; o endereço é definido aqui.
  */
 export function apiFor(event: ClientEvent, fetchFn: typeof fetch = fetch): ApiClient {
+	return clientFor(event, fetchFn);
+}
+
+/**
+ * O mesmo, com o cookie da administração do Moxeva. É o único lugar que o envia: use só nas rotas de
+ * `/admin`.
+ */
+export function adminApiFor(event: ClientEvent, fetchFn: typeof fetch = fetch): ApiClient {
+	return clientFor(event, fetchFn, readAdminToken(event.cookies));
+}
+
+function clientFor(event: ClientEvent, fetchFn: typeof fetch, adminToken?: string): ApiClient {
 	const headers: Record<string, string> = {
 		// Um GET da mesma origem não traz Origin, e a página pode precisar de um POST na API.
 		origin: event.request.headers.get('origin') ?? event.url.origin,
@@ -50,7 +67,11 @@ export function apiFor(event: ClientEvent, fetchFn: typeof fetch = fetch): ApiCl
 		'x-request-id': crypto.randomUUID()
 	};
 	const token = readSessionToken(event.cookies);
-	if (token) headers.cookie = `${SESSION_COOKIE}=${token}`;
+	const cookies = [
+		token && `${SESSION_COOKIE}=${token}`,
+		adminToken && `${ADMIN_COOKIE}=${adminToken}`
+	].filter(Boolean);
+	if (cookies.length) headers.cookie = cookies.join('; ');
 	const userAgent = event.request.headers.get('user-agent');
 	if (userAgent) headers['user-agent'] = userAgent;
 	return createApiClient(fetchFn, headers);

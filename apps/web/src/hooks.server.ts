@@ -37,6 +37,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const isPrivate = inGroup(routeId, '(app)');
 	const mayHaveToken = inGroup(routeId, '(auth)');
 	const isAccount = isPrivate || mayHaveToken;
+	/** Aberta ou não, ela não consulta a sessão aqui: quem diz se a pessoa administra é a API. */
+	const isAdmin = inGroup(routeId, 'admin');
 	/** A proposta que o cliente abre pelo link. Quem diz se ele é da empresa é a API. */
 	const isShared = inGroup(routeId, 'p');
 
@@ -58,7 +60,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
 		response.headers.set(name, value);
 	}
-	if (isAccount || isShared) response.headers.set('Cache-Control', 'private, no-store');
+	// O 404 também, para a administração responder o mesmo que um endereço que não existe.
+	if (isAccount || isShared || isAdmin || response.status === 404)
+		response.headers.set('Cache-Control', 'private, no-store');
 	if (mayHaveToken || isShared) response.headers.set('Referrer-Policy', TOKEN_REFERRER_POLICY);
 	if (isShared) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	return response;

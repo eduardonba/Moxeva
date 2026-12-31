@@ -100,6 +100,21 @@ describe('headers', () => {
 		expect(response?.headers.has('cache-control')).toBe(false);
 	});
 
+	it('a administração responde como um endereço que não existe, e nada dela fica em cache', async () => {
+		const fetchFn = stubApi(() => Promise.resolve(Response.json(ME)));
+		const headers = async (routeId: string | null, status: number) => {
+			const { response } = await run(routeId, { signedIn: true, status });
+			return Object.fromEntries(response!.headers);
+		};
+		expect(await headers('/admin', 404)).toEqual(await headers(null, 404));
+		for (const status of [200, 404]) {
+			const { 'cache-control': cache } = await headers('/admin/empresas/[slug=slug]', status);
+			expect(cache).toBe('private, no-store');
+		}
+		// Quem diz se a pessoa administra é a API, na carga da página.
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
 	// Entrar também conta: `?voltar=` pode trazer o endereço de um convite, com o token dele.
 	it('páginas que podem ter um token no endereço só revelam o domínio', async () => {
 		for (const [routeId, policy] of [

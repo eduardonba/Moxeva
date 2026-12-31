@@ -29,9 +29,12 @@ export interface UsageLine {
 	text: string;
 }
 
+/** O plano e o uso. Sem o dia em que a contagem recomeça, ele não é dito. */
+export type PlanUse = Pick<Subscription, 'plan' | 'usage'> & Partial<Subscription>;
+
 /** Quanto do plano foi usado, com o que entra em cada conta. */
-export function usageLines({ plan, usage, next_month }: Subscription): UsageLine[] {
-	const restart = `A contagem recomeça em ${formatDay(next_month)}.`;
+export function usageLines({ plan, usage, next_month }: PlanUse): UsageLine[] {
+	const restart = next_month ? ` A contagem recomeça em ${formatDay(next_month)}.` : '';
 	const max = plan.max_proposals_month;
 	return [
 		{
@@ -53,7 +56,7 @@ export function usageLines({ plan, usage, next_month }: Subscription): UsageLine
 			text:
 				max === null
 					? `${proposals(usage.proposals)} neste mês. Sem limite.`
-					: `${formatWhole(usage.proposals)} de ${proposals(max)} neste mês. ${restart}`
+					: `${formatWhole(usage.proposals)} de ${proposals(max)} neste mês.${restart}`
 		}
 	];
 }

@@ -7,8 +7,11 @@
  * - métodos que alteram dados exigem header Origin igual à origem do app (CSRF);
  * - headers em allowlist nos dois sentidos; X-Forwarded-For e X-Request-Id são definidos
  *   pelo BFF, nunca copiados do cliente;
+ * - a administração do Moxeva não passa por aqui: nem as rotas, nem o cookie dela;
  * - erros de rede viram problem+json genérico, sem detalhes internos.
  */
+
+import { SESSION_COOKIE } from '#lib/server/auth/cookie.js';
 
 export const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -16,7 +19,6 @@ const FORWARDED_REQUEST_HEADERS = [
 	'accept',
 	'accept-language',
 	'content-type',
-	'cookie',
 	'if-match',
 	'if-none-match',
 	// A API confere a origem de novo e guarda o navegador na lista de dispositivos.
@@ -61,6 +63,32 @@ export function buildUpstreamUrl(baseUrl: string, path: string, search: string):
 	return url;
 }
 
+/**
+ * Se o caminho chega à administração, escrito de qualquer jeito: `%61dmin`, `x/../admin`, `//`. O que
+ * não dá para decodificar também é recusado.
+ */
+export function reachesAdmin(url: URL): boolean {
+	let { pathname } = url;
+	for (let previous = ''; pathname !== previous;) {
+		previous = pathname;
+		try {
+			pathname = decodeURIComponent(pathname);
+		} catch {
+			return true;
+		}
+		// Uma barra ou um `..` que estava em código só aparece agora.
+		pathname = new URL(url.origin + pathname.replace(/[?#].*/s, '')).pathname;
+	}
+	const [version, area] = pathname.toLowerCase().split('/').filter(Boolean);
+	return version === 'v1' && area?.split(';')[0] === 'admin';
+}
+
+/** Da sessão comum, só o cookie dela: o navegador manda também o da administração. */
+function sessionCookieOf(source: Headers): string | undefined {
+	const cookies = source.get('cookie')?.split(/; */) ?? [];
+	return cookies.filter((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`)).join('; ');
+}
+
 export function problem(status: number, type: string, title: string): Response {
 	return new Response(JSON.stringify({ type, title, status }), {
 		status,
@@ -78,6 +106,8 @@ function forwardRequestHeaders(source: Headers, clientAddress: string, requestId
 		const value = source.get(name);
 		if (value !== null) headers.set(name, value);
 	}
+	const cookie = sessionCookieOf(source);
+	if (cookie) headers.set('cookie', cookie);
 	headers.set('x-forwarded-for', clientAddress);
 	headers.set('x-request-id', requestId);
 	return headers;
@@ -103,13 +133,16 @@ export async function proxyRequest(input: ProxyInput, options: ProxyOptions): Pr
 		return problem(403, 'csrf-origin-mismatch', 'Origem da requisição não permitida');
 	}
 
+	const target = buildUpstreamUrl(options.baseUrl, input.path, input.search);
+	if (reachesAdmin(target)) return problem(404, 'not-found', 'Recurso não encontrado');
+
 	const requestId = (options.requestId ?? (() => crypto.randomUUID()))();
 	const doFetch = options.fetch ?? fetch;
 	const hasBody = method !== 'GET' && method !== 'HEAD';
 
 	let upstream: Response;
 	try {
-		upstream = await doFetch(buildUpstreamUrl(options.baseUrl, input.path, input.search), {
+		upstream = await doFetch(target, {
 			method,
 			headers: forwardRequestHeaders(request.headers, input.clientAddress, requestId),
 			body: hasBody ? await request.arrayBuffer() : undefined,

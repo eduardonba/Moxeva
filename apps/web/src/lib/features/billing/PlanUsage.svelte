@@ -2,9 +2,9 @@
 <script lang="ts">
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { levelOf, usageLines, type Level, type Subscription } from './plan.js';
+	import { levelOf, usageLines, type Level, type PlanUse } from './plan.js';
 
-	let { subscription }: { subscription: Subscription } = $props();
+	let { subscription }: { subscription: PlanUse } = $props();
 
 	const LEVELS = {
 		ok: undefined,

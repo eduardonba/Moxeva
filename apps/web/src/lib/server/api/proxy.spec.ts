@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildUpstreamUrl, proxyRequest, type ProxyInput, type ProxyOptions } from './proxy';
+import {
+	buildUpstreamUrl,
+	proxyRequest,
+	reachesAdmin,
+	type ProxyInput,
+	type ProxyOptions
+} from './proxy';
 
 const APP_ORIGIN = 'http://localhost:5173';
 const API = 'http://127.0.0.1:8080';
@@ -191,5 +197,64 @@ describe('proxyRequest', () => {
 
 		expect(response.status).toBe(504);
 		consoleError.mockRestore();
+	});
+
+	it('a administração não existe por aqui, escrita de qualquer jeito', async () => {
+		const fetchMock = upstreamOk();
+		for (const path of [
+			'v1/admin',
+			'v1/admin/',
+			'v1/admin/session',
+			'v1/x/../admin/tenants',
+			'v1/%2e%2e/v1/admin',
+			'v1/x%2f..%2fadmin',
+			'v1/x%5c..%5cadmin',
+			'v1//admin',
+			'//v1/admin',
+			'v1/./admin',
+			'v1/%61dmin',
+			'v1/%2561dmin',
+			'v1/%252561dmin/session',
+			'V1/ADMIN',
+			'v1/admin;x=1/session',
+			'v1/admin?x',
+			'v1/%zz'
+		]) {
+			for (const method of ['GET', 'PUT']) {
+				const request = new Request(`${APP_ORIGIN}/api/v1/x`, {
+					method,
+					headers: { origin: APP_ORIGIN }
+				});
+				const response = await proxyRequest(input(request, path), options(fetchMock));
+				expect(response.status, path).toBe(404);
+				expect(await response.json()).toEqual({
+					type: 'not-found',
+					title: 'Recurso não encontrado',
+					status: 404
+				});
+			}
+		}
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it.each(['v1/t/admin/customers', 'v1/administracao', 'v1/t/a%20b', 'admin/v1', ''])(
+		'%s não é a administração',
+		(path) => {
+			expect(reachesAdmin(buildUpstreamUrl(API, path, '?x=/v1/admin'))).toBe(false);
+		}
+	);
+
+	it('o cookie da administração não segue, nem outro que não seja o da sessão', async () => {
+		const fetchMock = upstreamOk();
+		const send = (cookie: string) =>
+			proxyRequest(
+				input(new Request(`${APP_ORIGIN}/api/v1/recurso`, { headers: { cookie } })),
+				options(fetchMock)
+			);
+		await send('moxeva-theme=dark; __Host-admin=segredo; __Host-sid=abc;x__Host-sid=y');
+		expect(sentRequest(fetchMock).headers.get('cookie')).toBe('__Host-sid=abc');
+		fetchMock.mockClear();
+		await send('__Host-admin=segredo');
+		expect(sentRequest(fetchMock).headers.has('cookie')).toBe(false);
 	});
 });

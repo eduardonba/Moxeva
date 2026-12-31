@@ -602,7 +602,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 - O proxy recusa `/v1/admin` **depois** de decodificar e normalizar o caminho, com o mesmo 404, e nunca repassa o cookie `__Host-admin`.
 - `Cache-Control: no-store` em tudo, e `data-sveltekit-preload-data="false"` no layout.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -612,7 +612,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 | `sem carregar antes do clique` | Nenhum link da administração herda o `hover` |
 | Telas | Vazia, com filtro sem resultado, suspensa, acima do limite; erro no motivo e no endereço digitado |
 
-- [ ] **Step 2 a 4.** **Step 5: Commit** `feat(web): administração do Moxeva`
+- [x] **Step 2 a 4.** **Step 5: Commit** `feat(web): administração do Moxeva`
 
 ### Task 7: A empresa suspensa no site
 
