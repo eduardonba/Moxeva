@@ -23,6 +23,7 @@ Formato: contexto → decisão → consequências. Uma ADR aceita não é editad
 | [0017](0017-contas-so-com-email-confirmado.md) | Contas só com e-mail confirmado | Aceita |
 | [0018](0018-contextos-de-rls.md) | Contextos de RLS por empresa, pessoa e token | Aceita |
 | [0019](0019-proposta-congelada-e-link-recopiavel.md) | Proposta congelada num documento, com link recopiável | Aceita |
+| [0020](0020-administracao-com-acesso-minimo.md) | Administração com acesso mínimo, e exclusão de dados | Proposta |
 
 ## Decisões ainda em aberto
 

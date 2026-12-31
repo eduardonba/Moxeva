@@ -1,6 +1,6 @@
 # Etapa 6 — Planos, administração da plataforma, auditoria e dados pessoais
 
-- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Bloco 1: programado, conferido e aprovado em 2026-12-30 ([plano](../planning/etapa-6-bloco-1-plano.md)). Bloco 2: programado, conferido e aprovado em 2026-12-31 ([plano](../planning/etapa-6-bloco-2-plano.md), [relatório](../planning/etapa-6-bloco-2-decisoes-e-pendencias.md))
+- **Status:** **aprovada em 2026-12-29**, com as 10 recomendações da seção 18. A aprovação cobre a especificação e **não libera código**: o plano de cada bloco é aprovado antes. Bloco 1: programado, conferido e aprovado em 2026-12-30 ([plano](../planning/etapa-6-bloco-1-plano.md)). Bloco 2: programado, conferido e aprovado em 2026-12-31 ([plano](../planning/etapa-6-bloco-2-plano.md), [relatório](../planning/etapa-6-bloco-2-decisoes-e-pendencias.md)). Bloco 3: [plano](../planning/etapa-6-bloco-3-plano.md) escrito em 2026-12-31, **aguardando aprovação**; nada foi programado
 - **Base:** relatório da Etapa 1, seções 5, 7 e 9 ([etapa-1-relatorio-de-planejamento.md](../planning/etapa-1-relatorio-de-planejamento.md)); especificações da [Etapa 4](etapa-4-seguranca-e-autenticacao.md) e da [Etapa 5](etapa-5-modulos-comerciais.md); [modelo de ameaças](../security/threat-model.md), seção 3.5; ADR-0008, ADR-0009, ADR-0018 e ADR-0019
 - **Depende de:** bloco 4 da Etapa 5 concluído. Conferido em 2026-12-30: PDF, logo e painel já foram enviados, com os testes deles, na API (`ae057db`) e no site (`5228ff2`). Faltam as Tarefas 9 (demonstração, ponta a ponta e medições) e 10 (documentação e revisão) do [plano dele](../planning/etapa-5-bloco-4-plano.md)
 - **Muda decisões anteriores:** pede uma ADR nova, a 0020, sobre o acesso da administração e a exclusão de dados. As contradições estão na seção 4
@@ -424,6 +424,7 @@ Não sei responder a estas e não as trato como requisito. Nenhuma impede progra
 4. O que precisam dizer os termos de uso, a política de privacidade e o contrato com cada empresa?
 5. São adequados os 30 dias de espera, 1 ano de auditoria (mesmo após a exclusão) e 90 dias para convites?
 6. Uma empresa suspensa pode ter a exclusão adiada? Por quanto tempo?
+7. Numa suspensão por pedido judicial, o que o Moxeva pode, ou deve, contar à empresa?
 
 ## 18. Decisões tomadas
 
