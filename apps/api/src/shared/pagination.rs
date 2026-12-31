@@ -51,7 +51,7 @@ impl<S: Send + Sync> FromRequestParts<S> for PageQuery {
     }
 }
 
-const MAX_QUERY_CHARS: usize = 120;
+pub const MAX_QUERY_CHARS: usize = 120;
 
 /// Busca, tipo, situação e página de uma lista de cadastros. `K` são os tipos dela.
 #[derive(Clone, Debug)]

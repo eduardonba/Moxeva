@@ -10,7 +10,8 @@ mod repo;
 mod role;
 mod routes;
 mod service;
-mod slug;
+pub(crate) mod slug;
+mod suspension;
 
 pub use context::{
     InvitationDetails, Membership, OpenInvitation, TenantContext, TenantTx, TokenTx, UserTx,
@@ -21,3 +22,4 @@ pub(crate) use repo::insert_membership;
 pub use role::{Permission, Role};
 pub use routes::router;
 pub use service::{found, of_person};
+pub use suspension::SuspensionReason;

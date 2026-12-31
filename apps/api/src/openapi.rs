@@ -14,6 +14,7 @@ use crate::{app::AppState, modules, shared};
     components(schemas(
         modules::budgets::BudgetFilter,
         modules::dashboard::Period,
+        modules::platform::TenantState,
         modules::proposals::ProposalFilter,
         shared::audit::Subject
     )),

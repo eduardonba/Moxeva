@@ -61,6 +61,71 @@
         }
       }
     },
+    "/v1/admin/audit": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "O que a administração fez, do mais novo para o mais antigo.",
+        "operationId": "list_audit",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Começa em 1. Além da última, a resposta traz a última.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uma página",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PlatformAuditEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta digitar a senha",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Página inválida",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      }
+    },
     "/v1/admin/session": {
       "get": {
         "tags": [
@@ -183,6 +248,225 @@
           },
           "404": {
             "description": "Não administra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      }
+    },
+    "/v1/admin/tenants": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "As empresas, da mais nova para a mais antiga. Nada do que elas cadastraram aparece aqui.",
+        "operationId": "list_tenants",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Parte do nome, do endereço ou do e-mail de um Dono",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "description": "A `key` do plano que vale hoje",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Só as ativas ou só as suspensas",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TenantState"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Começa em 1. Além da última, a resposta traz a última.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uma página",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PlatformTenant"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta digitar a senha",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Filtro inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      }
+    },
+    "/v1/admin/tenants/{slug}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Uma empresa. Abrir fica registrado, e a empresa não vê esse registro.",
+        "operationId": "read_tenant",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A empresa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTenant"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta digitar a senha",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra, ou a empresa não existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      }
+    },
+    "/v1/admin/tenants/{slug}/plan": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Troca o plano na hora, para maior ou menor, e apaga a troca que o Dono tenha marcado. Pedir o\natual não muda nada.",
+        "operationId": "change_plan",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "A empresa, com o plano novo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTenant"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta digitar a senha",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra, ou a empresa não existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Plano fora da lista",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8802,6 +9086,211 @@
           }
         }
       },
+      "Page_PlatformAuditEntry": {
+        "type": "object",
+        "description": "Uma página da lista.",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Uma ação da administração.",
+              "required": [
+                "at",
+                "by",
+                "action",
+                "person",
+                "tenant",
+                "plan_change",
+                "reason",
+                "previous_reason"
+              ],
+              "properties": {
+                "action": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformAction",
+                      "description": "Vazio se foi gravada por uma versão mais nova da API."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Quem fez. Vazio no comando do servidor, que não sabe quem o digitou."
+                },
+                "person": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "De quem é o acesso dado, tirado ou usado."
+                },
+                "plan_change": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlanChange",
+                      "description": "Os nomes dos dois planos."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "previous_reason": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SuspensionReason",
+                      "description": "O motivo anterior, quando só ele mudou."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SuspensionReason",
+                      "description": "O motivo da suspensão, ou o novo."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tenant": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformAuditTenant"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Itens em todas as páginas."
+          }
+        }
+      },
+      "Page_PlatformTenant": {
+        "type": "object",
+        "description": "Uma página da lista.",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Tudo o que a administração vê de uma empresa. Clientes, valores, propostas e documentos dela não\nestão aqui, e a conexão usada nem os alcança.",
+              "required": [
+                "slug",
+                "name",
+                "created_at",
+                "plan",
+                "next_plan",
+                "usage",
+                "suspension",
+                "owners"
+              ],
+              "properties": {
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "next_plan": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/NextPlan",
+                      "description": "Troca que o Dono marcou. Vazio se não há."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "owners": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformOwner"
+                  }
+                },
+                "plan": {
+                  "$ref": "#/components/schemas/Plan",
+                  "description": "O que vale hoje."
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "suspension": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformSuspension",
+                      "description": "Vazio se não está suspensa."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "usage": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page_size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Itens em todas as páginas."
+          }
+        }
+      },
       "Page_ProposalSummary": {
         "type": "object",
         "description": "Uma página da lista.",
@@ -8978,6 +9467,21 @@
           }
         }
       },
+      "PlanChange": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
       "PlanLimit": {
         "type": "object",
         "description": "O limite que impediu a mudança. O uso pode ser maior que ele, se o plano diminuiu.",
@@ -9023,6 +9527,216 @@
           }
         },
         "additionalProperties": false
+      },
+      "PlatformAction": {
+        "type": "string",
+        "description": "O que a administração do Moxeva faz. Fica numa trilha à parte, sem empresa. As três últimas\ntêm também uma linha na trilha da empresa, que não diz quem fez.",
+        "enum": [
+          "platform.admin_granted",
+          "platform.admin_revoked",
+          "platform.login",
+          "platform.login_failed",
+          "platform.tenant_viewed",
+          "platform.plan_changed",
+          "platform.tenant_suspended",
+          "platform.tenant_reactivated"
+        ]
+      },
+      "PlatformAuditEntry": {
+        "type": "object",
+        "description": "Uma ação da administração.",
+        "required": [
+          "at",
+          "by",
+          "action",
+          "person",
+          "tenant",
+          "plan_change",
+          "reason",
+          "previous_reason"
+        ],
+        "properties": {
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlatformAction",
+                "description": "Vazio se foi gravada por uma versão mais nova da API."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem fez. Vazio no comando do servidor, que não sabe quem o digitou."
+          },
+          "person": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "De quem é o acesso dado, tirado ou usado."
+          },
+          "plan_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlanChange",
+                "description": "Os nomes dos dois planos."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionReason",
+                "description": "O motivo anterior, quando só ele mudou."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionReason",
+                "description": "O motivo da suspensão, ou o novo."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenant": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlatformAuditTenant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PlatformAuditTenant": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "PlatformOwner": {
+        "type": "object",
+        "required": [
+          "name",
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PlatformSuspension": {
+        "type": "object",
+        "description": "Desde quando, e por quê. A empresa não vê o motivo quando é um pedido judicial.",
+        "required": [
+          "since",
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/SuspensionReason"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlatformTenant": {
+        "type": "object",
+        "description": "Tudo o que a administração vê de uma empresa. Clientes, valores, propostas e documentos dela não\nestão aqui, e a conexão usada nem os alcança.",
+        "required": [
+          "slug",
+          "name",
+          "created_at",
+          "plan",
+          "next_plan",
+          "usage",
+          "suspension",
+          "owners"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "next_plan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NextPlan",
+                "description": "Troca que o Dono marcou. Vazio se não há."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformOwner"
+            }
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan",
+            "description": "O que vale hoje."
+          },
+          "slug": {
+            "type": "string"
+          },
+          "suspension": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlatformSuspension",
+                "description": "Vazio se não está suspensa."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        }
       },
       "Point": {
         "type": "object",
@@ -9964,6 +10678,16 @@
           }
         }
       },
+      "SuspensionReason": {
+        "type": "string",
+        "description": "A lista é fechada: um texto livre acabaria guardando dados de alguém.",
+        "enum": [
+          "abuse",
+          "security",
+          "court_order",
+          "other"
+        ]
+      },
       "TargetKind": {
         "type": "string",
         "enum": [
@@ -10137,6 +10861,13 @@
           }
         },
         "additionalProperties": false
+      },
+      "TenantState": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended"
+        ]
       },
       "TenantSummary": {
         "type": "object",

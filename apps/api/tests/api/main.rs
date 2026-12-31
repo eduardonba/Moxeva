@@ -33,6 +33,7 @@ mod plan_limits;
 mod platform_access;
 mod platform_command;
 mod platform_schema;
+mod platform_tenants;
 mod proposal_changes;
 mod proposal_link;
 mod proposals;

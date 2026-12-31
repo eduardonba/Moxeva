@@ -545,7 +545,7 @@ Usa `MIGRATION_DATABASE_URL` (`app_owner`). A gravação do acesso é da dona; o
 
 A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. A contagem usa as mesmas regras de `billing/repo.rs`, e um teste compara os dois números. A troca de plano trava a linha de `subscriptions`, como a do Dono.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -559,7 +559,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 | `empresa_ve_moxeva_sem_nome` | A troca na auditoria da empresa, sem quem fez, IP nem navegador |
 | `auditoria_quebrada_nada_acontece` | Abrir, trocar, suspender e reativar, um por um |
 
-- [ ] **Step 2 a 4.** **Step 5: Commit** `feat(api): empresas, plano e registros da administração`
+- [x] **Step 2 a 4.** **Step 5: Commit** `feat(api): empresas, plano e registros da administração`
 
 ### Task 5: Suspender e reativar
 

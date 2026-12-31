@@ -1,0 +1,149 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.slug, t.name, t.created_at,\n                  current_plan(s.plan_key, s.next_plan_key, s.next_plan_on) AS \"plan!\",\n                  s.next_plan_key AS next_plan, s.next_plan_on AS next_on,\n                  s.next_plan_on <= app_today() AS due,\n                  b.since AS \"since?\", b.reason AS \"reason?\",\n                  (SELECT count(*) FROM tenant_memberships m WHERE m.tenant_id = t.id)\n                    + (SELECT count(*) FROM tenant_invitations i\n                       WHERE i.tenant_id = t.id AND i.accepted_at IS NULL AND i.revoked_at IS NULL\n                         AND i.expires_at > now()) AS \"members!\",\n                  (SELECT count(*) FROM customers c\n                   WHERE c.tenant_id = t.id AND c.archived_at IS NULL) AS \"customers!\",\n                  (SELECT count(*) FROM proposals p\n                   WHERE p.tenant_id = t.id AND p.version = 1\n                     AND p.sent_at >= (SELECT date_trunc('month', app_today()::timestamp)\n                                              AT TIME ZONE 'America/Sao_Paulo')\n                     AND p.sent_at < (SELECT (date_trunc('month', app_today()::timestamp)\n                                              + interval '1 month')\n                                             AT TIME ZONE 'America/Sao_Paulo')) AS \"proposals!\",\n                  ARRAY(SELECT u.name FROM tenant_memberships m JOIN users u ON u.id = m.user_id\n                        WHERE m.tenant_id = t.id AND m.role_key = 'owner'\n                        ORDER BY u.id) AS \"names!\",\n                  ARRAY(SELECT u.email::text FROM tenant_memberships m\n                        JOIN users u ON u.id = m.user_id\n                        WHERE m.tenant_id = t.id AND m.role_key = 'owner'\n                        ORDER BY u.id) AS \"emails!\"\n           FROM tenants t\n           JOIN subscriptions s ON s.tenant_id = t.id\n           LEFT JOIN tenant_blocks b ON b.tenant_id = t.id AND b.kind = 'suspended'\n           WHERE t.id = ANY ($1)\n           ORDER BY t.created_at DESC, t.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "plan!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "next_plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "next_plan_key"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "next_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "next_plan_on"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "due",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "since?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenant_blocks",
+            "name": "since"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "reason?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_blocks",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "customers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "proposals!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "names!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "emails!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      true,
+      true,
+      null,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "67cfb6d346fb8c4660862b860c36231f0bad4be3d04ae4f765706deae3938350"
+}
