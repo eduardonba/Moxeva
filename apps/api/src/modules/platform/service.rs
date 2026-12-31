@@ -15,7 +15,7 @@ use crate::{
     },
     shared::{
         audit::{self, PlatformAction, PlatformEvent},
-        error::AppError,
+        error::{AppError, FieldError},
         pagination::{Page, PageQuery},
     },
 };
@@ -108,7 +108,8 @@ pub async fn change_plan(
     if plans.iter().all(|plan| plan.key != wanted) {
         return Err(billing::unknown_plan());
     }
-    let current = repo::lock_plan(&mut tx, id).await?;
+    repo::lock(&mut tx, id).await?;
+    let current = repo::plan(&mut tx, id).await?;
     if current != wanted {
         repo::save_plan(&mut tx, id, wanted).await?;
         let action = PlatformAction::PlanChanged;
@@ -119,6 +120,54 @@ pub async fn change_plan(
     let tenant = tenant(&mut tx, id).await?;
     tx.commit().await?;
     Ok(tenant)
+}
+
+/// A empresa passa a só ler. Suspensa de novo por outro motivo, só o motivo muda; pelo mesmo, nada.
+pub async fn suspend(
+    state: &AppState,
+    admin: &PlatformAdmin,
+    slug: &str,
+    reason: &str,
+) -> Result<(), AppError> {
+    let reason = SuspensionReason::parse(reason).ok_or_else(|| {
+        AppError::Validation(vec![FieldError::new(
+            "reason",
+            "unknown",
+            "Escolha um motivo da lista.",
+        )])
+    })?;
+    let mut tx = admin.db.begin().await?;
+    let id = repo::find(&mut tx, slug).await?;
+    repo::lock(&mut tx, id).await?;
+    let changes = match repo::suspended_for(&mut tx, id).await? {
+        Some(current) if current == reason => return Ok(()),
+        Some(current) => json!({ "reason": { "from": current, "to": reason } }),
+        None => json!({ "reason": reason }),
+    };
+    repo::suspend(&mut tx, id, reason).await?;
+    let action = PlatformAction::TenantSuspended;
+    record(&mut tx, state, admin, action, id, Some(changes)).await?;
+    let shown = reason.shown().map(|reason| json!({ "reason": reason }));
+    audit::record_for_tenant(&mut tx, id, action, shown).await?;
+    Ok(tx.commit().await?)
+}
+
+pub async fn reactivate(
+    state: &AppState,
+    admin: &PlatformAdmin,
+    slug: &str,
+) -> Result<(), AppError> {
+    let mut tx = admin.db.begin().await?;
+    let id = repo::find(&mut tx, slug).await?;
+    repo::lock(&mut tx, id).await?;
+    if repo::suspended_for(&mut tx, id).await?.is_none() {
+        return Ok(());
+    }
+    repo::reactivate(&mut tx, id).await?;
+    let action = PlatformAction::TenantReactivated;
+    record(&mut tx, state, admin, action, id, None).await?;
+    audit::record_for_tenant(&mut tx, id, action, None).await?;
+    Ok(tx.commit().await?)
 }
 
 async fn record(

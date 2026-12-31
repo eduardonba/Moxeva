@@ -113,6 +113,19 @@ async fn join(
     context: &RequestContext,
     invitation: &OpenInvitation,
 ) -> Result<String, AppError> {
+    // O banco recusa se a empresa está suspensa. O convite continua valendo.
+    match take_part(tx, state, context, invitation).await {
+        Err(AppError::TenantSuspended) => Err(AppError::TenantUnavailable),
+        joined => joined,
+    }
+}
+
+async fn take_part(
+    tx: &mut TenantTx,
+    state: &AppState,
+    context: &RequestContext,
+    invitation: &OpenInvitation,
+) -> Result<String, AppError> {
     authority::lock_tenant(tx).await?;
     if !repo::accept(tx, invitation.id).await? || repo::is_member(tx, &invitation.email).await? {
         return Err(AppError::InvalidLink);

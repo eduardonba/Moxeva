@@ -412,7 +412,7 @@
           "platform"
         ],
         "summary": "Troca o plano na hora, para maior ou menor, e apaga a troca que o Dono tenha marcado. Pedir o\natual não muda nada.",
-        "operationId": "change_plan",
+        "operationId": "change_tenant_plan",
         "parameters": [
           {
             "name": "slug",
@@ -467,6 +467,116 @@
           },
           "422": {
             "description": "Plano fora da lista",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      }
+    },
+    "/v1/admin/tenants/{slug}/suspension": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Suspende a empresa: ela lê e baixa, mas não muda nada, e os links das propostas param. Suspensa de\nnovo por outro motivo, só o motivo muda.",
+        "operationId": "suspend",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspensionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Suspensa"
+          },
+          "401": {
+            "description": "Falta digitar a senha",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra, ou a empresa não existe",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Motivo fora da lista",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-access": "platform"
+      },
+      "delete": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Volta tudo a funcionar, os links inclusive. Sem suspensão, não muda nada.",
+        "operationId": "reactivate",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Endereço da empresa",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ativa"
+          },
+          "401": {
+            "description": "Falta digitar a senha",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não administra, ou a empresa não existe",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -943,7 +1053,7 @@
             }
           },
           "409": {
-            "description": "O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`)",
+            "description": "O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1065,7 +1175,7 @@
             }
           },
           "409": {
-            "description": "O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`)",
+            "description": "O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6798,7 +6908,8 @@
           "total_change",
           "price_change",
           "plan_change",
-          "starts_on"
+          "starts_on",
+          "suspension_reason"
         ],
         "properties": {
           "amount": {
@@ -6925,6 +7036,17 @@
             "format": "date",
             "description": "O dia em que a troca marcada vale.",
             "example": "2027-02-01"
+          },
+          "suspension_reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionReason",
+                "description": "Por que a empresa foi suspensa. Vazio também quando a administração não o mostra."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "total_change": {
             "oneOf": [
@@ -10678,6 +10800,31 @@
           }
         }
       },
+      "Suspension": {
+        "type": "object",
+        "description": "O que a empresa sabe da própria suspensão.",
+        "required": [
+          "since",
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionReason",
+                "description": "Vazio quando a administração não o mostra."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SuspensionReason": {
         "type": "string",
         "description": "A lista é fechada: um texto livre acabaria guardando dados de alguém.",
@@ -10687,6 +10834,18 @@
           "court_order",
           "other"
         ]
+      },
+      "SuspensionRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/SuspensionReason"
+          }
+        },
+        "additionalProperties": false
       },
       "TargetKind": {
         "type": "string",
@@ -10758,7 +10917,8 @@
           "name",
           "role",
           "permissions",
-          "logo_updated_at"
+          "logo_updated_at",
+          "suspension"
         ],
         "properties": {
           "logo_updated_at": {
@@ -10776,7 +10936,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Permission"
-            }
+            },
+            "description": "Com a empresa suspensa, só as que servem para ler."
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -10784,6 +10945,17 @@
           "slug": {
             "type": "string",
             "description": "Endereço da empresa. Não muda depois de criado."
+          },
+          "suspension": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Suspension",
+                "description": "Vazio se a empresa não está suspensa. Suspensa, dá para ler e baixar, mas não para mudar."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -10875,7 +11047,8 @@
         "required": [
           "slug",
           "name",
-          "role"
+          "role",
+          "suspended"
         ],
         "properties": {
           "name": {
@@ -10886,6 +11059,10 @@
           },
           "slug": {
             "type": "string"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Suspensa pela administração do Moxeva."
           }
         }
       },

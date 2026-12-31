@@ -22,4 +22,4 @@ pub(crate) use repo::insert_membership;
 pub use role::{Permission, Role};
 pub use routes::router;
 pub use service::{found, of_person};
-pub use suspension::SuspensionReason;
+pub use suspension::{Suspension, SuspensionReason};

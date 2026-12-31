@@ -17,7 +17,7 @@ const renderLayout = (company = 'Ateliê Lume', person = 'Ana') =>
 				id: '01a29fd5-236a-75ed-9575-d0b687496ed2',
 				name: person,
 				email: 'ana@exemplo.com',
-				tenants: [{ slug: 'atelie-lume', name: company, role: 'owner' }],
+				tenants: [{ slug: 'atelie-lume', name: company, role: 'owner', suspended: false }],
 				last_tenant: 'atelie-lume'
 			},
 			tenant: {
@@ -25,7 +25,8 @@ const renderLayout = (company = 'Ateliê Lume', person = 'Ana') =>
 				name: company,
 				role: 'owner',
 				permissions: ['tenant.update'],
-				logo_updated_at: null
+				logo_updated_at: null,
+				suspension: null
 			}
 		},
 		params: { slug: 'atelie-lume' },

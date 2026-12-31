@@ -182,7 +182,7 @@ async fn inspect_invitation(
         (status = 200, description = "Convite aceito", body = JoinedTenant, headers(("Set-Cookie" = String, description = "Cookie de sessão"))),
         (status = 401, description = "Sem sessão", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Link inválido, usado, vencido ou cancelado", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`)", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`)", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
     )
 )]
@@ -206,7 +206,7 @@ async fn accept_invitation(
     responses(
         (status = 201, description = "Conta criada e convite aceito", body = JoinedTenant, headers(("Set-Cookie" = String, description = "Cookie de sessão"))),
         (status = 404, description = "Link inválido, usado, vencido ou cancelado", body = Problem, content_type = "application/problem+json"),
-        (status = 409, description = "O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`)", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`)", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Nome ou senha recusados", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Tentativas demais", body = Problem, content_type = "application/problem+json")
     )

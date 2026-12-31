@@ -120,6 +120,13 @@ pub struct PlatformOwner {
     pub email: String,
 }
 
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SuspensionRequest {
+    #[schema(value_type = SuspensionReason)]
+    pub reason: String,
+}
+
 /// Uma ação da administração.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PlatformAuditEntry {

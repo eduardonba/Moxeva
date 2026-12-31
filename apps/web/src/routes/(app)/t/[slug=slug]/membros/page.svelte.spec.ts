@@ -56,7 +56,8 @@ const renderPage = ({
 				name: 'Ateliê Lume',
 				role: 'owner',
 				permissions,
-				logo_updated_at: null
+				logo_updated_at: null,
+				suspension: null
 			},
 			form: defaults<Invite, FormMessage>(zod4(inviteSchema)),
 			members: {

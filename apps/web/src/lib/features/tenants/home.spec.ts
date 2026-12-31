@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { homePath } from './home.js';
 
-const tenant = (slug: string) => ({ slug, name: slug, role: 'owner' as const });
+const tenant = (slug: string) => ({ slug, name: slug, role: 'owner' as const, suspended: false });
 const lume = tenant('atelie-lume');
 const beta = tenant('beta');
 

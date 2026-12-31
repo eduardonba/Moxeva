@@ -174,15 +174,20 @@ pub async fn load(conn: &mut PgConnection, ids: &[Uuid]) -> Result<Vec<Row>, App
     Ok(rows.collect())
 }
 
-/// Prende a assinatura e diz o plano que vale hoje. São duas consultas, como na troca do Dono: na
-/// mesma, o PostgreSQL usaria os dados de antes da espera.
-pub async fn lock_plan(conn: &mut PgConnection, tenant_id: Uuid) -> Result<String, AppError> {
+/// Uma mudança por vez na empresa, também entre a administração e o Dono: prende a assinatura, como
+/// a troca de plano dele. O que vier depois precisa ser lido em outra consulta.
+pub async fn lock(conn: &mut PgConnection, tenant_id: Uuid) -> Result<(), AppError> {
     sqlx::query!(
         "SELECT tenant_id FROM subscriptions WHERE tenant_id = $1 FOR NO KEY UPDATE",
         tenant_id,
     )
-    .fetch_one(&mut *conn)
+    .fetch_one(conn)
     .await?;
+    Ok(())
+}
+
+/// O plano que vale hoje.
+pub async fn plan(conn: &mut PgConnection, tenant_id: Uuid) -> Result<String, AppError> {
     let plan = sqlx::query_scalar!(
         r#"SELECT current_plan(plan_key, next_plan_key, next_plan_on) AS "plan!"
            FROM subscriptions WHERE tenant_id = $1"#,
@@ -204,6 +209,49 @@ pub async fn save_plan(
          WHERE tenant_id = $1",
         tenant_id,
         plan,
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Por que está suspensa. Vazio se não está.
+pub async fn suspended_for(
+    conn: &mut PgConnection,
+    tenant_id: Uuid,
+) -> Result<Option<SuspensionReason>, AppError> {
+    let reason = sqlx::query_scalar!(
+        "SELECT reason FROM tenant_blocks WHERE tenant_id = $1 AND kind = 'suspended'",
+        tenant_id,
+    )
+    .fetch_optional(conn)
+    .await?;
+    reason
+        .map(|reason| SuspensionReason::from_stored(&reason))
+        .transpose()
+}
+
+/// Suspende ou, se já está suspensa, só troca o motivo: a data continua.
+pub async fn suspend(
+    conn: &mut PgConnection,
+    tenant_id: Uuid,
+    reason: SuspensionReason,
+) -> Result<(), AppError> {
+    sqlx::query!(
+        "INSERT INTO tenant_blocks (tenant_id, kind, reason) VALUES ($1, 'suspended', $2)
+         ON CONFLICT (tenant_id, kind) DO UPDATE SET reason = excluded.reason",
+        tenant_id,
+        reason.key(),
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+pub async fn reactivate(conn: &mut PgConnection, tenant_id: Uuid) -> Result<(), AppError> {
+    sqlx::query!(
+        "DELETE FROM tenant_blocks WHERE tenant_id = $1 AND kind = 'suspended'",
+        tenant_id,
     )
     .execute(conn)
     .await?;

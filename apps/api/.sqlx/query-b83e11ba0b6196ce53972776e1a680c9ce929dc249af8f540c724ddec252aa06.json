@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.slug, t.name, m.role_key,\n                      ARRAY(SELECT permission_key FROM role_permissions\n                            WHERE role_key = m.role_key) AS \"granted!\"\n               FROM tenants t JOIN tenant_memberships m ON m.tenant_id = t.id\n               WHERE t.slug = $1 AND m.user_id = $2",
+  "query": "SELECT t.id, t.slug, t.name, m.role_key,\n                      ARRAY(SELECT permission_key FROM role_permissions\n                            WHERE role_key = m.role_key) AS \"granted!\",\n                      b.since AS \"since?\", b.reason AS \"reason?\"\n               FROM tenants t JOIN tenant_memberships m ON m.tenant_id = t.id\n               LEFT JOIN tenant_blocks b ON b.tenant_id = t.id AND b.kind = 'suspended'\n               WHERE t.slug = $1 AND m.user_id = $2",
   "describe": {
     "columns": [
       {
@@ -52,6 +52,28 @@
         "name": "granted!",
         "type_info": "TextArray",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "since?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenant_blocks",
+            "name": "since"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "reason?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_blocks",
+            "name": "reason"
+          }
+        }
       }
     ],
     "parameters": {
@@ -65,8 +87,10 @@
       false,
       false,
       false,
-      null
+      null,
+      true,
+      true
     ]
   },
-  "hash": "5bf6734528d951ae98590f5de2cc274f61a32921ed7e1423a63b3ad2feb57caf"
+  "hash": "b83e11ba0b6196ce53972776e1a680c9ce929dc249af8f540c724ddec252aa06"
 }

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM tenant_blocks WHERE tenant_id = $1 AND kind = 'suspended'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d9e687fff5b2b7c090b2b2f79cf706348e5031fb2b2051b9b6bfbd73c3989180"
+}

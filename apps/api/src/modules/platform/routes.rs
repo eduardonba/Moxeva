@@ -13,8 +13,8 @@ use utoipa_axum::{
 use super::{
     access::{Administrator, PlatformAdmin},
     dto::{
-        AdminPasswordRequest, AdminSession, PlatformAuditEntry, PlatformTenant, TenantState,
-        TenantsQuery,
+        AdminPasswordRequest, AdminSession, PlatformAuditEntry, PlatformTenant, SuspensionRequest,
+        TenantState, TenantsQuery,
     },
     service, session,
 };
@@ -33,7 +33,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(hidden(routes!(read_session, open_session, close_session)))
         .routes(hidden(routes!(list_tenants)))
         .routes(hidden(routes!(read_tenant)))
-        .routes(hidden(routes!(change_plan)))
+        .routes(hidden(routes!(change_tenant_plan)))
+        .routes(hidden(routes!(suspend, reactivate)))
         .routes(hidden(routes!(list_audit)))
 }
 
@@ -182,7 +183,7 @@ async fn read_tenant(
         (status = 422, description = "Plano fora da lista", body = Problem, content_type = "application/problem+json")
     )
 )]
-async fn change_plan(
+async fn change_tenant_plan(
     State(state): State<AppState>,
     admin: PlatformAdmin,
     path: SlugPath,
@@ -190,6 +191,54 @@ async fn change_plan(
 ) -> Result<Json<PlatformTenant>, AppError> {
     let tenant = service::change_plan(&state, &admin, &known(path)?, &input.plan).await?;
     Ok(Json(tenant))
+}
+
+/// Suspende a empresa: ela lê e baixa, mas não muda nada, e os links das propostas param. Suspensa de
+/// novo por outro motivo, só o motivo muda.
+#[utoipa::path(
+    put,
+    path = "/v1/admin/tenants/{slug}/suspension",
+    tag = "platform",
+    extensions(("x-access" = json!("platform"))),
+    params(("slug" = String, Path, description = "Endereço da empresa")),
+    request_body = SuspensionRequest,
+    responses(
+        (status = 204, description = "Suspensa"),
+        (status = 401, description = "Falta digitar a senha", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Não administra, ou a empresa não existe", body = Problem, content_type = "application/problem+json"),
+        (status = 422, description = "Motivo fora da lista", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn suspend(
+    State(state): State<AppState>,
+    admin: PlatformAdmin,
+    path: SlugPath,
+    ValidatedJson(input): ValidatedJson<SuspensionRequest>,
+) -> Result<StatusCode, AppError> {
+    service::suspend(&state, &admin, &known(path)?, &input.reason).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Volta tudo a funcionar, os links inclusive. Sem suspensão, não muda nada.
+#[utoipa::path(
+    delete,
+    path = "/v1/admin/tenants/{slug}/suspension",
+    tag = "platform",
+    extensions(("x-access" = json!("platform"))),
+    params(("slug" = String, Path, description = "Endereço da empresa")),
+    responses(
+        (status = 204, description = "Ativa"),
+        (status = 401, description = "Falta digitar a senha", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Não administra, ou a empresa não existe", body = Problem, content_type = "application/problem+json")
+    )
+)]
+async fn reactivate(
+    State(state): State<AppState>,
+    admin: PlatformAdmin,
+    path: SlugPath,
+) -> Result<StatusCode, AppError> {
+    service::reactivate(&state, &admin, &known(path)?).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// O que a administração fez, do mais novo para o mais antigo.

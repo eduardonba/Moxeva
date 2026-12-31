@@ -1,6 +1,7 @@
 //! A suspensão de uma empresa pela administração do Moxeva (ADR-0020).
 
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 
 use crate::shared::error::AppError;
@@ -33,9 +34,24 @@ impl SuspensionReason {
         Self::ALL.into_iter().find(|reason| reason.key() == key)
     }
 
+    /// O que a empresa pode saber. Um pedido judicial pode ser sigiloso.
+    pub fn shown(self) -> Option<Self> {
+        (self != Self::CourtOrder).then_some(self)
+    }
+
     pub(crate) fn from_stored(key: &str) -> Result<Self, AppError> {
         Self::parse(key).ok_or(AppError::Internal("motivo de suspensão desconhecido"))
     }
+}
+
+/// O que a empresa sabe da própria suspensão.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, ToSchema)]
+pub struct Suspension {
+    #[serde(with = "time::serde::rfc3339")]
+    pub since: OffsetDateTime,
+    /// Vazio quando a administração não o mostra.
+    #[schema(required, nullable)]
+    pub reason: Option<SuspensionReason>,
 }
 
 #[cfg(test)]

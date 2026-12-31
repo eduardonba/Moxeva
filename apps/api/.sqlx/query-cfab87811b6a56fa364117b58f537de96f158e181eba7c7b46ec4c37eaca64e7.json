@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tenant_blocks (tenant_id, kind, reason) VALUES ($1, 'suspended', $2)\n         ON CONFLICT (tenant_id, kind) DO UPDATE SET reason = excluded.reason",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cfab87811b6a56fa364117b58f537de96f158e181eba7c7b46ec4c37eaca64e7"
+}

@@ -44,6 +44,7 @@ mod sessions;
 mod signup;
 mod subscription;
 mod subscriptions_schema;
+mod suspension;
 mod tenant_context;
 mod tenant_create;
 mod tenant_isolation;

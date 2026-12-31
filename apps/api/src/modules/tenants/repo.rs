@@ -14,8 +14,9 @@ use crate::shared::error::AppError;
 pub async fn list(tx: &mut UserTx) -> Result<Vec<TenantSummary>, AppError> {
     let user_id = tx.user_id();
     let rows = sqlx::query!(
-        r#"SELECT t.slug, t.name, m.role_key
+        r#"SELECT t.slug, t.name, m.role_key, b.tenant_id IS NOT NULL AS "suspended!"
            FROM tenant_memberships m JOIN tenants t ON t.id = m.tenant_id
+           LEFT JOIN tenant_blocks b ON b.tenant_id = t.id AND b.kind = 'suspended'
            WHERE m.user_id = $1
            ORDER BY t.name COLLATE "pt-BR-x-icu", t.slug
            LIMIT 100"#,
@@ -29,6 +30,7 @@ pub async fn list(tx: &mut UserTx) -> Result<Vec<TenantSummary>, AppError> {
                 role: Role::from_catalog(&row.role_key)?,
                 slug: row.slug,
                 name: row.name,
+                suspended: row.suspended,
             })
         })
         .collect()

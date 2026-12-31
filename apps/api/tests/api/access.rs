@@ -21,7 +21,7 @@ pub fn declared_routes() -> Vec<(Method, String, Option<String>)> {
 }
 
 /// Rotas dentro de uma empresa: as que pedem vínculo (`member`) ou uma permissão.
-fn tenant_routes() -> Vec<(Method, String, String)> {
+pub fn tenant_routes() -> Vec<(Method, String, String)> {
     let routes: Vec<_> = declared_routes()
         .into_iter()
         .filter_map(|(method, path, access)| Some((method, path, access?)))
@@ -58,6 +58,19 @@ fn contrato_sem_referencia_solta() {
     for reference in found {
         let pointer = reference.trim_start_matches('#');
         assert!(spec.pointer(pointer).is_some(), "{reference}");
+    }
+}
+
+/// O nome da rota vira o do tipo no site: com dois iguais, um deles leria a resposta do outro.
+#[test]
+fn nome_de_rota_sem_repeticao() {
+    let spec = serde_json::to_value(api::openapi::spec()).unwrap();
+    let mut seen = std::collections::HashSet::new();
+    for (path, methods) in spec["paths"].as_object().unwrap() {
+        for operation in methods.as_object().unwrap().values() {
+            let name = operation["operationId"].as_str().unwrap();
+            assert!(seen.insert(name), "{path}: {name}");
+        }
     }
 }
 

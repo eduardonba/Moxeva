@@ -4,8 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import Page from './+page.svelte';
 
 const TENANTS = [
-	{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const },
-	{ slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const }
+	{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const, suspended: false },
+	{ slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const, suspended: false }
 ];
 const me = {
 	id: '01a29fd5-236a-75ed-9575-d0b687496ed2',

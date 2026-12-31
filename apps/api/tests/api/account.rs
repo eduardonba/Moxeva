@@ -27,11 +27,11 @@ async fn me_lista_so_as_proprias_empresas() {
     assert_eq!(
         body["tenants"],
         json!([
-            { "slug": alfa.slug, "name": "Alfa", "role": "owner" },
-            { "slug": beta.slug, "name": "beta", "role": "owner" },
-            { "slug": gama.slug, "name": "Gama", "role": "sales" },
-            { "slug": otica.slug, "name": "Ótica", "role": "owner" },
-            { "slug": zeta.slug, "name": "Zeta", "role": "owner" },
+            { "slug": alfa.slug, "name": "Alfa", "role": "owner", "suspended": false },
+            { "slug": beta.slug, "name": "beta", "role": "owner", "suspended": false },
+            { "slug": gama.slug, "name": "Gama", "role": "sales", "suspended": false },
+            { "slug": otica.slug, "name": "Ótica", "role": "owner", "suspended": false },
+            { "slug": zeta.slug, "name": "Zeta", "role": "owner", "suspended": false },
         ])
     );
 }

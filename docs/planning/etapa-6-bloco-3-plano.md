@@ -567,7 +567,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 
 **Interfaces:** `PUT /v1/admin/tenants/{slug}/suspension` `{reason}` e `DELETE`, 204. Suspender de novo com outro motivo só troca o motivo, e a data não muda.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 | Teste | Verificação |
 |---|---|
@@ -583,7 +583,7 @@ A consulta da lista escolhe os 25 primeiro e só então conta e busca os Donos. 
 | `detalhes_da_empresa_suspensa` | `suspension` e as permissões que ficam |
 | `pedido_judicial_nao_e_mostrado` | [Escolha 1](#escolhas): `reason` nulo para a empresa, e a linha da auditoria dela sem o motivo. O registro da administração o guarda |
 
-- [ ] **Step 2 a 4.** **Step 5: Commit** `feat(api): suspender e reativar empresa`
+- [x] **Step 2 a 4.** **Step 5: Commit** `feat(api): suspender e reativar empresa`
 
 ### Task 6: As telas da administração
 

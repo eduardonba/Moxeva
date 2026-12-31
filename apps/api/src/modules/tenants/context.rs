@@ -6,7 +6,10 @@
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use super::role::{Permission, Role};
+use super::{
+    role::{Permission, Role},
+    suspension::{Suspension, SuspensionReason},
+};
 use crate::shared::{error::AppError, token::Token};
 
 /// Empresa e pessoa de um vínculo já conferido. É o que abre um [`TenantTx`].
@@ -46,6 +49,7 @@ pub struct Membership {
     pub name: String,
     pub role: Role,
     pub permissions: Vec<Permission>,
+    pub suspension: Option<Suspension>,
     context: TenantContext,
 }
 
@@ -73,8 +77,10 @@ impl UserTx {
         let found = sqlx::query!(
             r#"SELECT t.id, t.slug, t.name, m.role_key,
                       ARRAY(SELECT permission_key FROM role_permissions
-                            WHERE role_key = m.role_key) AS "granted!"
+                            WHERE role_key = m.role_key) AS "granted!",
+                      b.since AS "since?", b.reason AS "reason?"
                FROM tenants t JOIN tenant_memberships m ON m.tenant_id = t.id
+               LEFT JOIN tenant_blocks b ON b.tenant_id = t.id AND b.kind = 'suspended'
                WHERE t.slug = $1 AND m.user_id = $2"#,
             slug,
             self.user_id,
@@ -89,11 +95,19 @@ impl UserTx {
             .into_iter()
             .filter(|permission| row.granted.iter().any(|key| key == permission.key()))
             .collect();
+        let suspension = match row.since.zip(row.reason) {
+            Some((since, reason)) => Some(Suspension {
+                since,
+                reason: SuspensionReason::from_stored(&reason)?.shown(),
+            }),
+            None => None,
+        };
         Ok(Some(Membership {
             role: Role::from_catalog(&row.role_key)?,
             slug: row.slug,
             name: row.name,
             permissions,
+            suspension,
             context: TenantContext {
                 tenant_id: row.id,
                 user_id: self.user_id,

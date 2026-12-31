@@ -59,7 +59,8 @@ pub struct ProposalLinkTx {
 }
 
 impl ProposalLinkTx {
-    /// Vazio se o link foi trocado, cancelado ou inventado: não há como saber qual.
+    /// Vazio se o link foi trocado, cancelado ou inventado, ou se a empresa está suspensa: não há
+    /// como saber qual.
     pub async fn begin(db: &PgPool, token: &Token) -> Result<Option<Self>, AppError> {
         let hash = token.hash();
         let mut tx = db.begin().await?;
@@ -76,7 +77,9 @@ impl ProposalLinkTx {
                FROM proposals p,
                     LATERAL (SELECT proposal_state(p.status, p.valid_until, p.first_viewed_at)
                              AS state) s
-               WHERE p.link_hash = $1"#,
+               WHERE p.link_hash = $1
+                 AND NOT EXISTS (SELECT 1 FROM tenant_blocks b
+                                 WHERE b.tenant_id = p.tenant_id AND b.kind = 'suspended')"#,
             hash.as_slice(),
         )
         .fetch_optional(&mut *tx)
@@ -135,7 +138,8 @@ impl ProposalLinkTx {
             self.hash.as_slice(),
         )
         .execute(&mut *self.tx)
-        .await?;
+        .await
+        .map_err(gone)?;
         if first.rows_affected() == 1 {
             record(&mut self.tx, &self.proposal, "viewed", trace).await?;
         } else {
@@ -146,7 +150,8 @@ impl ProposalLinkTx {
                 self.hash.as_slice(),
             )
             .execute(&mut *self.tx)
-            .await?;
+            .await
+            .map_err(gone)?;
         }
         Ok(self.tx.commit().await?)
     }
@@ -171,7 +176,8 @@ impl ProposalLinkTx {
             note,
         )
         .fetch_optional(&mut *self.tx)
-        .await?;
+        .await
+        .map_err(gone)?;
         let Some(closed_at) = answered else {
             return Ok(None);
         };
@@ -183,6 +189,14 @@ impl ProposalLinkTx {
             decision_name: Some(name.to_owned()),
             ..self.proposal
         }))
+    }
+}
+
+/// A empresa foi suspensa depois de o link abrir: para o cliente, ele deixou de valer.
+fn gone(error: sqlx::Error) -> AppError {
+    match error.into() {
+        AppError::TenantSuspended => AppError::InvalidLink,
+        error => error,
     }
 }
 
@@ -204,6 +218,7 @@ async fn record(
         trace.user_agent.as_deref(),
     )
     .execute(conn)
-    .await?;
+    .await
+    .map_err(gone)?;
     Ok(())
 }

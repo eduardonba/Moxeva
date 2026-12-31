@@ -120,9 +120,30 @@ export interface paths {
 		 * Troca o plano na hora, para maior ou menor, e apaga a troca que o Dono tenha marcado. Pedir o
 		 *     atual não muda nada.
 		 */
-		put: operations['change_plan'];
+		put: operations['change_tenant_plan'];
 		post?: never;
 		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/admin/tenants/{slug}/suspension': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Suspende a empresa: ela lê e baixa, mas não muda nada, e os links das propostas param. Suspensa de
+		 *     novo por outro motivo, só o motivo muda.
+		 */
+		put: operations['suspend'];
+		post?: never;
+		/** Volta tudo a funcionar, os links inclusive. Sem suspensão, não muda nada. */
+		delete: operations['reactivate'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -1337,6 +1358,7 @@ export interface components {
 			 * @example 2027-02-01
 			 */
 			starts_on: string | null;
+			suspension_reason: components['schemas']['SuspensionReason'] | null;
 			total_change: components['schemas']['AmountChange'] | null;
 			/** Format: int32 */
 			version: number | null;
@@ -2708,11 +2730,20 @@ export interface components {
 			plan: components['schemas']['Plan'];
 			usage: components['schemas']['Usage'];
 		};
+		/** @description O que a empresa sabe da própria suspensão. */
+		Suspension: {
+			reason: components['schemas']['SuspensionReason'] | null;
+			/** Format: date-time */
+			since: string;
+		};
 		/**
 		 * @description A lista é fechada: um texto livre acabaria guardando dados de alguém.
 		 * @enum {string}
 		 */
 		SuspensionReason: 'abuse' | 'security' | 'court_order' | 'other';
+		SuspensionRequest: {
+			reason: components['schemas']['SuspensionReason'];
+		};
 		/** @enum {string} */
 		TargetKind: 'customer' | 'catalog_item' | 'budget' | 'proposal' | 'person';
 		/**
@@ -2774,10 +2805,12 @@ export interface components {
 			 */
 			logo_updated_at: string | null;
 			name: string;
+			/** @description Com a empresa suspensa, só as que servem para ler. */
 			permissions: components['schemas']['Permission'][];
 			role: components['schemas']['Role'];
 			/** @description Endereço da empresa. Não muda depois de criado. */
 			slug: string;
+			suspension: components['schemas']['Suspension'] | null;
 		};
 		TenantNameRequest: {
 			name: string;
@@ -2805,6 +2838,8 @@ export interface components {
 			name: string;
 			role: components['schemas']['Role'];
 			slug: string;
+			/** @description Suspensa pela administração do Moxeva. */
+			suspended: boolean;
 		};
 		/** @description Link recebido por e-mail. Vai no corpo para não aparecer em logs de endereço. */
 		TokenRequest: {
@@ -3177,7 +3212,7 @@ export interface operations {
 			};
 		};
 	};
-	change_plan: {
+	change_tenant_plan: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -3222,6 +3257,97 @@ export interface operations {
 			};
 			/** @description Plano fora da lista */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	suspend: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SuspensionRequest'];
+			};
+		};
+		responses: {
+			/** @description Suspensa */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra, ou a empresa não existe */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Motivo fora da lista */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	reactivate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ativa */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra, ou a empresa não existe */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -3610,7 +3736,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) */
+			/** @description O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -3705,7 +3831,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) */
+			/** @description O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`) */
 			409: {
 				headers: {
 					[name: string]: unknown;

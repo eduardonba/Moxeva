@@ -41,6 +41,12 @@ pub enum AppError {
     /// Participa da empresa, mas a função não permite. Quem não participa recebe `NotFound`.
     #[error("a função não permite")]
     Forbidden,
+    /// A administração do Moxeva suspendeu a empresa: dá para ler, não para mudar.
+    #[error("a empresa está suspensa")]
+    TenantSuspended,
+    /// O mesmo, para quem aceita um convite: ainda não é da empresa, e não fica sabendo por quê.
+    #[error("a empresa do convite está suspensa")]
+    TenantUnavailable,
     #[error("limite de empresas atingido")]
     TenantLimit,
     #[error("a empresa ficaria sem Dono")]
@@ -127,6 +133,11 @@ impl From<sqlx::Error> for AppError {
         if matches!(error, sqlx::Error::PoolTimedOut) {
             tracing::error!("nenhuma conexão com o banco disponível a tempo");
             return Self::Busy;
+        }
+        // O gatilho `refuse_when_suspended`: a suspensão chegou depois da conferência da API.
+        let code = error.as_database_error().and_then(|error| error.code());
+        if code.as_deref() == Some("MX001") {
+            return Self::TenantSuspended;
         }
         Self::Database(error)
     }
@@ -268,6 +279,16 @@ impl AppError {
                 StatusCode::FORBIDDEN,
                 "forbidden",
                 "Sua função não permite fazer isso",
+            ),
+            Self::TenantSuspended => (
+                StatusCode::FORBIDDEN,
+                "tenant-suspended",
+                "A empresa está suspensa. Dá para ler e baixar, mas não para mudar",
+            ),
+            Self::TenantUnavailable => (
+                StatusCode::CONFLICT,
+                "tenant-unavailable",
+                "Não é possível entrar nesta empresa agora",
             ),
             Self::TenantLimit => (
                 StatusCode::CONFLICT,

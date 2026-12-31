@@ -69,7 +69,7 @@ async fn criar_empresa_torna_a_pessoa_dona() {
     let slug = reply.body["slug"].as_str().unwrap();
     assert_eq!(
         reply.body,
-        json!({ "slug": slug, "name": "Ateliê Lume", "role": "owner" })
+        json!({ "slug": slug, "name": "Ateliê Lume", "role": "owner", "suspended": false })
     );
 
     let opened = app
