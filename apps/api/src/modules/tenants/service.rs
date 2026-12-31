@@ -55,6 +55,7 @@ pub async fn create(
         slug,
         name,
         role: Role::Owner,
+        suspended: false,
     };
     Ok((tenant, token))
 }

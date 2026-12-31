@@ -6,6 +6,8 @@ use std::process::ExitCode;
 ///   banco antes, se ele não existir (testes de ponta a ponta).
 /// - `seed-demo`: cria uma conta e uma empresa com dados de demonstração para experimentar o produto.
 ///   Só em desenvolvimento.
+/// - `admin grant <e-mail> | revoke <e-mail> | list`: dá, tira ou lista o acesso à administração do
+///   Moxeva, com a role dona das tabelas. É o único jeito: nenhuma rota faz isso.
 /// - `healthcheck`: verifica a própria API (usado pelo healthcheck do container, que não tem curl).
 /// - `openapi`: imprime a especificação OpenAPI em JSON.
 #[tokio::main]
@@ -19,10 +21,12 @@ async fn main() -> ExitCode {
         "serve" => api::cli::serve().await,
         "migrate" => api::cli::migrate(args.next().as_deref() == Some("--create-db")).await,
         "seed-demo" => api::cli::seed_demo().await,
+        "admin" => api::cli::admin(args).await,
         "healthcheck" => api::cli::healthcheck().await,
         "openapi" => api::cli::print_openapi(),
         other => Err(format!(
-            "comando desconhecido: {other} (use serve, migrate, seed-demo, healthcheck ou openapi)"
+            "comando desconhecido: {other} (use serve, migrate, seed-demo, admin, healthcheck ou \
+             openapi)"
         )
         .into()),
     };

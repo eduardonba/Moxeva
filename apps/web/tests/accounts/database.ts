@@ -16,6 +16,27 @@ export function e2eDatabase(variable: string): URL {
 	return url;
 }
 
+/** A conexão da administração do Moxeva: a mesma do dono das tabelas, com o usuário `app_admin`. */
+export function adminDatabase(): URL {
+	const url = e2eDatabase('MIGRATION_DATABASE_URL');
+	url.username = 'app_admin';
+	url.password = encodeURIComponent(process.env.APP_ADMIN_PASSWORD ?? '');
+	return url;
+}
+
+/** O comando que dá e tira o acesso à administração. Nenhuma tela faz isso. */
+export function runAdminCommand(action: 'grant' | 'revoke', email: string): void {
+	const manifest = `${root}apps/api/Cargo.toml`;
+	const args = ['run', '--quiet', '--manifest-path', manifest, '--', 'admin', action, email];
+	const env = {
+		...process.env,
+		API_ENV: 'development',
+		MIGRATION_DATABASE_URL: e2eDatabase('MIGRATION_DATABASE_URL').href
+	};
+	const result = spawnSync('cargo', args, { cwd: root, env, encoding: 'utf8' });
+	if (result.status !== 0) throw new Error(result.stderr);
+}
+
 /** O instalador do Windows não põe o `psql` no PATH. */
 const psql = [
 	'psql',

@@ -16,8 +16,8 @@ const me = {
 };
 
 const TENANTS = [
-	{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const },
-	{ slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const }
+	{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const, suspended: false },
+	{ slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const, suspended: false }
 ];
 
 function renderPage(name = '', message?: FormMessage, tenants: typeof TENANTS = []) {

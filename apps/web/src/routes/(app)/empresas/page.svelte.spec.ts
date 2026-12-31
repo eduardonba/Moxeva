@@ -4,8 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import Page from './+page.svelte';
 
 const TENANTS = [
-	{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const },
-	{ slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const }
+	{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const, suspended: false },
+	{ slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const, suspended: false }
 ];
 const me = {
 	id: '01a29fd5-236a-75ed-9575-d0b687496ed2',
@@ -32,6 +32,14 @@ describe('/empresas', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Criar empresa' }))
 			.toHaveAttribute('href', '/empresas/nova');
+	});
+
+	it('diz por escrito qual está suspensa', async () => {
+		await renderPage([TENANTS[0], { ...TENANTS[1], suspended: true }]);
+		await expect
+			.element(page.getByRole('link', { name: /^Oficina Beta/ }).getByText('Suspensa'))
+			.toBeVisible();
+		expect(page.getByText('Suspensa').elements()).toHaveLength(1);
 	});
 
 	// Carregar o link já conta como abrir a empresa, e o próximo login iria para ela.

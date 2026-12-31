@@ -61,6 +61,21 @@ actions! {
     }
 }
 
+actions! {
+    /// O que a administração do Moxeva faz. Fica numa trilha à parte, sem empresa. As três últimas
+    /// têm também uma linha na trilha da empresa, que não diz quem fez.
+    PlatformAction {
+        AdminGranted = "platform.admin_granted",
+        AdminRevoked = "platform.admin_revoked",
+        Login = "platform.login",
+        LoginFailed = "platform.login_failed",
+        TenantViewed = "platform.tenant_viewed",
+        PlanChanged = "platform.plan_changed",
+        TenantSuspended = "platform.tenant_suspended",
+        TenantReactivated = "platform.tenant_reactivated",
+    }
+}
+
 tenant_actions! {
     TenantCreated = "tenant.created" in Company,
     TenantUpdated = "tenant.updated" in Company,
@@ -70,6 +85,10 @@ tenant_actions! {
     PlanChanged = "subscription.changed" in Company,
     PlanChangeScheduled = "subscription.change_scheduled" in Company,
     PlanChangeCanceled = "subscription.change_canceled" in Company,
+    // Só a administração do Moxeva grava estas três: o banco as recusa da API comum.
+    PlanChangedByMoxeva = "platform.plan_changed" in Company,
+    SuspendedByMoxeva = "platform.tenant_suspended" in Company,
+    ReactivatedByMoxeva = "platform.tenant_reactivated" in Company,
     AccessDenied = "access.denied" in Team,
     InvitationCreated = "invitation.created" in Team,
     InvitationResent = "invitation.resent" in Team,
@@ -167,7 +186,7 @@ mod tests {
     use super::*;
 
     /// Por extenso: estas chaves já estão gravadas em bancos, e mudar uma esconderia o passado.
-    const STORED: [&str; 50] = [
+    const STORED: [&str; 58] = [
         "auth.signup",
         "auth.login",
         "auth.login_failed",
@@ -218,13 +237,33 @@ mod tests {
         "proposal.canceled",
         "proposal.answered",
         "proposal.exported",
+        "platform.admin_granted",
+        "platform.admin_revoked",
+        "platform.login",
+        "platform.login_failed",
+        "platform.tenant_viewed",
+        "platform.plan_changed",
+        "platform.tenant_suspended",
+        "platform.tenant_reactivated",
+    ];
+    /// As que a empresa também vê, na trilha dela.
+    const SHARED: [&str; 3] = [
+        "platform.plan_changed",
+        "platform.tenant_suspended",
+        "platform.tenant_reactivated",
     ];
 
     #[test]
     fn chaves_como_no_banco() {
         let account = AccountAction::ALL.iter().map(|action| action.key());
-        let tenant = TenantAction::ALL.iter().map(|action| action.key());
-        assert_eq!(account.chain(tenant).collect::<Vec<_>>(), STORED);
+        let (shared, tenant): (Vec<_>, Vec<_>) = TenantAction::ALL
+            .iter()
+            .map(|action| action.key())
+            .partition(|key| key.starts_with("platform."));
+        let platform = PlatformAction::ALL.iter().map(|action| action.key());
+        let all: Vec<_> = account.chain(tenant).chain(platform).collect();
+        assert_eq!(all, STORED);
+        assert_eq!(shared, SHARED);
     }
 
     #[test]
@@ -237,6 +276,13 @@ mod tests {
         for action in AccountAction::ALL {
             assert_eq!(AccountAction::parse(action.key()), Some(*action));
             assert_eq!(TenantAction::parse(action.key()), None);
+        }
+        for action in PlatformAction::ALL {
+            assert_eq!(PlatformAction::parse(action.key()), Some(*action));
+            assert_eq!(
+                TenantAction::parse(action.key()).is_some(),
+                SHARED.contains(&action.key())
+            );
         }
     }
 
@@ -251,7 +297,7 @@ mod tests {
             Subject::Proposals,
         ];
         let lists = subjects.map(Subject::actions);
-        assert_eq!(lists.each_ref().map(Vec::len), [8, 8, 8, 5, 6, 8]);
+        assert_eq!(lists.each_ref().map(Vec::len), [11, 8, 8, 5, 6, 8]);
         assert_eq!(
             lists.iter().flatten().collect::<HashSet<_>>().len(),
             TenantAction::ALL.len()

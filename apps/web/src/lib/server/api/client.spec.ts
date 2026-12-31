@@ -1,10 +1,14 @@
 import type { Cookies } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
-import { apiFor } from './client.js';
+import { adminApiFor, apiFor } from './client.js';
 
 const TOKEN = 'a1'.repeat(32);
 
-async function headersSent(cookie: string | undefined, headers: HeadersInit) {
+async function headersSent(
+	cookie: string | undefined,
+	headers: HeadersInit,
+	clientFor: typeof apiFor = apiFor
+) {
 	const fetchFn = vi.fn((input: RequestInfo | URL) => {
 		void input;
 		return Promise.resolve(Response.json({ status: 'ok' }));
@@ -15,7 +19,7 @@ async function headersSent(cookie: string | undefined, headers: HeadersInit) {
 		request: new Request('https://app.exemplo/conta', { headers }),
 		url: new URL('https://app.exemplo/conta')
 	};
-	await apiFor(event, fetchFn).GET('/health/live');
+	await clientFor(event, fetchFn).GET('/health/live');
 	return Object.fromEntries((fetchFn.mock.calls[0][0] as Request).headers);
 }
 
@@ -44,5 +48,15 @@ describe('apiFor', () => {
 		for (const cookie of [undefined, 'curto; admin=1']) {
 			expect(await headersSent(cookie, {})).not.toHaveProperty('cookie');
 		}
+	});
+});
+
+describe('adminApiFor', () => {
+	it('é o único que envia o cookie da administração, junto com a sessão', async () => {
+		expect((await headersSent(TOKEN, {}, adminApiFor)).cookie).toBe(
+			`__Host-sid=${TOKEN}; __Host-admin=${TOKEN}`
+		);
+		expect((await headersSent(TOKEN, {})).cookie).toBe(`__Host-sid=${TOKEN}`);
+		expect(await headersSent('curto', {}, adminApiFor)).not.toHaveProperty('cookie');
 	});
 });

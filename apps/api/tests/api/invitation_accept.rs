@@ -14,17 +14,17 @@ const ACCEPT: &str = "/v1/invitations/accept";
 const SIGNUP: &str = "/v1/invitations/signup";
 const INVALID_LINK: (u16, &str) = (404, "invalid-link");
 
-async fn inspect(app: &TestApp, token: &str) -> Reply {
+pub async fn inspect(app: &TestApp, token: &str) -> Reply {
     app.post(INSPECT, json!({ "token": token })).await
 }
 
-async fn accept(app: &TestApp, session: &str, token: &str) -> Reply {
+pub async fn accept(app: &TestApp, session: &str, token: &str) -> Reply {
     app.post(ACCEPT, json!({ "token": token }))
         .session(session)
         .await
 }
 
-async fn signup(app: &TestApp, token: &str, password: &str) -> Reply {
+pub async fn signup(app: &TestApp, token: &str, password: &str) -> Reply {
     let body = json!({ "token": token, "name": "Bia Souza", "password": password });
     app.post(SIGNUP, body).await
 }
@@ -39,7 +39,7 @@ async fn role_in(app: &TestApp, session: &str, tenant: &TestTenant) -> Value {
     reply.body["role"].clone()
 }
 
-async fn count_accounts(app: &TestApp, email: &str) -> i64 {
+pub async fn count_accounts(app: &TestApp, email: &str) -> i64 {
     sqlx::query_scalar("SELECT count(*) FROM users WHERE email = $1::citext")
         .bind(email)
         .fetch_one(&app.db.app)

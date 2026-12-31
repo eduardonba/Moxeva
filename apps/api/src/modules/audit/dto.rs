@@ -14,7 +14,7 @@ use uuid::Uuid;
 use crate::{
     modules::{
         proposals::Decision,
-        tenants::{Permission, Role},
+        tenants::{Permission, Role, SuspensionReason},
     },
     shared::{
         audit::{Subject, TenantAction},
@@ -236,6 +236,11 @@ pub struct AuditDetails {
     #[serde(serialize_with = "date::iso::serialize")]
     #[schema(value_type = Option<String>, format = Date, example = "2027-02-01", required, nullable)]
     pub starts_on: Option<Date>,
+    /// Por que a empresa foi suspensa. Vazio também quando a administração não o mostra.
+    #[schema(required, nullable)]
+    pub suspension_reason: Option<SuspensionReason>,
+    /// Já estava suspensa: só o motivo mudou.
+    pub reason_changed: bool,
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
@@ -284,6 +289,8 @@ impl AuditDetails {
             price_change: parsed(&changes["unit_price"]),
             plan_change: None,
             starts_on: changes["on"].as_str().and_then(date::parse),
+            suspension_reason: parsed(&changes["reason"]),
+            reason_changed: changes["changed"] == true,
         }
     }
 }

@@ -7,11 +7,10 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
-import { e2eDatabase, root } from '../tests/accounts/database.ts';
+import { adminDatabase, e2eDatabase, root } from '../tests/accounts/database.ts';
 import { ACCOUNTS_API_URL, ACCOUNTS_URL, MAIL_DIR } from '../tests/accounts/servers.ts';
 
-function apiDatabase(variable: string): string {
-	const url = e2eDatabase(variable);
+function apiDatabase(url: URL): string {
 	// Só nestes testes: não espera o disco a cada gravação.
 	url.searchParams.set('options', '-c synchronous_commit=off');
 	return url.href.replaceAll('+', '%20');
@@ -21,8 +20,9 @@ const env = {
 	...process.env,
 	API_ENV: 'development',
 	API_BIND_ADDR: new URL(ACCOUNTS_API_URL).host,
-	MIGRATION_DATABASE_URL: apiDatabase('MIGRATION_DATABASE_URL'),
-	DATABASE_URL: apiDatabase('DATABASE_URL'),
+	MIGRATION_DATABASE_URL: apiDatabase(e2eDatabase('MIGRATION_DATABASE_URL')),
+	DATABASE_URL: apiDatabase(e2eDatabase('DATABASE_URL')),
+	ADMIN_DATABASE_URL: apiDatabase(adminDatabase()),
 	PUBLIC_APP_ORIGIN: ACCOUNTS_URL,
 	SHARE_LINK_KEY: randomBytes(32).toString('hex'),
 	MAIL_TRANSPORT: 'file',

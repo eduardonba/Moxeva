@@ -5,6 +5,10 @@ export const UNAVAILABLE_MESSAGE =
 /** A função da pessoa na empresa não inclui a ação. */
 export const FORBIDDEN_MESSAGE = 'Sua função nesta empresa não permite fazer isso.';
 
+/** Mudar algo numa empresa que a equipe do Moxeva suspendeu. */
+export const SUSPENDED_MESSAGE =
+	'A empresa está suspensa. Dá para ler e baixar, mas não para mudar.';
+
 /** Cliente ou item do catálogo que não pode ser excluído. */
 export const IN_USE_MESSAGE = 'Já está em um orçamento, então só pode ser arquivado.';
 

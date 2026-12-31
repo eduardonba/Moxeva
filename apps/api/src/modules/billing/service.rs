@@ -22,6 +22,14 @@ use crate::{
 
 const UNLISTED: AppError = AppError::Internal("plano fora da lista");
 
+pub fn unknown_plan() -> AppError {
+    AppError::Validation(vec![FieldError::new(
+        "plan",
+        "unknown",
+        "Escolha um plano da lista.",
+    )])
+}
+
 pub async fn plans(state: &AppState) -> Result<Vec<Plan>, AppError> {
     let mut conn = state.db.acquire().await?;
     repo::plans(&mut conn).await
@@ -66,13 +74,7 @@ pub async fn change(
     // Do menor para o maior: a posição diz se a troca sobe ou desce.
     let plans = repo::plans(tx.conn()).await?;
     let position = |key: &str| plans.iter().position(|plan| plan.key == key);
-    let to = position(wanted).ok_or_else(|| {
-        AppError::Validation(vec![FieldError::new(
-            "plan",
-            "unknown",
-            "Escolha um plano da lista.",
-        )])
-    })?;
+    let to = position(wanted).ok_or_else(unknown_plan)?;
     repo::lock(&mut tx).await?;
     let current = repo::current(&mut tx).await?;
     let from = position(&current.plan).ok_or(UNLISTED)?;

@@ -79,7 +79,9 @@
 
 <section aria-labelledby="planos" class="flex flex-col gap-4">
 	<h2 id="planos" class="font-semibold">Planos</h2>
-	{#if !canChange}<p class="text-sm text-fg-muted">Só um Dono pode mudar de plano.</p>{/if}
+	{#if !canChange && !data.tenant.suspension}<p class="text-sm text-fg-muted">
+			Só um Dono pode mudar de plano.
+		</p>{/if}
 	<PlanTable plans={data.plans} {subscription} {canChange} {onresult} />
 	<p class="text-sm text-fg-muted">
 		Os preços são provisórios. Cada empresa guarda até 10.000 clientes, contando os arquivados.

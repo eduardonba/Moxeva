@@ -37,6 +37,8 @@ describe('describeAudit', () => {
 		replaced: 1,
 		role: 'sales',
 		permission: 'catalog.write',
+		suspension_reason: 'abuse',
+		reason_changed: true,
 		decision: 'approved',
 		amount: '74.03',
 		invitations_revoked: 2,
@@ -50,7 +52,7 @@ describe('describeAudit', () => {
 	const kinds: Kind[] = ['customer', 'catalog_item', 'budget', 'proposal', 'person'];
 
 	it('toda ação tem frase, com todos os detalhes e com nenhum', () => {
-		expect(ACTIONS).toHaveLength(43);
+		expect(ACTIONS).toHaveLength(46);
 		for (const action of ACTIONS) {
 			const phrases = [
 				say(action),
@@ -63,7 +65,9 @@ describe('describeAudit', () => {
 				)
 			];
 			for (const phrase of phrases) {
-				expect(phrase).toMatch(/^Ana [^ ].*[^.]\.$/);
+				expect(phrase).toMatch(
+					action.startsWith('platform.') ? /^Moxeva [^ ].*[^.]\.$/ : /^Ana [^ ].*[^.]\.$/
+				);
 				expect(phrase).not.toMatch(/undefined|null|NaN|_| {2}|\[object/);
 			}
 		}
@@ -89,6 +93,32 @@ describe('describeAudit', () => {
 			{ details: { plan_change: { from: 'Grátis', to: 'Profissional' } } }
 		],
 		['Ana trocou o plano da empresa.', 'subscription.changed'],
+		[
+			'Moxeva mudou o plano da empresa de Grátis para Equipe.',
+			'platform.plan_changed',
+			{ details: { plan_change: { from: 'Grátis', to: 'Equipe' } } }
+		],
+		[
+			'Moxeva suspendeu a empresa (uso indevido).',
+			'platform.tenant_suspended',
+			{ details: { suspension_reason: 'abuse' } }
+		],
+		// O motivo que a empresa não vê chega vazio.
+		[
+			'Moxeva suspendeu a empresa. Para saber o motivo, fale com a equipe do Moxeva.',
+			'platform.tenant_suspended'
+		],
+		[
+			'Moxeva mudou o motivo da suspensão da empresa para segurança.',
+			'platform.tenant_suspended',
+			{ details: { suspension_reason: 'security', reason_changed: true } }
+		],
+		[
+			'Moxeva mudou o motivo da suspensão da empresa. Para saber o motivo, fale com a equipe do Moxeva.',
+			'platform.tenant_suspended',
+			{ details: { reason_changed: true } }
+		],
+		['Moxeva reativou a empresa.', 'platform.tenant_reactivated'],
 		[
 			'Ana marcou a troca do plano da empresa de Equipe para Grátis, a partir de 01/02/2027.',
 			'subscription.change_scheduled',

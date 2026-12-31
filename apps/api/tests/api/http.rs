@@ -30,6 +30,7 @@ fn app() -> Router {
     build_router(
         AppState {
             db: pool,
+            admin: None,
             passwords: Passwords::new(1, Duration::from_secs(5))
                 .unwrap_or_else(|error| panic!("{error}")),
             limiter: Arc::new(RateLimiter::new(100)),

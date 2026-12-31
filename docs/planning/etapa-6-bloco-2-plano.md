@@ -1,6 +1,6 @@
 # Etapa 6, bloco 2 — Planos, assinatura simulada e limites: plano de implementação
 
-> **Situação:** **aprovado em 2026-12-30**, com as [quatro recomendações do fim](#escolhas). A programação começou no mesmo dia, a partir de `6ba65fa`. A migration, as disputas pela última vaga e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
+> **Situação:** **aprovado em 2026-12-30**, com as [quatro recomendações do fim](#escolhas). A programação começou no mesmo dia, a partir de `6ba65fa`, e o resultado foi aprovado em 2026-12-31. A migration, as disputas pela última vaga e as consultas foram ensaiadas num banco temporário, já apagado ([resultados](#ensaio-no-banco)).
 >
 **Só quer ver o que foi escolhido?** Vá direto às [escolhas](#escolhas) e ao [que acontece com quem já usa](#o-que-acontece-com-quem-já-usa).
 
@@ -522,7 +522,7 @@ NextPlan     { plan: chave, name, on: dia }
 - Create: `apps/web/tests/accounts/plan.e2e.ts`
 - Modify: `apps/web/tests/accounts/a11y.e2e.ts`, `docs/security/security-test-results.md`
 
-- [ ] **Step 1, antes de aplicar no banco de desenvolvimento:**
+- [x] **Step 1, antes de aplicar no banco de desenvolvimento** (feito em 2026-12-31, [como foi](etapa-6-bloco-2-decisoes-e-pendencias.md#conferência-manual))**:**
   1. Parar a API e o site.
   2. Fazer uma cópia do banco com `pg_dump`, restaurá-la num banco de teste e conferir as contagens de todas as tabelas, como no bloco 1.
   3. Anotar as contagens de empresas, membros, convites, clientes, orçamentos e propostas, **como `postgres`**. Com `app_owner`, o isolamento esconde tudo e a contagem dá 0.

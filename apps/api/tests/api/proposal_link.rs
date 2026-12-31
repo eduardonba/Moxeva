@@ -21,31 +21,31 @@ use crate::{
 const PATH: &str = "/v1/public/proposals";
 const GONE: (u16, &str) = (404, "invalid-link");
 
-fn on(desk: &Desk, action: &str, body: Value) -> Call {
+pub fn on(desk: &Desk, action: &str, body: Value) -> Call {
     desk.app.post(&format!("{PATH}/{action}"), body)
 }
 
-fn open(desk: &Desk, token: &Token) -> Call {
+pub fn open(desk: &Desk, token: &Token) -> Call {
     on(desk, "open", json!({ "token": token.expose() }))
 }
 
-fn viewed(desk: &Desk, token: &Token) -> Call {
+pub fn viewed(desk: &Desk, token: &Token) -> Call {
     on(desk, "viewed", json!({ "token": token.expose() }))
 }
 
-fn pdf(desk: &Desk, token: &Token) -> Call {
+pub fn pdf(desk: &Desk, token: &Token) -> Call {
     on(desk, "pdf", json!({ "token": token.expose() }))
 }
 
-fn logo(desk: &Desk, token: &Token) -> Call {
+pub fn logo(desk: &Desk, token: &Token) -> Call {
     on(desk, "logo", json!({ "token": token.expose() }))
 }
 
-fn signed(token: &Token, decision: &str, name: &str, note: Option<&str>) -> Value {
+pub fn signed(token: &Token, decision: &str, name: &str, note: Option<&str>) -> Value {
     json!({ "token": token.expose(), "decision": decision, "name": name, "note": note })
 }
 
-fn approve(desk: &Desk, token: &Token) -> Call {
+pub fn approve(desk: &Desk, token: &Token) -> Call {
     on(desk, "answer", signed(token, "approved", "Maria", None))
 }
 

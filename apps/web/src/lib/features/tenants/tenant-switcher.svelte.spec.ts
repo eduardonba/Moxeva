@@ -3,8 +3,13 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import TenantSwitcher from './TenantSwitcher.svelte';
 
-const LUME = { slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const };
-const BETA = { slug: 'oficina-beta', name: 'Oficina Beta', role: 'viewer' as const };
+const LUME = { slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' as const, suspended: false };
+const BETA = {
+	slug: 'oficina-beta',
+	name: 'Oficina Beta',
+	role: 'viewer' as const,
+	suspended: false
+};
 
 const renderSwitcher = (current = LUME, tenants = [LUME, BETA]) =>
 	render(TenantSwitcher, { current, tenants });
@@ -79,7 +84,8 @@ describe('TenantSwitcher', () => {
 		const many = Array.from({ length: 100 }, (_, index) => ({
 			slug: `empresa-${index}`,
 			name: `Empresa ${index}`,
-			role: 'viewer' as const
+			role: 'viewer' as const,
+			suspended: false
 		}));
 		await renderSwitcher(LUME, [LUME, ...many]);
 		await trigger().click();

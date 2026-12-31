@@ -388,9 +388,11 @@ async fn toda_acao_vira_registro() {
         let action = item["action"].as_str().unwrap();
         found.entry(action).or_default().push(item);
     }
+    // As da administração do Moxeva não passam por aqui: `platform_tenants` e `suspension`.
     let expected: BTreeSet<_> = TenantAction::ALL
         .iter()
         .map(|action| action.key())
+        .filter(|key| !key.starts_with("platform."))
         .collect();
     assert_eq!(found.keys().copied().collect::<BTreeSet<_>>(), expected);
 
@@ -916,10 +918,10 @@ async fn acao_e_formato_desconhecidos() {
     assert_eq!(odd["action"], "customer.created");
     for item in [new, odd] {
         for (key, value) in item["details"].as_object().unwrap() {
-            let empty = if key == "fields" {
-                json!([])
-            } else {
-                json!(null)
+            let empty = match key.as_str() {
+                "fields" => json!([]),
+                "reason_changed" => json!(false),
+                _ => json!(null),
             };
             assert_eq!(value, &empty, "{key}");
         }

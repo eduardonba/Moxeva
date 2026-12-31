@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Tabelas que existem hoje, depois do bloco 2 da Etapa 6 (planos e limites). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
+Tabelas que existem hoje, depois do bloco 3 da Etapa 6 (administração do Moxeva e suspensão). A fonte da verdade são as migrations em [`database/migrations`](../../database/migrations).
 
 ```mermaid
 erDiagram
@@ -18,6 +18,10 @@ erDiagram
     tenants ||--o| tenant_logos : "assina com"
     tenants ||--|| subscriptions : "tem o plano em"
     plans ||--o{ subscriptions : "vale, ou vai valer, em"
+    tenants ||--o| tenant_blocks : "está suspensa por"
+    users ||--o| platform_admins : "administra o Moxeva por"
+    platform_admins ||--o{ platform_sessions : "abre"
+    user_sessions ||--o| platform_sessions : "sustenta"
     tenants ||--o{ customers : "atende"
     customers ||--o{ customer_contacts : "fala por"
     tenants ||--o{ catalog_items : "vende"
@@ -223,6 +227,23 @@ erDiagram
         date next_plan_on "dia 1º, em São Paulo"
         text provider "só simulated"
     }
+    tenant_blocks {
+        uuid tenant_id PK, FK
+        text kind PK "só suspended"
+        text reason "abuse, security, court_order ou other"
+        timestamptz since
+    }
+    platform_admins {
+        uuid user_id PK, FK
+        timestamptz granted_at
+    }
+    platform_sessions {
+        bytea token_hash PK
+        uuid user_id FK
+        uuid session_id FK, UK "a sessão comum que a abriu"
+        timestamptz last_seen_at "vence 30 minutos depois"
+        timestamptz expires_at "no máximo 8 horas"
+    }
     roles {
         text key PK
         text name
@@ -255,17 +276,31 @@ O diagrama omite `created_at` e `updated_at` onde só registram a data da linha.
 
 A API entra no banco como `app_user`, que não é dono das tabelas e não pode ignorar o RLS. Cada transação diz em nome de quem age, numa de três variáveis, nunca em duas ao mesmo tempo ([ADR-0018](../decisions/0018-contextos-de-rls.md)):
 
-| Contexto da transação | `tenants` | `tenant_logos` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `budget_events` | `proposals` | `proposal_events` | `audit_logs` | `subscriptions` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Empresa (`app.tenant_id`) | só a própria | só a dela | só os dela | só os dela | só os dela | lê e grava só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela | lê a dela e troca o plano |
-| Pessoa (`app.user_id`) | lê as de que participa | nada | lê os próprios vínculos | nada | nada | nada | nada | nada | grava eventos sem empresa | nada |
-| Link (`app.token_hash`) | nada | lê só a da empresa daquela proposta, se ela não venceu | nada | lê só o convite daquele link | nada | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa | nada |
-| Nenhum | nada | nada | nada | nada | nada | nada | nada | nada | grava eventos sem empresa | nada |
+| Contexto da transação | `tenants` | `tenant_logos` | `tenant_memberships` | `tenant_invitations` | Clientes, contatos, catálogo e as três de orçamentos | `budget_events` | `proposals` | `proposal_events` | `audit_logs` | `subscriptions` | `tenant_blocks` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Empresa (`app.tenant_id`) | só a própria | só a dela | só os dela | só os dela | só os dela | lê e grava só os dela | só as dela | lê os dela e grava os da equipe | lê e grava só os dela | lê a dela e troca o plano | lê a dela |
+| Pessoa (`app.user_id`) | lê as de que participa | nada | lê os próprios vínculos | nada | nada | nada | nada | nada | grava eventos sem empresa | nada | lê as das empresas de que participa |
+| Link (`app.token_hash`) | nada | lê só a da empresa daquela proposta, se ela não venceu | nada | lê só o convite daquele link | nada | nada | lê só a daquele link; no prazo, marca como vista e responde | grava só o que essa proposta já diz | grava eventos sem empresa | nada | lê a da empresa daquela proposta |
+| Nenhum | nada | nada | nada | nada | nada | nada | nada | nada | grava eventos sem empresa | nada | nada |
 
 Tabelas sem RLS, e por quê:
 
 - **`users`, `user_sessions` e `auth_tokens`** são da pessoa, e não de uma empresa. O login precisa delas antes de existir contexto. Toda consulta filtra pela pessoa ou pelo hash do token.
 - **`roles`, `permissions`, `role_permissions` e `plans`** são catálogos iguais para todos, e `app_user` só pode lê-los.
+- **`platform_admins` e `platform_sessions`** são só da administração, e `app_user` não tem privilégio nenhum nelas.
+
+### A administração do Moxeva
+
+A área `/admin` entra no banco como `app_admin`, por uma conexão própria, e não abre nenhum desses contextos ([ADR-0020](../decisions/0020-administracao-com-acesso-minimo.md)). As regras dela atravessam as empresas; o que a contém são os privilégios, dados coluna por coluna:
+
+| | Tabelas e colunas |
+|---|---|
+| Lê | endereço, nome e data das empresas; pessoa e função dos vínculos; nome e e-mail das contas; assinatura; suspensão; planos; registros `platform.*` |
+| Só conta | convites em aberto, clientes ativos e propostas enviadas, sem poder ler nada do que dizem |
+| Grava | o plano de uma empresa; a suspensão; a própria sessão; a auditoria |
+| Não alcança | nome de cliente, valor, conteúdo de proposta, link, senha, IP e todo o resto. Uma coluna nova nasce fora, e um teste percorre todas |
+
+Quem dá e tira o acesso é o comando `api admin`, com a dona das tabelas. Nenhuma rota faz isso.
 
 ## Decisões
 
@@ -273,6 +308,8 @@ Tabelas sem RLS, e por quê:
 - **O banco também recusa o que o código não faz.** `app_user` só pode alterar o nome da empresa, a função de um vínculo, as datas em que um convite foi aceito ou cancelado e os campos editáveis de clientes, contatos, itens do catálogo e orçamentos. Mudar o número ou o autor de um orçamento, apagar a contagem da empresa, mudar um cadastro de empresa ou um contato de cliente, trocar a pessoa de um vínculo, ou o e-mail, a função ou o link de um convite já enviado, é recusado.
 - **Um convite não é apagado.** Aceito ou cancelado, ele continua na tabela com a data, e um índice único parcial garante um só em aberto por e-mail em cada empresa. Quanto tempo guardar os antigos é decisão da Etapa 6.
 - **`audit_logs` não tem chaves estrangeiras**, para o registro sobreviver à exclusão da pessoa ou da empresa, e um trigger recusa alterar ou apagar linhas. O Dono e o Administrador a consultam em Configurações, o último ano no máximo. Três índices respondem à tela, sempre com a empresa na frente: os mais recentes, por ação, e por pessoa e ação. O nome do cliente ou do item que aparece ali é o de hoje, lido do cadastro.
+- **Uma empresa suspensa só lê.** `tenant_blocks` guarda desde quando e por quê, e não o diz por texto livre, que acabaria guardando dados de alguém. Um gatilho em 14 tabelas (`refuse_when_suspended`) recusa qualquer gravação de `app_user`, com o código `MX001`; `audit_logs` fica fora, porque baixar um PDF e sair da empresa continuam permitidos e registrados. Tirar a linha devolve tudo. O gatilho só vigia `app_user`: **a API precisa entrar no banco com essa role**.
+- **Quem administra o Moxeva não aparece para a empresa.** Cada ação dela tem uma linha sem empresa, com quem fez, e as três que a empresa pode ver (plano, suspensão e reativação) ganham outra, sem nome, IP nem navegador. O banco recusa uma linha que misture as duas.
 - **Uma função por pessoa em cada empresa.** `membership_roles`, prevista na Etapa 1, saiu por não ter uso; os motivos estão na seção 6.1 da [especificação da Etapa 4](../specs/etapa-4-seguranca-e-autenticacao.md).
 - **Um contato aponta para o cliente pelo par empresa e cliente**, e não só pelo identificador. Assim o banco recusa um contato ligado ao cliente de outra empresa, mesmo que a API erre.
 - **A busca lê uma coluna pronta** (`search_text`), sem acentos nem maiúsculas, que a API grava junto com o cadastro. A comparação procura o texto em qualquer posição, sem índice: com o limite de 10.000 clientes por empresa, cabe na meta de 50 ms. As listas em ordem alfabética usam o índice dela.

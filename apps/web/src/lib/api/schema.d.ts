@@ -38,6 +38,117 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/admin/audit': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** O que a administração fez, do mais novo para o mais antigo. */
+		get: operations['list_audit'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/admin/session': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Quem administra, e se já digitou a senha. */
+		get: operations['read_session'];
+		put?: never;
+		/** Abre a administração com a senha da conta. Vence com 30 minutos sem uso ou 8 horas. */
+		post: operations['open_session'];
+		/** Sai da administração, sem sair da conta. */
+		delete: operations['close_session'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/admin/tenants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** As empresas, da mais nova para a mais antiga. Nada do que elas cadastraram aparece aqui. */
+		get: operations['list_tenants'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/admin/tenants/{slug}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Uma empresa. Abrir fica registrado, e a empresa não vê esse registro. */
+		get: operations['read_tenant'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/admin/tenants/{slug}/plan': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Troca o plano na hora, para maior ou menor, e apaga a troca que o Dono tenha marcado. Pedir o
+		 *     atual não muda nada.
+		 */
+		put: operations['change_tenant_plan'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/admin/tenants/{slug}/suspension': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Suspende a empresa: ela lê e baixa, mas não muda nada, e os links das propostas param. Suspensa de
+		 *     novo por outro motivo, só o motivo muda.
+		 */
+		put: operations['suspend'];
+		post?: never;
+		/** Volta tudo a funcionar, os links inclusive. Sem suspensão, não muda nada. */
+		delete: operations['reactivate'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/auth/login': {
 		parameters: {
 			query?: never;
@@ -1182,6 +1293,16 @@ export interface components {
 			state: string | null;
 			street: string | null;
 		};
+		AdminPasswordRequest: {
+			password: components['schemas']['Secret'];
+		};
+		/** @description Quem administra e se a senha já foi conferida. */
+		AdminSession: {
+			email: string;
+			name: string;
+			/** @description Falso: falta digitar a senha. */
+			open: boolean;
+		};
 		Amount: {
 			/** Format: int64 */
 			count: number;
@@ -1224,6 +1345,8 @@ export interface components {
 			permission: components['schemas']['Permission'] | null;
 			plan_change: components['schemas']['NameChange'] | null;
 			price_change: components['schemas']['AmountChange'] | null;
+			/** @description Já estava suspensa: só o motivo mudou. */
+			reason_changed: boolean;
 			/**
 			 * Format: int32
 			 * @description Versão da proposta que esta substituiu.
@@ -1237,6 +1360,7 @@ export interface components {
 			 * @example 2027-02-01
 			 */
 			starts_on: string | null;
+			suspension_reason: components['schemas']['SuspensionReason'] | null;
 			total_change: components['schemas']['AmountChange'] | null;
 			/** Format: int32 */
 			version: number | null;
@@ -2031,6 +2155,55 @@ export interface components {
 			total: number;
 		};
 		/** @description Uma página da lista. */
+		Page_PlatformAuditEntry: {
+			items: {
+				action: components['schemas']['PlatformAction'] | null;
+				/** Format: date-time */
+				at: string;
+				/** @description Quem fez. Vazio no comando do servidor, que não sabe quem o digitou. */
+				by: string | null;
+				/** @description De quem é o acesso dado, tirado ou usado. */
+				person: string | null;
+				plan_change: components['schemas']['PlanChange'] | null;
+				previous_reason: components['schemas']['SuspensionReason'] | null;
+				reason: components['schemas']['SuspensionReason'] | null;
+				tenant: components['schemas']['PlatformAuditTenant'] | null;
+			}[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
+		};
+		/** @description Uma página da lista. */
+		Page_PlatformTenant: {
+			items: {
+				/** Format: date-time */
+				created_at: string;
+				name: string;
+				next_plan: components['schemas']['NextPlan'] | null;
+				owners: components['schemas']['PlatformOwner'][];
+				/** @description O que vale hoje. */
+				plan: components['schemas']['Plan'];
+				slug: string;
+				suspension: components['schemas']['PlatformSuspension'] | null;
+				usage: components['schemas']['Usage'];
+			}[];
+			/** Format: int64 */
+			page: number;
+			/** Format: int64 */
+			page_size: number;
+			/**
+			 * Format: int64
+			 * @description Itens em todas as páginas.
+			 */
+			total: number;
+		};
+		/** @description Uma página da lista. */
 		Page_ProposalSummary: {
 			items: {
 				budget_archived: boolean;
@@ -2121,6 +2294,10 @@ export interface components {
 			 */
 			price_monthly: string;
 		};
+		PlanChange: {
+			from: string;
+			to: string;
+		};
 		/** @description O limite que impediu a mudança. O uso pode ser maior que ele, se o plano diminuiu. */
 		PlanLimit: {
 			/** @description Já é o maior plano: trocar não ajuda. */
@@ -2139,6 +2316,64 @@ export interface components {
 			 * @example professional
 			 */
 			plan: string;
+		};
+		/**
+		 * @description O que a administração do Moxeva faz. Fica numa trilha à parte, sem empresa. As três últimas
+		 *     têm também uma linha na trilha da empresa, que não diz quem fez.
+		 * @enum {string}
+		 */
+		PlatformAction:
+			| 'platform.admin_granted'
+			| 'platform.admin_revoked'
+			| 'platform.login'
+			| 'platform.login_failed'
+			| 'platform.tenant_viewed'
+			| 'platform.plan_changed'
+			| 'platform.tenant_suspended'
+			| 'platform.tenant_reactivated';
+		/** @description Uma ação da administração. */
+		PlatformAuditEntry: {
+			action: components['schemas']['PlatformAction'] | null;
+			/** Format: date-time */
+			at: string;
+			/** @description Quem fez. Vazio no comando do servidor, que não sabe quem o digitou. */
+			by: string | null;
+			/** @description De quem é o acesso dado, tirado ou usado. */
+			person: string | null;
+			plan_change: components['schemas']['PlanChange'] | null;
+			previous_reason: components['schemas']['SuspensionReason'] | null;
+			reason: components['schemas']['SuspensionReason'] | null;
+			tenant: components['schemas']['PlatformAuditTenant'] | null;
+		};
+		PlatformAuditTenant: {
+			name: string;
+			slug: string;
+		};
+		PlatformOwner: {
+			email: string;
+			name: string;
+		};
+		/** @description Desde quando, e por quê. A empresa não vê o motivo quando é um pedido judicial. */
+		PlatformSuspension: {
+			reason: components['schemas']['SuspensionReason'];
+			/** Format: date-time */
+			since: string;
+		};
+		/**
+		 * @description Tudo o que a administração vê de uma empresa. Clientes, valores, propostas e documentos dela não
+		 *     estão aqui, e a conexão usada nem os alcança.
+		 */
+		PlatformTenant: {
+			/** Format: date-time */
+			created_at: string;
+			name: string;
+			next_plan: components['schemas']['NextPlan'] | null;
+			owners: components['schemas']['PlatformOwner'][];
+			/** @description O que vale hoje. */
+			plan: components['schemas']['Plan'];
+			slug: string;
+			suspension: components['schemas']['PlatformSuspension'] | null;
+			usage: components['schemas']['Usage'];
 		};
 		/** @description Um dia, uma semana ou um mês do gráfico. */
 		Point: {
@@ -2497,6 +2732,20 @@ export interface components {
 			plan: components['schemas']['Plan'];
 			usage: components['schemas']['Usage'];
 		};
+		/** @description O que a empresa sabe da própria suspensão. */
+		Suspension: {
+			reason: components['schemas']['SuspensionReason'] | null;
+			/** Format: date-time */
+			since: string;
+		};
+		/**
+		 * @description A lista é fechada: um texto livre acabaria guardando dados de alguém.
+		 * @enum {string}
+		 */
+		SuspensionReason: 'abuse' | 'security' | 'court_order' | 'other';
+		SuspensionRequest: {
+			reason: components['schemas']['SuspensionReason'];
+		};
 		/** @enum {string} */
 		TargetKind: 'customer' | 'catalog_item' | 'budget' | 'proposal' | 'person';
 		/**
@@ -2512,6 +2761,9 @@ export interface components {
 			| 'subscription.changed'
 			| 'subscription.change_scheduled'
 			| 'subscription.change_canceled'
+			| 'platform.plan_changed'
+			| 'platform.tenant_suspended'
+			| 'platform.tenant_reactivated'
 			| 'access.denied'
 			| 'invitation.created'
 			| 'invitation.resent'
@@ -2555,10 +2807,12 @@ export interface components {
 			 */
 			logo_updated_at: string | null;
 			name: string;
+			/** @description Com a empresa suspensa, só as que servem para ler. */
 			permissions: components['schemas']['Permission'][];
 			role: components['schemas']['Role'];
 			/** @description Endereço da empresa. Não muda depois de criado. */
 			slug: string;
+			suspension: components['schemas']['Suspension'] | null;
 		};
 		TenantNameRequest: {
 			name: string;
@@ -2579,11 +2833,15 @@ export interface components {
 			/** @description Condições com que toda proposta nova começa. */
 			proposal_terms: string | null;
 		};
+		/** @enum {string} */
+		TenantState: 'active' | 'suspended';
 		/** @description Empresa e a função da pessoa nela. */
 		TenantSummary: {
 			name: string;
 			role: components['schemas']['Role'];
 			slug: string;
+			/** @description Suspensa pela administração do Moxeva. */
+			suspended: boolean;
 		};
 		/** @description Link recebido por e-mail. Vai no corpo para não aparecer em logs de endereço. */
 		TokenRequest: {
@@ -2682,6 +2940,416 @@ export interface operations {
 			};
 			/** @description Dependência indisponível */
 			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_audit: {
+		parameters: {
+			query?: {
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Uma página */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Page_PlatformAuditEntry'];
+				};
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Página inválida */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_session: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Quem administra */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AdminSession'];
+				};
+			};
+			/** @description Não administra */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	open_session: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AdminPasswordRequest'];
+			};
+		};
+		responses: {
+			/** @description Administração aberta */
+			204: {
+				headers: {
+					/** @description Cookie da administração */
+					'Set-Cookie'?: string;
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Senha errada */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Sem a senha */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Tentativas demais */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	close_session: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Administração fechada */
+			204: {
+				headers: {
+					/** @description Cookie apagado */
+					'Set-Cookie'?: string;
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Não administra */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	list_tenants: {
+		parameters: {
+			query?: {
+				/** @description Parte do nome, do endereço ou do e-mail de um Dono */
+				q?: string;
+				/** @description A `key` do plano que vale hoje */
+				plan?: string;
+				/** @description Só as ativas ou só as suspensas */
+				state?: components['schemas']['TenantState'];
+				/** @description Começa em 1. Além da última, a resposta traz a última. */
+				page?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Uma página */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Page_PlatformTenant'];
+				};
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Filtro inválido */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	read_tenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description A empresa */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlatformTenant'];
+				};
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra, ou a empresa não existe */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	change_tenant_plan: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PlanRequest'];
+			};
+		};
+		responses: {
+			/** @description A empresa, com o plano novo */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlatformTenant'];
+				};
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra, ou a empresa não existe */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Plano fora da lista */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	suspend: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SuspensionRequest'];
+			};
+		};
+		responses: {
+			/** @description Suspensa */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra, ou a empresa não existe */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Motivo fora da lista */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+		};
+	};
+	reactivate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Endereço da empresa */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ativa */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Falta digitar a senha */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['Problem'];
+				};
+			};
+			/** @description Não administra, ou a empresa não existe */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -3070,7 +3738,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) */
+			/** @description O convite é para outro e-mail (`invitation-other-email`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`) */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -3165,7 +3833,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['Problem'];
 				};
 			};
-			/** @description O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) */
+			/** @description O e-mail convidado já tem conta (`account-exists`) ou a empresa está sem vagas (`no-seat`) ou suspensa (`tenant-unavailable`) */
 			409: {
 				headers: {
 					[name: string]: unknown;

@@ -15,6 +15,7 @@
 		label,
 		placeholder,
 		kinds,
+		kindLabel = 'Tipo',
 		states,
 		archivable = true,
 		query
@@ -25,6 +26,7 @@
 		placeholder: string;
 		/** Sem isto, a lista não tem tipos. */
 		kinds?: readonly { value: string; label: string }[];
+		kindLabel?: string;
 		/** Situações da proposta. Sem isto, a lista não tem situações. */
 		states?: readonly { value: string; label: string }[];
 		/** Se a lista separa os arquivados. */
@@ -81,7 +83,7 @@
 	</div>
 	{#if kinds}
 		<div class="grow sm:w-36 sm:grow-0">
-			<Field label="Tipo">
+			<Field label={kindLabel}>
 				{#snippet children(control)}
 					<NativeSelect
 						{...control}

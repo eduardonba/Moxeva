@@ -147,7 +147,7 @@ async fn remove_member(
 )]
 async fn leave(
     State(state): State<AppState>,
-    access: Authorized<access::Member>,
+    access: Authorized<access::Leave>,
 ) -> Result<StatusCode, AppError> {
     service::leave(&state, &access).await?;
     Ok(StatusCode::NO_CONTENT)

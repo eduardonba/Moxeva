@@ -1,0 +1,120 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH picked AS (\n             SELECT id, created_at, action, changes, actor_user_id, entity_type, entity_id\n             FROM audit_logs\n             WHERE tenant_id IS NULL AND starts_with(action, 'platform.')\n             ORDER BY created_at DESC, id DESC LIMIT $1 OFFSET $2\n           )\n           SELECT a.created_at, a.action, a.changes::text AS changes,\n                  who.name AS \"by?\", person.name AS \"person?\",\n                  t.slug AS \"slug?\", t.name AS \"tenant?\",\n                  old_plan.name AS \"old_plan?\", new_plan.name AS \"new_plan?\"\n           FROM picked a\n           LEFT JOIN users who ON who.id = a.actor_user_id\n           LEFT JOIN users person ON a.entity_type = 'user' AND person.id = a.entity_id\n           LEFT JOIN tenants t ON a.entity_type = 'tenant' AND t.id = a.entity_id\n           LEFT JOIN plans old_plan ON old_plan.key = a.changes->'plan'->>'from'\n           LEFT JOIN plans new_plan ON new_plan.key = a.changes->'plan'->>'to'\n           ORDER BY a.created_at DESC, a.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "audit_logs",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "action",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_logs",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "changes",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "by?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "person?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "slug?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "tenant?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "old_plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "new_plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plans",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "9d41660eba90958e58d111ca9fb66877be1c88f396cb824ac99c041424b215e7"
+}

@@ -52,6 +52,7 @@ async fn membro_ve_empresa_funcao_e_permissoes() {
             "role": role,
             "permissions": permissions,
             "logo_updated_at": null,
+            "suspension": null,
         });
         assert_eq!(reply.body, expected);
     }

@@ -92,7 +92,7 @@ pub async fn remove(
 }
 
 /// A própria pessoa sai da empresa.
-pub async fn leave(state: &AppState, access: &Authorized<access::Member>) -> Result<(), AppError> {
+pub async fn leave(state: &AppState, access: &Authorized<access::Leave>) -> Result<(), AppError> {
     let mut tx = access.begin(&state.db).await?;
     authority::lock_tenant(&mut tx).await?;
     let own = repo::find_own(&mut tx).await?.ok_or(AppError::NotFound)?;

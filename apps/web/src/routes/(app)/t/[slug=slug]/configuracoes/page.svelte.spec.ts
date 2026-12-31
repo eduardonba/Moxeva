@@ -24,10 +24,14 @@ const profile = {
 	proposal_terms: ''
 };
 
-const renderPage = (audit = false) =>
-	render(Page, {
+const SUSPENSION = { since: '2027-01-12T15:00:00Z', reason: null };
+
+const renderPage = (audit = false, suspended = false) => {
+	const base = tenantData(['tenant.update', ...(audit ? (['audit.read'] as const) : [])]);
+	return render(Page, {
 		data: {
-			...tenantData(['tenant.update', ...(audit ? (['audit.read'] as const) : [])]),
+			...base,
+			tenant: { ...base.tenant, suspension: suspended ? SUSPENSION : null },
 			nameForm: defaults<{ name: string }, FormMessage>(
 				{ name: 'Ateliê Lume' },
 				zod4(tenantSchema),
@@ -40,6 +44,7 @@ const renderPage = (audit = false) =>
 		params: { slug: 'atelie-lume' },
 		form: null
 	});
+};
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -47,6 +52,14 @@ const name = () => page.getByRole('textbox', { name: 'Nome da empresa' });
 const address = () => page.getByRole('textbox', { name: 'Endereço no site' });
 
 describe('/t/[slug]/configuracoes', () => {
+	it('suspensa, mostra os dados e nenhum formulário', async () => {
+		await renderPage(true, true);
+		await expect.element(page.getByText('Lume Ltda.')).toBeVisible();
+		await expect.element(page.getByText('/t/atelie-lume')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Auditoria' })).toBeVisible();
+		expect(document.querySelector('form, input, textarea')).toBeNull();
+	});
+
 	it('leva à auditoria só quem pode vê-la', async () => {
 		const link = page.getByRole('link', { name: 'Auditoria' });
 		const { unmount } = await renderPage(true);

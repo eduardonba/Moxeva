@@ -5,8 +5,15 @@
 	import Wordmark from '#lib/components/brand/Wordmark.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { pageTitle } from '#lib/config/brand.js';
+	import { SUSPENDED_MESSAGE } from '#lib/config/messages.js';
 
 	const content = $derived.by(() => {
+		if (page.status === 403 && page.error?.message === SUSPENDED_MESSAGE) {
+			return {
+				title: 'A empresa está suspensa',
+				detail: 'Dá para ler e baixar, mas não para mudar.'
+			};
+		}
 		if (page.status === 403) {
 			return {
 				title: 'Você não tem acesso a esta página',

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.email::text AS \"email!\", u.name,\n                  to_char(a.granted_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI')\n                    AS \"since!\"\n           FROM platform_admins a JOIN users u ON u.id = a.user_id\n           ORDER BY a.granted_at, u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "since!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "078eaf873e5fa6d2d839aa87d4575a9547e68817c2186c8306ec5aed69eb4f68"
+}

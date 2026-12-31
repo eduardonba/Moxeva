@@ -4,6 +4,7 @@ import {
 	FORBIDDEN_MESSAGE,
 	IN_USE_MESSAGE,
 	NOT_FOUND_MESSAGE,
+	SUSPENDED_MESSAGE,
 	UNAVAILABLE_MESSAGE
 } from '#lib/config/messages.js';
 import type { components } from './schema.js';
@@ -32,6 +33,15 @@ export const ALREADY_APPROVED =
 const KNOWN = new Map([
 	['invalid-credentials', { status: 401, message: 'E-mail ou senha incorretos.' }],
 	['forbidden', { status: 403, message: FORBIDDEN_MESSAGE }],
+	['tenant-suspended', { status: 403, message: SUSPENDED_MESSAGE }],
+	[
+		'tenant-unavailable',
+		{
+			status: 409,
+			message:
+				'Não é possível entrar nesta empresa agora. Fale com quem convidou você: este convite continua valendo até vencer.'
+		}
+	],
 	['not-found', { status: 404, message: NOT_FOUND_MESSAGE }],
 	[
 		'tenant-limit',

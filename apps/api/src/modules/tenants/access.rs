@@ -29,6 +29,8 @@ use crate::{
 /// O que uma rota exige além de participar da empresa.
 pub trait Access {
     const PERMISSION: Option<Permission>;
+    /// Se vale mesmo com a empresa suspensa. Ler sempre vale; mudar, só se disser aqui.
+    const WHEN_SUSPENDED: bool = false;
 }
 
 /// Só participar, com qualquer função.
@@ -36,6 +38,14 @@ pub struct Member;
 
 impl Access for Member {
     const PERMISSION: Option<Permission> = None;
+}
+
+/// Sair da empresa. Ninguém fica preso a uma suspensa.
+pub struct Leave;
+
+impl Access for Leave {
+    const PERMISSION: Option<Permission> = None;
+    const WHEN_SUSPENDED: bool = true;
 }
 
 pub struct TenantUpdate;
@@ -141,6 +151,10 @@ impl<A: Access> FromRequestParts<AppState> for Authorized<A> {
         {
             record_denial(state, &session, &membership, permission).await;
             return Err(AppError::Forbidden);
+        }
+        // Pelo método, para uma rota nova não depender de alguém lembrar.
+        if membership.suspension.is_some() && !A::WHEN_SUSPENDED && !parts.method.is_safe() {
+            return Err(AppError::TenantSuspended);
         }
         Ok(Self {
             session,

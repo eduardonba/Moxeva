@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT last_seen_at < now() - interval '1 minute' AS \"stale!\"\n           FROM platform_sessions\n           WHERE token_hash = $1 AND session_id = $2 AND user_id = $3\n             AND expires_at > now() AND last_seen_at > now() - interval '30 minutes'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stale!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7ecc18d6268f2b98f51a69b827ff5475d33df246a9e59df80fdf9b4eb1513633"
+}

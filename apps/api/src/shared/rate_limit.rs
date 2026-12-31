@@ -40,6 +40,8 @@ const HOUR: u64 = 60 * MINUTE;
 
 /// Senhas erradas da mesma conta, vindas do mesmo endereço.
 pub static LOGIN_EMAIL_IP: Limit = Limit::new("login_email_ip", 10, 15 * MINUTE);
+/// Senhas erradas de quem abre a administração do Moxeva. Soma-se aos limites do login.
+pub static PLATFORM_PASSWORD: Limit = Limit::new("platform_password", 5, 15 * MINUTE);
 pub static LOGIN_IP: Limit = Limit::new("login_ip", 60, 15 * MINUTE);
 /// Teto da conta somando todos os endereços. É alto para que ninguém bloqueie outra pessoa.
 pub static LOGIN_EMAIL: Limit = Limit::new("login_email", 100, HOUR);

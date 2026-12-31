@@ -147,6 +147,8 @@ test('limite de propostas: a versão nova não gasta', async ({ page }) => {
 	await expect(refusal(page)).toContainText(
 		'a empresa já enviou 10. A contagem recomeça no dia 1º'
 	);
+	// A recusa aparece com a janela ainda se fechando, e o botão dela tem o mesmo nome.
+	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(button(page, 'Gerar link')).toBeVisible();
 	// Outra versão de um orçamento que já foi enviado neste mês.
 	await sendProposal(page, first);

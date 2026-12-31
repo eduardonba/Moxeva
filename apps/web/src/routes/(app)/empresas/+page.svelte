@@ -4,6 +4,7 @@
 	import type { ActionResult } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { ConfirmForm } from '#lib/components/ui/confirm-form/index.js';
 	import { EmptyState } from '#lib/components/ui/empty-state/index.js';
@@ -49,6 +50,7 @@
 				>
 					<span class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
 						<span class="truncate font-medium sm:flex-1">{tenant.name}</span>
+						{#if tenant.suspended}<Badge variant="warning" class="self-start">Suspensa</Badge>{/if}
 						<span class="text-fg-muted">{ROLE_LABEL[tenant.role]}</span>
 					</span>
 					<Icon icon={CaretRight} size="sm" class="text-fg-muted" />

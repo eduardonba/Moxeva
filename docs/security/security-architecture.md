@@ -159,6 +159,22 @@ A API **não tem porta pública**: só o SvelteKit a alcança (rede `internal` n
 | Toda empresa nasce com assinatura, por gatilho; a API não escolhe o plano ao criar, não exclui e não muda o provedor; os planos são só leitura | migration `subscriptions` | `subscriptions_schema.rs` |
 | A migration para e desfaz tudo se não enxergar as empresas ou se alguma ficar sem assinatura | migration `subscriptions` | `subscriptions_schema.rs` |
 
+### Administração do Moxeva e suspensão (Etapa 6, bloco 3)
+| Controle | Onde | Verificação |
+|---|---|---|
+| O acesso só é dado e tirado por um comando no servidor; nenhuma rota concede | `modules/platform/command.rs`, migration `platform` | `platform_command.rs`, `platform_access.rs` |
+| Quem não administra recebe sempre 404, o mesmo de um endereço que não existe, na API e no site, com qualquer método e também além do limite de pedidos | `modules/platform/access.rs`, `lib/server/auth/admin.ts`, `src/hooks.ts`, `src/hooks.server.ts` | `platform_access.rs`, `hooks.spec.ts`, `hooks.server.spec.ts`, `platform.e2e.ts` |
+| Sessão à parte, aberta com a senha: 30 minutos sem uso, 8 horas no total. Só vale com a sessão comum que a abriu, e some com ela ou com o acesso, no banco | `modules/platform/session.rs`, migration | `platform_access.rs`, `platform_schema.rs` |
+| Cookie próprio, `HttpOnly`, `Secure` e `SameSite=Strict`. Só o cliente de `/admin`, no servidor do site, o envia | `lib/server/auth/cookie.ts`, `lib/server/api/client.ts` | `cookie.spec.ts`, `client.spec.ts`, `platform.e2e.ts` |
+| O proxy do navegador recusa a administração, com o caminho escrito de qualquer jeito, e não repassa o cookie dela | `lib/server/api/proxy.ts` | `proxy.spec.ts`, `platform.e2e.ts` |
+| Conexão própria ao banco, com a role `app_admin`, que só alcança uma lista fechada de colunas | migration, `modules/platform/repo.rs` | `platform_schema.rs` |
+| Cinco senhas erradas em 15 minutos bloqueiam a entrada da pessoa | `shared/rate_limit.rs` | `platform_access.rs` |
+| Toda ação é registrada na mesma transação, inclusive abrir a página de uma empresa: sem registro, não acontece | `modules/platform/service.rs` | `platform_tenants.rs`, `suspension.rs` |
+| A empresa vê "Moxeva" na auditoria, sem o nome de quem fez, e não vê o motivo de um pedido judicial | `shared/audit`, `modules/tenants/context.rs`, migration | `platform_tenants.rs`, `suspension.rs`, `platform_schema.rs` |
+| **Não funciona em produção:** a API se recusa a iniciar com `ADMIN_DATABASE_URL` e `API_ENV=production`, até existir o segundo fator | `shared/config.rs` | testes unitários |
+| Empresa suspensa não muda nada: recusada pelo método, no ponto que confere a permissão, e de novo por gatilho no banco | `modules/tenants/access.rs`, migration | `suspension.rs`, `platform_schema.rs` |
+| Os links de propostas de uma suspensa respondem como um inventado, e um convite não diz por que não dá para entrar | `modules/tenants/proposal_link.rs`, `modules/invitations/acceptance.rs` | `suspension.rs`, `platform.e2e.ts` |
+
 ### Banco
 | Controle | Onde | Verificação |
 |---|---|---|

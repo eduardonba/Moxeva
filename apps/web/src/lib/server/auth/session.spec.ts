@@ -6,7 +6,7 @@ const ME = {
 	id: '0190a5b0-0000-7000-8000-000000000000',
 	name: 'Ana',
 	email: 'ana@x.com',
-	tenants: [{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner' }],
+	tenants: [{ slug: 'atelie-lume', name: 'Ateliê Lume', role: 'owner', suspended: false }],
 	last_tenant: null
 };
 

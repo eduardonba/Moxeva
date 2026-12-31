@@ -2,6 +2,7 @@
 import { resolve } from '$app/paths';
 import type { components } from '#lib/api/schema.js';
 import { ROLE_LABEL } from '#lib/features/tenants/roles.js';
+import { ASK_REASON, shownReason } from '#lib/features/tenants/suspension.js';
 import { formatCurrency, formatDay } from '#lib/utils/format.js';
 
 type Schemas = components['schemas'];
@@ -175,6 +176,14 @@ export const SENTENCES: Record<TenantAction, (entry: AuditEntry, slug: string) =
 		'desistiu da troca do plano da empresa',
 		planChange(entry)
 	],
+	'platform.plan_changed': (entry) => ['mudou o plano da empresa', planChange(entry)],
+	'platform.tenant_suspended': ({ details: { suspension_reason, reason_changed: changed } }) => {
+		const reason = shownReason(suspension_reason);
+		const what = changed ? 'mudou o motivo da suspensão da empresa' : 'suspendeu a empresa';
+		if (!reason) return [`${what}. ${ASK_REASON}`];
+		return [what, changed ? ` para ${reason}` : ` (${reason})`];
+	},
+	'platform.tenant_reactivated': () => ['reativou a empresa'],
 	'access.denied': ({ details: { permission } }) => [
 		'tentou fazer algo sem permissão',
 		permission ? `: ${ATTEMPT[permission]}` : ''
@@ -290,7 +299,9 @@ export function describeAudit(entry: AuditEntry, slug: string): Phrase {
 	if (!entry.action) return [{ text: 'Outra ação.' }];
 	// "Alguém que saiu saiu da empresa" não se lê.
 	const nobody = entry.action === 'member.left' ? 'Alguém' : 'Alguém que saiu';
-	const line = [`${entry.by ?? nobody} `, ...SENTENCES[entry.action](entry, slug)];
+	// Quem foi, a empresa não fica sabendo: a API nem manda.
+	const by = entry.action.startsWith('platform.') ? 'Moxeva' : (entry.by ?? nobody);
+	const line = [`${by} `, ...SENTENCES[entry.action](entry, slug)];
 	const phrase = line.reduce<Phrase>((phrase, part) => {
 		const next = typeof part === 'string' ? { text: part } : part;
 		const last = phrase.at(-1);
