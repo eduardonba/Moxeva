@@ -143,7 +143,7 @@ async fn logs_nao_contem_segredos() {
             "valid_until": "2999-01-01", "discount": null,
             "items": [{
                 "catalog_item_id": null, "name": "Item sigiloso", "description": null,
-                "unit": "un", "quantity": "1", "unit_price": "45.67", "discount": null,
+                "unit": "un", "quantity": "1", "unit_price": "7345.67", "discount": null,
             }],
         } });
         let saved = call(Method::PUT, one.clone(), Some(body)).await;
@@ -202,6 +202,7 @@ async fn logs_nao_contem_segredos() {
         logs.contains(&customers),
         "o caminho deixou de ir para o log"
     );
+    // Os números são longos de propósito: um curto aparece, por acaso, no horário ou na duração.
     for secret in [
         PASSWORD,
         "senha errada",
@@ -227,7 +228,8 @@ async fn logs_nao_contem_segredos() {
         "cliente.sigiloso",
         "529.982.247-25",
         "52998224725",
-        "98765",
+        "98765-4321",
+        "987654321",
         "Anotação sigilosa",
         SHARE_LINK_KEY,
         "/p/",
@@ -236,7 +238,7 @@ async fn logs_nao_contem_segredos() {
         "Título sigiloso",
         "Item sigiloso",
         "Apresentação sigilosa",
-        "45.67",
+        "7345.67",
     ]
     .into_iter()
     .chain(invited.iter().chain(&hashes).map(String::as_str))
