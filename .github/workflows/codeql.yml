@@ -1,15 +1,12 @@
 # Análise semântica de código (CodeQL) para TypeScript, Rust e os próprios workflows.
 #
-# Em pausa enquanto o repositório for privado: a licença do CodeQL não permite analisar código
-# privado sem o plano pago do GitHub. Como retomar: docs/security/vulnerability-management.md, seção 6.
+# Em pausa, sem gatilhos automáticos: a licença do CodeQL só permite analisar código com licença
+# aberta ou com o plano pago do GitHub, e a deste projeto é proprietária.
+# Como retomar: docs/security/vulnerability-management.md, seção 6.
 name: CodeQL
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-  schedule:
-    - cron: "0 9 * * 3" # quartas, 06:00 em Brasília
+  workflow_dispatch:
 
 permissions:
   contents: read
